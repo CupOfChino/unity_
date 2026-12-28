@@ -156,7 +156,7 @@ namespace Duel.View
 
         void StepDust(Fighter f)
         {
-            if(f.Age==1 && (f.Mode==Motion.Dash || f.Mode==Motion.Evade || f.Attacking && f.Move.Travel>120))
+            if(f.Age==1 && (f.Mode==Motion.Dash && f.Stride>0 || f.Mode==Motion.Evade || f.Attacking && f.Move.Travel>120))
                 Spawn("dust",f.X,50,f.Face,280,-1);
         }
 

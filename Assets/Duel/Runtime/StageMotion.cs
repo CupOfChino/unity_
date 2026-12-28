@@ -32,15 +32,21 @@ namespace Duel.View
         }
 
         static bool Mirrored(Fighter f) => f.Role==Role.Val?f.Face>0:f.Face<0;
+        const int WalkCycle=990, RunCycle=1200;
+
         Sprite Gait(Fighter f)
         {
-            if(f.Mode!=Motion.Walk && f.Mode!=Motion.Dash)return null;
-            bool dash=f.Mode==Motion.Dash, back=f.Direction!=f.Face;
-            bool sprint=dash || (!back && f.Age>=Fight.RunAt);
-            var cycle=motion[(int)f.Role,sprint?1:0];
-            // One 120-tick run cycle spans 40 combat frames, including during a dash.
-            int index=(dash?15+f.Age*3:sprint?(f.Age-Fight.RunAt)*3:f.Age*3)%cycle.Length;
-            return cycle[back?cycle.Length-1-index:index];
+            if(f.Stride==0)return null;
+            if(f.Mode==Motion.Dash)
+            {
+                // A dash is one burst; hold an extended stride until the dash ends.
+                return motion[(int)f.Role,1][f.Role==Role.Val?10:35];
+            }
+            if(f.Mode!=Motion.Walk)return null;
+            var cycle=motion[(int)f.Role,f.Running?1:0];
+            int length=f.Running?RunCycle:WalkCycle;
+            int index=(f.Stride%length)*cycle.Length/length;
+            return cycle[f.Direction==f.Face?index:cycle.Length-1-index];
         }
 
         static float Lean(Fighter f) => f.Face*Mathf.Min(27,f.Drift.Height*.17f);
@@ -55,8 +61,10 @@ namespace Duel.View
         PoseSample Appearance(Fighter f,bool bind,bool touching)
         {
             var pose=bind?(f.Role==Role.Val?"guard":"edge"):Beat.PoseOf(f);
-            bool pressing=touching && f.Mode==Motion.Walk && f.Direction==f.Face;
+            bool moving=f.Mode==Motion.Walk || f.Mode==Motion.Dash;
+            bool pressing=moving && touching && f.Stride==0 && f.Direction==f.Face;
             if(pressing) pose=f.Role==Role.Val?"draw":"set";
+            else if(moving && f.Stride==0) pose="idle";
             var gait=pressing?null:Gait(f);
             return new PoseSample {
                 sprite=gait ?? poses[(int)f.Role][pose],
@@ -90,7 +98,8 @@ namespace Duel.View
                 bool branch=previous.Attacking && now.Attacking && previous.Skill!=now.Skill;
                 bool poseChange=prior.sprite!=current.sprite && previous.Mode!=Motion.Idle &&
                     (now.Attacking || previous.Attacking || now.Mode==Motion.Evade);
-                bool sprint=now.Mode==Motion.Walk && now.Age>=Fight.RunAt && now.Direction==now.Face;
+                bool step=now.Running && (!previous.Running ||
+                    now.Stride/(RunCycle/2)!=previous.Stride/(RunCycle/2));
                 bool quick=travel!=0 && (Math.Abs(travel)>=36 || now.Mode==Motion.Dash || now.Mode==Motion.Evade);
                 bool chase=now.Attacking && (now.Chasing || now.Lunging) && now.Age<=now.Move.Wind;
 
@@ -119,7 +128,7 @@ namespace Duel.View
                     if(chase && Math.Abs(travel)>70)
                         Spawn("streak",now.X-sign*span*.66f,84+tick%3*35,sign,span*1.6f,-1,0,.55f,7);
                 }
-                if(sprint && travel!=0 && (now.Age-Fight.RunAt)%20==0)
+                if(step && travel!=0 && !touching)
                     Spawn("dust",previous.X-60*now.Face,23,now.Face,215,-2,0,.70f,18);
             }
             previous=now;

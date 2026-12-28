@@ -38,13 +38,13 @@
 
 ## 调整步频和残影
 
-- 在 Fight 中调整步速、加速帧和疾冲速度。在 StageMotion.Gait 中单独调整每帧跨过多少原始时间单位。当前两套跑姿各为 120 单位，按 3 单位采样，每轮 40 个逻辑帧。
+- 走跑共用 Motion.Walk。Fight.RunAt 控制最短按住时间，HasRunway 判断剩余空间，RecordStride 在分离和边界处理后累积实际位移。Fighter.Running 和 Stride 跟随快照存取，变向、停步和出招时重置。StageMotion.Gait 按距离映射到原始走跑帧，WalkCycle 和 RunCycle 分别控制一轮动作所需的世界距离。调步频后复查落脚扬尘、贴墙停步、对冲、转向和回放。
 - 残影参考 [瓦伦希娜模组 StrikeEffects.cs](https://github.com/CupOfChino/rengejieti/blob/c34794e98b1150cf875f2b37c1a6feb4b06dfd5b/mods/boss战%20瓦伦希娜/src/StrikeEffects.cs#L136-L190) 的 SampleAttackPose 和 LeavePoseEcho。每个逻辑帧记录姿势、脚点、朝向和倾角，攻击换姿保留刚离开的动作。变招与前闪单独延长显示，位移中间隔取样，每人每帧最多一影。换回普通特效时恢复共用材质，避免刀光也变成剪影。
 - 检查两边朝向、贴墙、双方同时前闪、背向攻击与绕背后接招。出招者的朝向保持到收招或被击中。不能根据两人的实时位置把已出手的刀转向身后。独立版截图可核对闪身时双方站位和判定。
 
 ## 资源与版本控制
 
-- 当前输入来自 [CupOfChino/rengejieti](https://github.com/CupOfChino/rengejieti/tree/c34794e98b1150cf875f2b37c1a6feb4b06dfd5b) 的 master 固定提交。原始路径、相对 `Assets/Duel/Resources/Duel/` 的目标路径、Git blob 哈希见清单。共 46 张姿势、118 张走跑帧、155 张独立特效图、1 个 VSL1 实战包、9 段音频和 1 张背景。文档截图来自当前 Windows 版。
+- 当前输入来自 [CupOfChino/rengejieti](https://github.com/CupOfChino/rengejieti/tree/c34794e98b1150cf875f2b37c1a6feb4b06dfd5b) 的 master 固定提交。原始路径、相对 `Assets/Duel/Resources/Duel/` 的目标路径、Git blob 哈希见清单。共 46 张姿势、118 张走跑帧、155 张独立特效图、1 个 VSL1 实战包、9 段音频和 1 张背景。文档截图来自 Windows 实机检查。按演示的功能更新对应截图。
 - 瓦伦希娜的旧模组目录混有罗佳人格持双刀张臂的素材（源文件 `skill1_7.png`）。不得将这张图用作瓦伦希娜的动作或剪影。拔刀命中使用 `finish_cut`，上挑预备使用 `finish_guard`。引入其他姿势时逐张核对人物特征和动作。
 - 拉取所需文件即可。新来源要补仓库、固定版本和清单。若修改源图或改编音效，记录变化并更新目标哈希，保留可追溯的原始版本指针。
 - Unity 资源和 .meta 一起新增、移动或删除，优先使用编辑器操作。Resources 下的内容随构建打包，字符串路径引用需同时查代码和配置，不能仅凭场景引用数为零就删除。工程依赖由 Packages 的 manifest 和 lock 文件共同记录。
@@ -62,7 +62,7 @@
 - 在工程根目录执行 `./Tools/Verify-Resources.ps1`，使用 Git 核对清单内每个文件的字节内容。
 - Unity 菜单 **Duel → Run combat checks** 校验资源导入与战斗逻辑。对 100 条按键路径分别检查中央、左墙和右墙。另测同键长按、松手不追、最后一帧接招、空中续击、墙角反冲、优势层数、格挡与闪避、穿身限制、击飞落地再结算、时间结束和状态重演。多条按键路径可以共用动作。
 - 菜单 **Duel → Build Windows** 覆盖当前的 `Builds/Windows`。命令行可在关闭同工程的编辑器后，用本机 Unity 可执行文件搭配 `-batchmode -nographics -quit -projectPath <工程绝对路径> -executeMethod DuelEditor.Build -logFile <日志绝对路径>`。
-- 可选自动检查使用独立程序参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的临时目录>`。指定空目录，程序会写入开局、后退、远距、奔跑、拼刀、弹开、接近、绕背、反击、上挑、击飞、追击、贯穿、训练、踢击、踢飞和墙角截图，检查后退出。测试会静音。人工试玩还要听音效、检查真实按键与连招手感。
+- 可选自动检查使用独立程序参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的临时目录>`。指定空目录，程序会写入开局、后退、远距、轻点行走、奔跑、贴身停步、拼刀、弹开、接近、绕背、反击、上挑、击飞、追击、贯穿、训练、踢击、踢飞和墙角截图，检查后退出。测试会静音。人工试玩还要听音效、检查真实按键与连招手感。
 - 提交前检查变更列表和文档链接，核对 .meta 完整性。交接给下一人时说明完成内容、验证过的情境、已知局限和下一步需试玩确认的问题。
 
 ## 定期清理与删除约定

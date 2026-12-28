@@ -190,7 +190,12 @@ namespace Duel.View
             }
             int px=left?58:1012;
             Box(px,703,530,68,Hex(0x000000,.86f));
-            Label(px,722,530,$"{f.Mode}  {f.Skill}   {f.Age} / {f.Length}    X {f.X}   Y {f.Drift.Height}",18,ivory);
+            if(f.Mode==Motion.Walk)
+            {
+                string gait=f.Stride==0?"停步":f.Running?"奔跑":f.Direction==f.Face?"行走":"后退";
+                Label(px,722,530,$"{gait}    持续 {f.Age+1} 帧    本段距离 {f.Stride}    X {f.X}",18,ivory);
+            }
+            else Label(px,722,530,$"{f.Mode}  {f.Skill}   {f.Age} / {f.Length}    X {f.X}   Y {f.Drift.Height}",18,ivory);
             Label(px,752,530,$"Guard {f.Posture}    Buffer {f.Buffer}    Dodge {f.DodgeLock}    Combo {f.Combo}",17,mint);
         }
 
@@ -221,7 +226,7 @@ namespace Duel.View
                 Box(546,715,150,1.5f,brass); Box(904,715,150,1.5f,brass);
                 Gem(534,715,7,gold); Gem(1066,715,7,gold);
                 Label(540,714,520,m.Training?"自由练习":"移动或出招开始",21,ivory,bold:true);
-                Label(320,765,960,m.Training?"空格让木桩出刀     ·     近身同时按 J 和空格试拼刀":"双击 A / D 疾冲     ·     前方向 + I 闪身绕背     ·     命中后换键变招",19,pale);
+                Label(320,765,960,m.Training?"空格让木桩出刀     ·     近身同时按 J 和空格试拼刀":"轻点走，长按前进跑     ·     双击疾冲     ·     朝对手方向 + I 绕背",19,pale);
             }
             else
             {

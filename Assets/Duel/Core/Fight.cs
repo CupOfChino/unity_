@@ -31,7 +31,8 @@ namespace Duel.Core
         public Skill Skill;
         public int X, Face, Age, Length, Direction;
         public Impulse Drift;
-        public int Riposte;
+        public int Riposte, Stride;
+        public bool Running;
         public bool Chasing, Lunging, Crossed;
         public int Hp, Posture, Quiet, Combo, Future, AdvantageTime;
         public int ParryLock, DodgeLock, Tap, TapTime, BufferTime;
@@ -73,7 +74,8 @@ namespace Duel.Core
     public static class Fight
     {
         public const int Rate = 60, Width = 3800, Left = 225, Right = Width - Left, Gap = 202;
-        public const int WalkSpeed = 22, RunSpeed = 30, BackSpeed = 18, DashSpeed = 68, RunAt = 5;
+        public const int WalkSpeed = 22, RunSpeed = 30, BackSpeed = 18, DashSpeed = 68;
+        public const int RunAt = 11, RunClearance = 9 * RunSpeed;
 
         public static Feedback Step(ref Match m, Key one, Key two)
         {
@@ -93,16 +95,24 @@ namespace Duel.Core
             Read(ref b, two);
             if (m.Stop > 0) { m.Stop--; return eventData; }
             if (!m.Training) m.Remaining--;
-            int facing = a.X < b.X ? 1 : -1;
-            Advance(ref a, one, facing);
-            Advance(ref b, two, -facing);
+            int startA = a.X, startB = b.X;
+            int facing = startA < startB ? 1 : -1;
+            // Sample the same pre-step positions for both players. If both are approaching,
+            // allow for the other player's stride before switching to a running pose.
+            int room = Math.Abs(startA - startB) - Gap;
+            bool runwayA = HasRunway(room, b), runwayB = HasRunway(room, a);
+            Advance(ref a, one, facing, runwayA);
+            Advance(ref b, two, -facing, runwayB);
             Slide(ref a); Slide(ref b);
             // Only confirmed follow-ups chase. Both targets have already moved this tick.
             Chase(ref a, b);
             Chase(ref b, a);
             eventData.Pass = PassBehind(ref a, ref b, facing);
             if (eventData.Pass != 0) facing = -facing;
-            Separate(ref a, ref b, facing);
+            if (facing > 0) Separate(ref a, ref b, startA, startB);
+            else Separate(ref b, ref a, startB, startA);
+            RecordStride(ref a, startA);
+            RecordStride(ref b, startB);
             eventData.Swing1 = a.Attacking && a.Age == a.Move.Wind;
             eventData.Swing2 = b.Attacking && b.Age == b.Move.Wind;
             eventData.Move1 = a.Skill;
@@ -155,6 +165,7 @@ namespace Duel.Core
         static void Enter(ref Fighter f, Motion mode, int duration = 0)
         {
             f.Mode = mode; f.Length = duration; f.Age = 0;
+            f.Stride = 0; f.Running = false;
             f.Confirm = f.Spent = f.Perfect = f.Chasing = f.Lunging = f.Crossed = false;
             f.Skill = Skill.None;
         }
@@ -168,7 +179,28 @@ namespace Duel.Core
             f.Riposte = 0;
         }
 
-        static void Advance(ref Fighter f, Key held, int facing)
+        static bool HasRunway(int room, Fighter other)
+        {
+            bool closing = other.Mode == Motion.Walk && other.Direction == other.Face;
+            return room >= (closing ? 2 * RunClearance : RunClearance);
+        }
+
+        // Stride is actual ground covered in the current gait. It never advances during
+        // hit-stop, against a wall, or when pushing against a stationary fighter.
+        static void RecordStride(ref Fighter f, int start)
+        {
+            if (f.Mode != Motion.Walk && f.Mode != Motion.Dash) return;
+            int step = (f.X - start) * f.Direction;
+            if (step <= 0) { f.Stride = 0; f.Running = false; return; }
+            if (f.Running && step < RunSpeed)
+            {
+                f.Running = false;
+                f.Stride = 0;
+            }
+            f.Stride += step;
+        }
+
+        static void Advance(ref Fighter f, Key held, int facing, bool runway)
         {
             f.Age++;
             if (f.Length > 0 && f.Age >= f.Length) Enter(ref f, Motion.Idle);
@@ -191,6 +223,7 @@ namespace Duel.Core
             bool counter = f.Crossed && f.Age >= 11 && (f.Buffer & Key.Attacks) != 0;
             if (f.Free || counter || (f.Mode == Motion.Dash && f.Age >= 3 && f.Buffer != 0))
             {
+                bool turned = f.Face != facing;
                 f.Face = facing;
                 Skill open = MoveBook.First(f.Role, f.Buffer);
                 if ((f.Buffer & Key.Dodge) != 0 && f.DodgeLock == 0)
@@ -212,9 +245,14 @@ namespace Duel.Core
                 else
                 {
                     var mode = dir == 0 ? Motion.Idle : Motion.Walk;
-                    if (mode != f.Mode || dir != f.Direction) Enter(ref f, mode);
+                    if (mode != f.Mode || dir != f.Direction || turned) Enter(ref f, mode);
                     f.Direction = dir;
-                    f.X += dir * (dir != facing ? BackSpeed : f.Age >= RunAt ? RunSpeed : WalkSpeed);
+                    if (dir == facing && !f.Running && runway && f.Age >= RunAt && f.Stride >= RunAt * WalkSpeed)
+                    {
+                        f.Running = true;
+                        f.Stride = 0;
+                    }
+                    f.X += dir * (dir != facing ? BackSpeed : f.Running ? RunSpeed : WalkSpeed);
                 }
             }
             if (f.Mode == Motion.Dash) f.X += f.Direction * DashSpeed;
@@ -281,16 +319,20 @@ namespace Duel.Core
             return true;
         }
 
-        static void Separate(ref Fighter a, ref Fighter b, int facing)
+        // Only consume available space. A stationary wind-up must not slide when
+        // walked into. Two advancing fighters share the gap according to their travel.
+        static void Separate(ref Fighter a, ref Fighter b, int startA, int startB)
         {
-            if (facing < 0) { Separate(ref b, ref a, 1); return; }
             if (b.X - a.X >= Gap) return;
-            // An unopposed lunge stops on contact instead of shoving a passive target.
-            bool rushA = a.Attacking || a.Mode == Motion.Dash || a.Mode == Motion.Evade;
-            bool rushB = b.Attacking || b.Mode == Motion.Dash || b.Mode == Motion.Evade;
-            int left = rushA == rushB ? (a.X + b.X - Gap) / 2 : rushA ? b.X - Gap : a.X;
-            a.X = Math.Max(Left, Math.Min(Right - Gap, left));
-            b.X = a.X + Gap;
+            int travelA = a.X - startA, travelB = startB - b.X;
+            if (travelA <= 0) b.X = a.X + Gap;
+            else if (travelB <= 0) a.X = b.X - Gap;
+            else
+            {
+                int open = startB - startA - Gap;
+                a.X = startA + open * travelA / (travelA + travelB);
+                b.X = a.X + Gap;
+            }
         }
 
         static bool Ready(Fighter f, int distance) => f.Attacking && !f.Spent &&

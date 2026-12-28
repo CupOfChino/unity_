@@ -149,9 +149,18 @@ namespace Duel.View
             if(match.P1.X!=Fight.Left || match.P2.X!=Fight.Right) { Debug.LogError("Expected full arena span"); Application.Quit(11); yield break; }
             yield return Capture(directory,"distance");
             Begin(false); started=true;
-            for(int n=0;n<16;n++) Step(Key.Right,Key.Left);
+            for(int n=0;n<7;n++) Step(Key.Right,Key.Left);
+            if(match.P1.Running || match.P2.Running)
+                { Debug.LogError("Tap launched a run"); Application.Quit(19); yield break; }
+            yield return Capture(directory,"step");
+            for(int n=0;n<13;n++) Step(Key.Right,Key.Left);
+            if(!match.P1.Running || !match.P2.Running)
+                { Debug.LogError("No sustained run"); Application.Quit(20); yield break; }
             yield return Capture(directory,"run");
-            while(match.P2.X-match.P1.X>225) Step(Key.Right,Key.Left);
+            for(int n=0;n<10;n++) Step(Key.Right,Key.Left);
+            if(match.P1.Stride!=0 || match.P2.Stride!=0 || match.P2.X-match.P1.X!=Fight.Gap)
+                { Debug.LogError("Running on contact"); Application.Quit(21); yield break; }
+            yield return Capture(directory,"stop");
             for(int n=0;n<10;n++) Step(Key.J,Key.J);
             if(match.P1.Future!=1) { Debug.LogError("No clash"); Application.Quit(7); yield break; }
             yield return Capture(directory,"clash");
@@ -204,7 +213,9 @@ namespace Duel.View
             for(int n=0;n<18;n++) Advance(0);
             yield return Capture(directory,"kickflight");
             Begin(false); started=true;
-            for(int n=0;n<270;n++) Advance(Key.Right);
+            for(int n=0;n<100;n++) Step(Key.Right,Key.Right);
+            if(match.P2.X!=Fight.Right || match.P2.Stride!=0 || match.P1.Running)
+                { Debug.LogError("Moving at wall"); Application.Quit(18); yield break; }
             yield return Capture(directory,"wall");
             for(int n=0;n<50;n++) Advance(0);
             Debug.Log("[Duel] Render, replay, clash, rebound, pass, counter, launch, chase and kick smoke complete");

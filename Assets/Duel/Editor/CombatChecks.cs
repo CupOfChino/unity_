@@ -106,11 +106,48 @@ public static class CombatChecks
     {
         var m = Match.New();
         int start = m.P1.X;
-        for (int i = 0; i < 10; i++) Fight.Step(ref m,Key.Right,0);
-        Check(m.P1.X == start + 5*22 + 5*30, "accelerate into a run");
-        Fight.Step(ref m,Key.Left,0);
+        for (int i = 1; i <= 11; i++)
+        {
+            Fight.Step(ref m, Key.Right, 0);
+            Check(!m.P1.Running && m.P1.Mode == Motion.Walk && m.P1.X == start + 22*i
+                && m.P1.Stride == 22*i, "immediate walk before hold threshold");
+        }
         Fight.Step(ref m,Key.Right,0);
-        Check(m.P1.Mode == Motion.Walk && m.P1.Age == 0 && m.P1.X == start + 264, "turn resets stride");
+        Check(m.P1.Mode == Motion.Walk && m.P1.Running && m.P1.Stride == 30
+            && m.P1.X == start + 272, "hold accelerates in same movement state");
+        Match repeat = m;
+        for (int i = 0; i < 9; i++) Fight.Step(ref m,Key.Right,0);
+        Check(m.P1.Stride == 300, "actual run distance");
+        for (int i = 0; i < 9; i++) Fight.Step(ref repeat,Key.Right,0);
+        Check(m.Equals(repeat), "restore stride mid-run");
+        Fight.Step(ref m,Key.Left,0);
+        Check(!m.P1.Running && m.P1.Stride == 18 && m.P1.Age == 0, "turn resets stride");
+        int here=m.P1.X;
+        Fight.Step(ref m,0,0);
+        Check(m.P1.X==here && m.P1.Stride==0 && m.P1.Mode==Motion.Idle, "stop on release");
+        for (int i=0; i<90; i++) Fight.Step(ref m, Key.Left,0);
+        Check(m.P1.X==Fight.Left && !m.P1.Running && m.P1.Stride==0, "no steps against wall");
+
+        m=Match.New(training:true);
+        int dummy=m.P2.X;
+        for (int i=0; i<35; i++)
+        {
+            Fight.Step(ref m,Key.Right,0);
+            Check(!m.P1.Running, "no brief sprint during close approach");
+        }
+        Check(m.P2.X==dummy && m.P1.X==dummy-Fight.Gap && m.P1.Stride==0,
+            "blocked walk does not slide defender");
+        Fight.Step(ref m,Key.Right,Key.Right);
+        Check(!m.P1.Running && m.P1.Stride==Fight.BackSpeed, "blocked time gives no free sprint");
+        m=Close();
+        int wind=m.P2.X;
+        for (int i=0; i<5; i++) Fight.Step(ref m,Key.Right,Key.K);
+        Check(m.P2.X==wind && m.P1.Stride==0, "cannot push winding attacker");
+        m=Match.New();
+        for (int i=0; i<18; i++) Fight.Step(ref m,Key.Right,Key.Left);
+        Check(m.P1.Running && m.P2.Running && m.P1.Stride==m.P2.Stride, "both run");
+        Fight.Step(ref m,Key.J,Key.K);
+        Check(!m.P1.Running && m.P1.Stride==0 && m.P2.Stride==0, "attack interrupts gait");
 
         foreach (bool mirror in new[]{false,true})
         {
@@ -268,6 +305,6 @@ public static class CombatChecks
             test.P1.X=Fight.Left+220; test.P2.X=Fight.Left;
             Check(count==Routes(test,first,key,1), "left corner routes");
         }
-        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, sprint, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI and rewind";
+        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, tap, hold, stop, stride replay, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI and rewind";
     }
 }
