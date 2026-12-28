@@ -5,26 +5,20 @@ using Duel.Core;
 
 namespace Duel.View
 {
-    public sealed class Stage
+    public sealed partial class Stage
     {
         [Serializable] class Rig { public Pose[] poses; }
         [Serializable] class Pose { public string key; public int x, y; }
-        sealed class Particle
-        {
-            public SpriteRenderer renderer;
-            public Sprite[] frames;
-            public int tick, duration;
-        }
-
-        public const int Floor = 668;
-        const float BodyScale = 0.735f;
+        public const int Floor = 642;
+        const float BodyScale = 0.66f;
         readonly Camera cam;
         readonly Transform parent;
         readonly Dictionary<string,Sprite>[] poses = { new Dictionary<string,Sprite>(), new Dictionary<string,Sprite>() };
         readonly Dictionary<string,Sprite[]> clips = new Dictionary<string,Sprite[]>();
         readonly Dictionary<string,AudioClip> sounds = new Dictionary<string,AudioClip>();
         readonly AudioSource audio;
-        readonly Particle[] particles = new Particle[24];
+        readonly SpriteRenderer bg;
+        float contrast;
         readonly SpriteRenderer[] body = new SpriteRenderer[2], shadow = new SpriteRenderer[2];
         int slot, launch;
         float shake, zoom, viewX, viewWidth;
@@ -45,7 +39,7 @@ namespace Duel.View
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
             cam.transform.rotation = Quaternion.identity;
-            var bg = Renderer("Hall", -10);
+            bg = Renderer("Hall", -10);
             bg.sprite = Load("Hall");
             // Place the hall once in world space. Panning reveals more of the same continuous floor.
             float roomScale=(Fight.Width+144f)/bg.sprite.rect.width;
@@ -71,10 +65,8 @@ namespace Duel.View
                 shadow[i].sprite=contact;
                 shadow[i].transform.localScale=new Vector3(2.55f,1.48f,1);
             }
-            for(int i=0;i<particles.Length;i++)
-                particles[i]=new Particle {renderer=Renderer("Effects "+i,5)};
-            Clip("arc",16); Clip("dust",17); Clip("flare",12); Clip("kick",12);
-            Clip("lance",13); Clip("spark",15); Clip("streak",12); Clip("trail",10);
+            SetupEffects();
+            SetupMotion();
             foreach (var key in new[]{"lift","cut","thrust","kick","rush","counter","heavy","impact","launch"})
                 sounds.Add(key,Resources.Load<AudioClip>("Duel/Sound/"+key));
         }
@@ -99,66 +91,46 @@ namespace Duel.View
             for(int n=0;n<count;n++) frames[n]=Load("Fx/"+id+"-"+n);
             clips.Add(id,frames);
         }
-        void Spawn(string id, int x,int height,int face,float width,int order=6,float rotation=0)
-        {
-            var p = particles[slot++ % particles.Length];
-            p.frames=clips[id]; p.tick=0; p.duration=p.frames.Length*2;
-            var r=p.renderer;
-            r.enabled=true; r.sprite=p.frames[0]; r.sortingOrder=order;
-            r.flipX=face<0; r.color=Color.white;
-            r.transform.position=new Vector3(x,900-Floor+height,0);
-            r.transform.rotation=Quaternion.Euler(0,0,rotation);
-            r.transform.localScale=Vector3.one*(width/r.sprite.rect.width);
-        }
-
         public void Reset()
         {
-            NoticeTime=launch=0; zoom=shake=viewWidth=0;
+            NoticeTime=launch=0; zoom=shake=viewWidth=contrast=0;
+            last1=last2=default;
             foreach(var p in particles) { p.duration=0; p.renderer.enabled=false; }
             audio.Stop();
-        }
-
-        void Swing(Skill skill,Fighter f,Feedback e)
-        {
-            Beat b = Beat.Of(skill);
-            bool swapped = skill == Skill.Sweep && f.Confirm && e.Direction != f.Face;
-            int dir = swapped ? e.Direction : f.Face;
-            int center = swapped ? e.X : f.X + dir * (skill==Skill.Silence?172:130);
-            bool kick = b.Fx=="kick";
-            if (skill==Skill.Rise) Spawn("arc",center,202,dir,365,5,dir*75);
-            else if (skill==Skill.Scorch) Spawn("spark",center,165,dir,245);
-            else Spawn(b.Fx,center,kick?202:143,dir,kick?215:398);
-            if (kick && f.Confirm) launch=14;
-            audio.PlayOneShot(sounds[b.Sound],.52f);
         }
 
         public void Tick(Match m, Feedback e)
         {
             if (NoticeTime>0) NoticeTime--;
             if (launch>0 && --launch==0) audio.PlayOneShot(sounds["launch"],.55f);
-            foreach(var p in particles)
-            {
-                if(p.duration==0) continue;
-                if(++p.tick>=p.duration) { p.duration=0; p.renderer.enabled=false; continue; }
-                p.renderer.sprite=p.frames[p.tick/2];
-                p.renderer.color=new Color(1,1,1,Mathf.Min(1,(p.duration-p.tick)/9f));
-            }
+            AdvanceEffects();
+            contrast*=.86f;
+            Winding(m.P1); Winding(m.P2);
+            Movement(m.P1,ref last1,m.Frame);
+            Movement(m.P2,ref last2,m.Frame);
             shake*=.77f; zoom*=.86f;
             if(e.Kind!=Contact.Clash && e.Kind!=Contact.Parry)
             {
-                if (e.Swing1) Swing(e.Move1,m.P1,e);
-                if (e.Swing2) Swing(e.Move2,m.P2,e);
+                if (e.Swing1) Swing(e.Move1,m.P1,m.P2,e);
+                if (e.Swing2) Swing(e.Move2,m.P2,m.P1,e);
             }
             StepDust(m.P1); StepDust(m.P2);
             if(e.Kind==Contact.None) return;
             bool steel=e.Kind==Contact.Clash || e.Kind==Contact.Parry;
             bool hard=m.Stop>=8;
-            shake=hard?11:steel?8:4;
+            contrast=hard?.53f:steel?.42f:.25f;
+            shake=hard?14:steel?11:5;
             zoom=hard?.055f:steel?.035f:.016f;
-            int height=steel?213:m.Stop==14?202:162;
+            int height=steel?176:m.Stop==14?183:151;
             Spawn("spark",e.X,height,e.Direction,steel?530:300,9);
             if (steel || hard) Spawn("flare",e.X,height,1,steel?405:210,8);
-            if (steel) Spawn("streak",e.X,height,1,375,7,-12);
+            if(steel)
+            {
+                Spawn("streak",e.X,height,1,920,7,-12,.68f,12);
+                Spawn("streak",e.X,height,-1,605,8,58,.63f,10);
+                Spawn("spark",e.X,height,-1,840,9,80,.92f,21);
+                Native(val.Tracks(885121)[3],e.X,24,m.P1.Role==Role.Val?m.P1.Face:m.P2.Face,.73f,0,.9f);
+            }
             if (steel) audio.PlayOneShot(sounds["heavy"],.54f);
             else if(m.Stop!=14) audio.PlayOneShot(sounds["impact"],e.Kind==Contact.Block?.16f:.31f);
             switch(e.Kind)
@@ -180,15 +152,16 @@ namespace Duel.View
 
         public void Draw(Match m, float time)
         {
+            bg.color=Color.Lerp(Color.white,new Color(.28f,.24f,.32f),contrast);
             float ratio=Screen.width/(float)Screen.height/(16f/9);
             cam.rect=ratio>1?new Rect((1-1/ratio)*.5f,0,1/ratio,1):new Rect(0,(1-ratio)*.5f,1,ratio);
             float cx=(m.P1.X+m.P2.X)*.5f;
             int distance=Math.Abs(m.P1.X-m.P2.X);
-            float width=Mathf.Max(2160+Mathf.Max(0,distance-580)*.32f,distance+400);
+            float width=Mathf.Max(2592+Mathf.Max(0,distance-480)*.26f,distance+450);
             float blend=viewWidth==0 ? 1 : 1-Mathf.Exp(-Time.unscaledDeltaTime*11);
             viewWidth=Mathf.Lerp(viewWidth,width,blend);
             viewX=Mathf.Lerp(viewX,cx,blend);
-            float actual=Mathf.Clamp(viewWidth/(1+zoom),distance+360,Fight.Width);
+            float actual=Mathf.Clamp(viewWidth/(1+zoom),distance+404,Fight.Width);
             // Bound tracking lag by the actual room and both fighter positions.
             float margin=(actual-distance)*.5f-180;
             viewX=Mathf.Clamp(viewX,cx-margin,cx+margin);
@@ -207,12 +180,12 @@ namespace Duel.View
             string pose=bind?(f.Role==Role.Val?"guard":"edge"):Beat.PoseOf(f);
             bool pressing=touching && f.Mode==Motion.Walk && f.Direction==f.Face;
             if(pressing) pose=f.Role==Role.Val?"draw":"set";
-            r.sprite=poses[(int)f.Role][pose];
-            r.flipX=f.Role==Role.Val ? f.Face>0 : f.Face<0;
+            var locomotion=pressing?null:Gait(f);
+            r.sprite=locomotion ?? poses[(int)f.Role][pose];
+            r.flipX=locomotion!=null ? f.Face<0 : Mirrored(f);
             r.sortingOrder=f.Attacking?3:f.Stunned?0:1;
-            float bob=f.Mode==Motion.Walk && !pressing?Mathf.Abs(Mathf.Sin(t*15))*5:0;
             float breath=f.Mode==Motion.Idle?Mathf.Sin(t*3)*.007f:0;
-            r.transform.position=new Vector3(f.X,900-Floor+bob,0);
+            r.transform.position=new Vector3(f.X,900-Floor,0);
             r.transform.localScale=new Vector3(1-breath*.4f,1+breath,1)*BodyScale;
             r.color=f.Invincible?new Color(.8f,.85f,1,.52f):f.Stunned && f.Age<3?new Color(1,.63f,.58f):Color.white;
             shadow[i].transform.position=new Vector3(f.X,900-Floor-2,0);

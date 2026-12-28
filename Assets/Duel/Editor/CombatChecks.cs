@@ -66,10 +66,14 @@ public static class CombatChecks
         for (int i = 0; i < 24; i++) Fight.Step(ref m, Key.J, Key.Dodge);
         Check(m.P2.Hp == 1000 && m.P2.DodgeLock > 0, "dodge");
         m = Match.New();
+        int start=m.P1.X;
+        Fight.Step(ref m,Key.Left,0);
+        Check(m.P1.X==start-14,"retreat pace");
+        m = Match.New();
         Fight.Step(ref m, Key.Right, 0);
         Fight.Step(ref m, 0, 0);
         Fight.Step(ref m, Key.Right, 0);
-        Check(m.P1.Mode == Motion.Dash, "dash");
+        Check(m.P1.Mode == Motion.Dash && m.P1.X==Fight.Width/2-640+18+48, "dash");
 
         foreach (bool swap in new[]{false,true})
         foreach (var key in new[]{Key.J,Key.K,Key.L})
@@ -106,7 +110,7 @@ public static class CombatChecks
         Check(m.Over, "timeout");
 
         m = Match.New();
-        Check(m.P2.X-m.P1.X==1040, "opening space");
+        Check(m.P2.X-m.P1.X==1280, "opening space");
         for(int i=0;i<150;i++) Fight.Step(ref m,Key.Left,Key.Right);
         Check(m.P1.X==Fight.Left && m.P2.X==Fight.Right, "arena bounds");
         m.P1.X=Fight.Right-220;

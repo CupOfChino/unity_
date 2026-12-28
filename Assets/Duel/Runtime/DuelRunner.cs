@@ -143,10 +143,14 @@ namespace Duel.View
             if(!original.Equals(match)) { Debug.LogError("Replay mismatch"); Application.Quit(5); yield break; }
             Begin(false);
             started=true;
-            for(int n=0;n<120;n++) Step(Key.Left,Key.Right);
+            for(int n=0;n<12;n++) Step(Key.Left,Key.Right);
+            yield return Capture(directory,"walk");
+            for(int n=0;n<108;n++) Step(Key.Left,Key.Right);
             if(match.P1.X!=Fight.Left || match.P2.X!=Fight.Right) { Debug.LogError("Expected full arena span"); Application.Quit(11); yield break; }
             yield return Capture(directory,"distance");
             Begin(false); started=true;
+            for(int n=0;n<16;n++) Step(Key.Right,Key.Left);
+            yield return Capture(directory,"run");
             while(match.P2.X-match.P1.X>225) Step(Key.Right,Key.Left);
             for(int n=0;n<10;n++) Step(Key.J,Key.J);
             if(match.P1.Future!=1) { Debug.LogError("No clash"); Application.Quit(7); yield break; }
@@ -156,6 +160,10 @@ namespace Duel.View
             for(int n=0;n<25;n++) Advance(Key.J);
             if(match.P1.Skill!=Skill.Rise || match.P1.Combo!=2) { Debug.LogError("No rise"); Application.Quit(8); yield break; }
             yield return Capture(directory,"rise");
+            Begin(false); started=true;
+            for(int n=0;n<19;n++) Advance(Key.Right);
+            for(int n=0;n<38;n++) Advance(Key.K);
+            yield return Capture(directory,"pierce");
             Begin(false); started=true;
             while(match.P2.X-match.P1.X>195) Advance(Key.Right);
             dummyAttack=true;

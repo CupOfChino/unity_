@@ -30,8 +30,8 @@ namespace Duel.Core
         public bool Training;
         public bool Over => Stop == 0 && (P1.Hp <= 0 || P2.Hp <= 0 || Remaining <= 0);
         public static Match New(bool swap = false, bool training = false) => new Match {
-            P1 = Fighter.New(swap ? Role.Verg : Role.Val, Fight.Width/2 - (training ? 300 : 520), 1),
-            P2 = Fighter.New(swap ? Role.Val : Role.Verg, Fight.Width/2 + (training ? 300 : 520), -1),
+            P1 = Fighter.New(swap ? Role.Verg : Role.Val, Fight.Width/2 - (training ? 330 : 640), 1),
+            P2 = Fighter.New(swap ? Role.Val : Role.Verg, Fight.Width/2 + (training ? 330 : 640), -1),
             Remaining = 99 * Fight.Rate, Training = training
         };
     }
@@ -46,7 +46,7 @@ namespace Duel.Core
 
     public static class Fight
     {
-        public const int Rate = 60, Width = 3200, Left = 200, Right = Width - Left, Gap = 174;
+        public const int Rate = 60, Width = 3800, Left = 225, Right = Width - Left, Gap = 174;
 
         public static Feedback Step(ref Match m, Key one, Key two)
         {
@@ -165,11 +165,11 @@ namespace Duel.Core
                     var mode = dir == 0 ? Motion.Idle : Motion.Walk;
                     if (mode != f.Mode) Enter(ref f, mode);
                     f.Direction = dir;
-                    f.X += dir * (dir == facing ? 10 : 8);
+                    f.X += dir * (dir == facing ? 18 : 14);
                 }
             }
-            if (f.Mode == Motion.Dash) f.X += f.Direction * 25;
-            if (f.Mode == Motion.Evade && f.Age < 12) f.X += f.Direction * 17;
+            if (f.Mode == Motion.Dash) f.X += f.Direction * 48;
+            if (f.Mode == Motion.Evade && f.Age < 12) f.X += f.Direction * 30;
             if (f.Attacking)
             {
                 var move = f.Move;

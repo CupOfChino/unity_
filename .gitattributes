@@ -8,3 +8,4 @@
 *.unity text eol=lf
 *.png binary
 *.ogg binary
+*.bytes binary
