@@ -62,7 +62,7 @@ namespace Duel.View
 
         public static string PoseOf(Fighter f)
         {
-            bool val = f.Role == Role.Val;
+            bool val = f.Kit.Rig==0;
             switch (f.Mode)
             {
                 case Motion.Walk: return val ? (f.Direction == f.Face ? "dash1" : "draw") : "run";

@@ -14,9 +14,10 @@ namespace Duel.View
         DuelHud hud;
         Sparring bot;
         Match match;
-        bool swap, training, pause, replay, debug, started, smoke, dummyAttack;
+        Role first=Role.Val, second=Role.Verg;
+        bool stock, training, pause, replay, debug, started, smoke, dummyAttack;
         int cursor;
-        bool guideHeld;
+        bool guideHeld, fixture;
         Key pending, held;
         double accumulator;
         float clock;
@@ -26,6 +27,16 @@ namespace Duel.View
 
         void Start()
         {
+            FighterPack.LoadAll();
+#if !UNITY_EDITOR
+            // An optional fixture exercises third-party content in a smoke run only.
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-duelSmoke")>=0 && File.Exists("Tools/FighterExample.json") &&
+                Roster.Next(Role.Verg)==Role.Val)
+            {
+                FighterPack.Install(File.ReadAllText("Tools/FighterExample.json"));
+                fixture=true;
+            }
+#endif
             Application.targetFrameRate=120;
             stage=new Stage(Camera.main,transform);
             hud=new DuelHud();
@@ -46,7 +57,8 @@ namespace Duel.View
         void Begin(bool fromTape)
         {
             if(!fromTape) tape.Clear();
-            match=Match.New(swap,training);
+            match=Match.New(first,second,training);
+            if(training && stock) match.P1.Marks=match.P1.Kit.Ultimate?.Marks ?? 0;
             bot=new Sparring(731);
             stage.Reset(); hud.Reset();
             pause=false; started=replay=fromTape; cursor=0;
@@ -58,6 +70,12 @@ namespace Duel.View
             if (!smoke)
             {
                 Controls();
+                stage.Voice.Pause(pause);
+                if(!pause && match.Over)
+                {
+                    accumulator+=Time.unscaledDeltaTime;
+                    while(accumulator>=Tick) { accumulator-=Tick; stage.Voice.Tail(); }
+                }
                 if(!pause && !match.Over)
                 {
                     clock+=Time.unscaledDeltaTime;
@@ -79,8 +97,11 @@ namespace Duel.View
         void Controls()
         {
             if(Input.GetKeyDown(KeyCode.F1)) debug=!debug;
-            if(Input.GetKeyDown(KeyCode.Tab)) { swap=!swap; Begin(false); }
-            if(Input.GetKeyDown(KeyCode.F2)) { training=!training; Begin(false); }
+            if(Input.GetKeyDown(KeyCode.Tab)) { (first,second)=(second,first); Begin(false); }
+            if(Input.GetKeyDown(KeyCode.F4)) { first=Roster.Next(first); Begin(false); }
+            if(Input.GetKeyDown(KeyCode.F5)) { second=Roster.Next(second); Begin(false); }
+            if(training && Input.GetKeyDown(KeyCode.F6)) { stock=true; Begin(false); }
+            if(Input.GetKeyDown(KeyCode.F2)) { training=!training; stock=false; Begin(false); }
             if(Input.GetKeyDown(KeyCode.R)) Begin(false);
             if(Input.GetKeyDown(KeyCode.F3) && tape.Count>0) Begin(!replay);
             if(Input.GetKeyDown(KeyCode.Escape)) { pause=!pause; pending=0; }
@@ -149,6 +170,27 @@ namespace Duel.View
         {
             for(int i=0;i<5;i++) yield return null;
             yield return Capture(directory,"arena");
+            if(fixture)
+            {
+                started=true;
+                match=Match.New(Roster.Next(Role.Verg),Role.Val,true);
+                match.P1.X=1620; match.P2.X=1840;
+                Step(Key.J,0);
+                for(int n=0;n<115 && !match.P1.Charged;n++)
+                    Step(match.P1.Confirm && match.Stop==3?(match.P1.ManualStep==0?Key.J|Key.K:Key.K):0,0);
+                if(!match.P1.Charged) { Debug.LogError("Pack gain"); Application.Quit(39); yield break; }
+                for(int n=0;n<54;n++)Step(0,0);
+                match.P1.X=1620; match.P2.X=1840; match.P1.Face=1;
+                Step(Key.Left|Key.L,0);
+                for(int n=0;n<18;n++)Step(0,0);
+                if(match.Intro!=18 || match.P1.Marks!=0) { Debug.LogError("Pack intro"); Application.Quit(40); yield break; }
+                yield return Capture(directory,"extension");
+                for(int n=0;n<160 && !match.P1.FullRoute;n++)
+                    Step(match.P1.Confirm && match.Stop==3?Key.L:0,0);
+                if(!match.P1.FullRoute) { Debug.LogError("Pack finisher"); Application.Quit(41); yield break; }
+                Debug.Log("[Duel] Third fighter fixture passed");
+                Begin(false);
+            }
             started=true;
             for(int n=0;n<235;n++) Advance(n%54<30?Key.Right:Key.J);
             Match original=match;
@@ -212,7 +254,7 @@ namespace Duel.View
             yield return Capture(directory,"rabbit");
             Begin(false); started=true;
             while(match.P2.X-match.P1.X>375) Advance(Key.Right);
-            Advance(Key.Left|Key.L);
+            Advance(Key.L);
             for(int n=1;n<=4;n++)
             {
                 for(int j=0;j<48 && match.P1.Combo<n;j++)
@@ -220,27 +262,34 @@ namespace Duel.View
                     Advance(0);
                     if(match.P1.Skill==Skill.Elephant && match.P1.Age==10)yield return Capture(directory,"spin");
                 }
-                if(match.P1.Combo!=n || match.P1.ManualStep!=n)
+                if(match.P1.Combo!=n || match.P1.ManualStep!=(n==1?0:n))
                     { Debug.LogError("Manual route lost"); Application.Quit(31); yield break; }
                 for(int j=0;j<3;j++) Advance(0);
                 yield return Capture(directory,"manual"+n);
-                if(n<4) Advance(Key.L);
+                if(n<4) Advance(n==1 ? Key.L|Key.K : Key.L);
             }
             for(int j=0;j<12;j++) Advance(0);
             yield return Capture(directory,"wind");
-            foreach(bool verg in new[]{false,true})
-            foreach(var starter in new[]{Key.J,Key.K,Key.L})
+            foreach(var id in new[]{Role.Val,Role.Verg})
+            foreach(var route in Roster.Get(id).Routes)
             {
-                if(!verg && starter==Key.L)continue;
+                if(route.Dodge) continue;
                 Begin(false); started=true;
-                match=Match.New(verg,true);
+                match=Match.New(id==Role.Verg,true);
                 match.P1.X=1620; match.P2.X=1840;
-                Key dir=starter==Key.L?Key.Right:Key.Left;
-                Step(dir|starter,0);
-                for(int j=0;j<180 && !(match.P1.FullRoute && match.P1.Confirm);j++)
-                    Step(match.P1.Confirm && match.Stop==3?starter:0,0);
-                if(!match.P1.FullRoute || !match.P1.Confirm)
-                    { Debug.LogError("Missing route "+verg+starter); Application.Quit(33); yield break; }
+                match.P1.Marks=route.Marks;
+                Key open=route.Direction==0 ? (route.Beats[0]==match.P1.Kit.Light?Key.J:route.Beats[0]==match.P1.Kit.Heavy?Key.K:Key.L)
+                    : (route.Direction<0?Key.Left:Key.Right)|route.Button;
+                Step(open,0);
+                for(int j=0;j<310 && !(match.P1.FullRoute && match.P1.Confirm);j++)
+                {
+                    var key=match.P1.ManualStep==0?route.Chord:route.Button;
+                    Step(match.P1.Confirm && match.Stop==3?key:0,0);
+                    if(match.Intro==21)yield return Capture(directory,"intro");
+                    if(match.P1.IsSuper && match.P1.ManualStep==2 && match.Stop==8)yield return Capture(directory,"prompt");
+                }
+                if(!match.P1.FullRoute || !match.P1.Confirm || match.P1.Manual!=route.Id)
+                    { Debug.LogError("Missing route "+route.Id); Application.Quit(33); yield break; }
                 for(int j=0;j<4;j++) Step(0,0);
                 yield return Capture(directory,match.P1.Manual.ToString().ToLowerInvariant());
             }
@@ -274,7 +323,7 @@ namespace Duel.View
             debug=true;
             yield return Capture(directory,"practice");
             debug=false;
-            swap=true; training=true; Begin(false); started=true;
+            first=Role.Verg; second=Role.Val; training=true; Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
             // Seed late-match pressure for the timeout and pursuit smoke cases only.
             match.P2.Load=Fight.LoadLimit-65; match.P2.LoadQuiet=Fight.LoadDelay;
@@ -292,7 +341,7 @@ namespace Duel.View
             yield return Capture(directory,"protected");
             for(int n=0;n<4;n++) Advance(0);
             yield return Capture(directory,"visible");
-            swap=false; Begin(false); started=true;
+            first=Role.Val; second=Role.Verg; Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
             for(int n=0;n<12;n++) Advance(Key.K);
             for(int n=0;n<12;n++) Advance(Key.Dodge);

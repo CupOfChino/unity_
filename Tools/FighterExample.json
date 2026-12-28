@@ -1,0 +1,25 @@
+{
+  "id": 901,
+  "name": "试作剑士",
+  "rig": "A",
+  "voices": "example",
+  "hint": "J → J+K → K   追刺     ·     一印后按 后 + L → L → L   破阵",
+  "invulnerableFrames": 11,
+  "light": "Point",
+  "heavy": "Cut",
+  "special": "Sweep",
+  "routes": [
+    {
+      "id": 9011, "name": "追刺", "button": "K", "chord": "J+K", "cost": 10, "gain": 1,
+      "beats": ["Point","Twin","Bullet"]
+    },
+    {
+      "id": 9012, "name": "破阵", "button": "L", "direction": -1, "cost": 25,
+      "marks": 1, "intro": 36, "portrait": "finish_guard",
+      "beats": ["Sweep","Return","Sever"]
+    }
+  ],
+  "poses": [
+    { "key": "idle", "image": "A/idle", "x": 199, "y": 473 }
+  ]
+}

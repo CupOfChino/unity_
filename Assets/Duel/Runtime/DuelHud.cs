@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace Duel.View
 {
-    public sealed class DuelHud
+    public sealed partial class DuelHud
     {
         readonly Canvas canvas;
         readonly List<Slot> items=new List<Slot>(210);
@@ -139,13 +139,13 @@ namespace Duel.View
         {
             float x=left?64:891;
             var align=left?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
-            bool isVal=f.Role==Role.Val;
+            bool isVal=f.Kit.Future;
             var accent=isVal?gold:red;
             float badge=left?64:1440;
             Box(badge,29,96,29,coal);
             Border(badge,29,96,29,accent);
             Label(badge,43,96,controller,17,accent,bold:true);
-            Label(left?176:920,42,504,isVal?"瓦伦希娜":"维吉里乌斯",30,ivory,align,true);
+            Label(left?176:920,42,504,f.Kit.Name,30,ivory,align,true);
             Label(x,46,645,(f.Shield>0?"鲜血屏障 "+f.Shield+"     ":"")+f.Hp+"  /  "+Fight.MaxHp,18,pale,left?TextAnchor.MiddleRight:TextAnchor.MiddleLeft,serif:true);
             Box(x-3,68,651,34,coal);
             Border(x-3,68,651,34,brass,2);
@@ -172,7 +172,7 @@ namespace Duel.View
             if(isVal)
             {
                 Label(x,161,645,"加速的未来",16,pale,align);
-                Label(left?251:1249,161,100,"预知眼",16,f.Dodging?red:pale,align);
+                Label(left?244:1256,161,62,"预知眼",16,f.Dodging?red:pale,align);
                 for(int i=0;i<3;i++)
                 {
                     float px=left?173+i*22:1427-i*22;
@@ -180,7 +180,8 @@ namespace Duel.View
                 }
                 if(f.Future>0) Box(left?168:1378,174,54*f.AdvantageTime/150f,2,gold);
             }
-            else Label(x,161,645,"常 态    /    红色视线",16,pale,align);
+            else if(f.Kit.Barrier) Label(x,161,645,"常 态    /    红色视线",16,pale,align);
+            Hunt(f,left);
 
             float mx=left?519:921;
             float charge=160f*f.Load/Fight.LoadLimit;
@@ -273,20 +274,26 @@ namespace Duel.View
             cursor=0;
             Box(0,0,1600,375,Color.white,0,fade);
             Box(0,650,1600,210,Color.white,180,fade);
-            float edgeL=stage.ScreenX(Fight.Left),edgeR=stage.ScreenX(Fight.Right);
-            if(edgeL>12) Gem(edgeL,stage.GroundY+18,9,brass);
-            if(edgeR<1588) Gem(edgeR,stage.GroundY+18,9,brass);
-            Panel(m.P1,true,trail1,"P 1");
-            Panel(m.P2,false,trail2,m.Training?"木 桩":"C P U");
-            Gem(800,84,112,brass); Gem(800,84,108,coal); Gem(800,84,97,brass); Gem(800,84,94,Hex(0x21191b));
-            Label(732,80,136,m.Training?"∞":((m.Remaining+59)/60).ToString("D2"),52,ivory,bold:true,serif:true);
-            Gem(800,126,7,gold);
-            Label(654,185,292,replay?"对 局 回 放":m.Training?"自 由 练 习":"单 人 对 战",17,gold);
-            if(stage.NoticeTime>0) Label(500,255,600,stage.Notice,30,ivory,bold:true);
-            StaggerBadge(stage,m.P1);
-            StaggerBadge(stage,m.P2);
+            if(m.Intro==0)
+            {
+                float edgeL=stage.ScreenX(Fight.Left),edgeR=stage.ScreenX(Fight.Right);
+                if(edgeL>12) Gem(edgeL,stage.GroundY+18,9,brass);
+                if(edgeR<1588) Gem(edgeR,stage.GroundY+18,9,brass);
+                Panel(m.P1,true,trail1,"P 1");
+                Panel(m.P2,false,trail2,m.Training?"木 桩":"C P U");
+                Gem(800,84,112,brass); Gem(800,84,108,coal); Gem(800,84,97,brass); Gem(800,84,94,Hex(0x21191b));
+                Label(732,80,136,m.Training?"∞":((m.Remaining+59)/60).ToString("D2"),52,ivory,bold:true,serif:true);
+                Gem(800,126,7,gold);
+                Label(654,185,292,replay?"对 局 回 放":m.Training?"自 由 练 习":"单 人 对 战",17,gold);
+                if(stage.NoticeTime>0) Label(500,255,600,stage.Notice,30,ivory,bold:true);
+                StaggerBadge(stage,m.P1);
+                StaggerBadge(stage,m.P2);
+            }
             bool escape=m.P1.CanEscape(m.P2);
-            if(debug)
+            if(m.Intro>0) Title(m,m.IntroSide>0?m.P1:m.P2);
+            if(m.P1.IsSuper || m.P2.IsSuper)
+                Sequence(m,m.P1.IsSuper?m.P1:m.P2,m.P1.IsSuper);
+            else if(debug)
             {
                 DebugPanel(stage,m.P1,true); DebugPanel(stage,m.P2,false);
                 Label(611,721,378,$"FRAME  {m.Frame}   /   STOP  {m.Stop}",19,gold);
@@ -297,7 +304,7 @@ namespace Duel.View
                 Box(546,715,150,1.5f,brass); Box(904,715,150,1.5f,brass);
                 Gem(534,715,7,gold); Gem(1066,715,7,gold);
                 Label(540,714,520,m.Training?"自由练习":"移动或出招开始",21,ivory,bold:true);
-                Label(320,765,960,m.Training?"空格让木桩出刀     ·     近身同时按 J 和空格试拼刀":"长按前进跑     ·     前方向 + I 绕背     ·     后方向 + L 起手，命中再点三次 L",19,pale);
+                Label(320,765,960,m.Training?"空格让木桩出刀    ·    F6 满印重开    ·    F4 / F5 切换角色":"长按前进跑    ·    前方向 + I 绕背    ·    F4 / F5 切换双方角色",19,pale);
             }
             else if(m.P1.ManualStep>0 && !m.P1.FullRoute && (!m.P1.Confirm || m.P2.CanBeChained))
             {
@@ -320,17 +327,17 @@ namespace Duel.View
             }
             else
             {
-                bool branch=m.P1.Confirm && m.P2.CanBeChained && m.P1.ManualStep==0 && m.P1.Age<=m.P1.Move.Wind+10 && m.P1.Stamina>=10;
+                var branch=m.P1.Kit.Branch(m.P1.Skill);
+                var dodge=m.P1.Kit.Evasion;
                 string hint=m.P2.Protected && m.P2.Hp>0?"对手保护中    ·    拉开距离，准备下一轮交锋":
-                    m.P1.RabbitTime>0?"碎影追击    ·    J  解兔    →    J  穿身刺":
-                    branch && m.P1.Skill==Skill.Point?"J + K  转子弹贯穿    ·    再点 K 收尾":
-                    branch && m.P1.Skill==Skill.Sweep?"K + L  转解象    ·    再点两次 L":
-                    branch && m.P1.Skill==Skill.Scorch?"K + L  转闭嘴    ·    再点两次 L":
+                    m.P1.RabbitTime>0 && dodge!=null?"碎影追击    ·    "+dodge.Button+"  "+dodge.Name+"    →    "+dodge.Button:
+                    branch!=null && m.P1.Confirm && m.P2.CanBeChained && m.P1.ManualStep==0 &&
+                        m.P1.Age<=m.P1.LinkEnd && m.P1.Stamina>=branch.Cost?
+                        Chord(branch.Chord)+"  转"+branch.Name+"    ·    再点 "+(branch.Beats.Length-2)+" 次 "+branch.Button:
                     m.P2.Staggered?"对手混乱    ·    双击方向疾冲，接 L 追击一刀":
                     m.P1.Staggered?"混乱中无法行动    ·    角色闪烁时可移动或防御":
                     m.P1.Stamina<20?"体力不足    ·    松开防御，走位回体    ·    仍可用 J 起手":
-                    m.P1.Role==Role.Val?"L 解鹿     ·     后 + J 处置     ·     后 + K 子弹贯穿     ·     后 + L 解象     ·     碎影后 J 解兔":
-                    "后 + J 我将开拓道路     ·     后 + K 烧灼穿刺     ·     前 + L 追随流向     ·     后 + L 闭嘴";
+                    m.P1.Kit.Hint;
                 Label(245,763,1110,hint,18,m.P1.Stamina<20?gold:pale);
             }
             if(paused || m.Over)
@@ -343,7 +350,8 @@ namespace Duel.View
                 string hint=replay?"F3 返回对战    ·    R 重新开始":m.Over?"R 再来一局    ·    F3 回看本局":"Esc 继续    ·    R 重开    ·    F1 显示判定";
                 Label(200,486,1200,hint,22,ivory);
             }
-            Legend(replay?m.P1.Previous:held,m.Training,escape);
+            Subtitle(stage.Voice);
+            if(m.Intro==0) Legend(replay?m.P1.Previous:held,m.Training,escape);
             for(int i=cursor;i<items.Count;i++)
                 if(items[i].root.gameObject.activeSelf) items[i].root.gameObject.SetActive(false);
         }

@@ -47,7 +47,7 @@ namespace Duel.View
                 view.transform.localPosition=new Vector3(X,900-Floor+Y,0);
                 view.transform.localRotation=Quaternion.Euler(0,0,Lean(f));
                 material.mainTexture=sprite.texture;
-                material.SetColor("_Tint",f.Role==Role.Val?new Color(1,.14f,.37f):new Color(1,.44f,.08f));
+                material.SetColor("_Tint",f.Kit.Rig==0?new Color(1,.14f,.37f):new Color(1,.44f,.08f));
                 var rng=new System.Random(457);
                 float Next()=>(float)rng.NextDouble();
                 for(int x=0;x<=Columns;x++)
@@ -136,7 +136,7 @@ namespace Duel.View
             if(escape || f.Mode==Motion.Evade && prior.Mode!=Motion.Evade)
             {
                 var pose=snapshots[side];
-                echo.Capture(prior,pose.sprite??poses[(int)f.Role]["idle"],pose.sprite==null?Mirrored(prior):pose.flip);
+                echo.Capture(prior,pose.sprite??ResolvePose(f,"idle"),pose.sprite==null?Mirrored(prior):pose.flip);
             }
             echo.Tick(perfect || escape);
             if(!perfect)return;

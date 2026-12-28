@@ -15,7 +15,7 @@ public static class CombatChecks
     }
     static Feedback UntilContact(ref Match m, Key first, Key second)
     {
-        for (int i = 0; i < 60; i++)
+        for (int i = 0; i < 115; i++)
         {
             var fx = Fight.Step(ref m, first, second);
             if (fx.Kind != Contact.None) return fx;
@@ -476,19 +476,20 @@ public static class CombatChecks
             if (side == 1) { m.P1.X = Fight.Right - 220; m.P2.X = Fight.Right; }
             if (side == -1) { m.P1.X = Fight.Left + 220; m.P2.X = Fight.Left; }
             m.P1.Face = side < 0 ? -1 : 1;
-            var back = side < 0 ? Key.Right : Key.Left;
-            UntilContact(ref m, back | Key.L, 0);
+            UntilContact(ref m, swap ? Key.J : Key.L, 0);
+            Fight.Step(ref m,0,0);
+            UntilContact(ref m,Key.K|Key.L,0);
             var hold = m;
             Ticks(ref hold, 48, Key.L);
             Check(hold.P2.Hp == m.P2.Hp, "holding never auto-completes manual route");
-            for(int i=1;i<4;i++)
+            for(int i=2;i<4;i++)
             {
                 Fight.Step(ref m, 0, 0);
                 e = UntilContact(ref m, Key.L, 0);
                 Check(e.Move1 == MoveBook.Manual(m.P1.Manual,i) && m.P1.Combo == i+1, "manual beat");
             }
-            Check(m.P1.FullRoute && m.P1.Stamina == 90 && !m.P2.Staggered &&
-                m.P2.Hp == Fight.MaxHp - (swap ? 299 : 288), "four taps and finish reward");
+            Check(m.P1.FullRoute && m.P1.Stamina == (swap ? 90 : 80) && !m.P2.Staggered &&
+                m.P2.Hp == Fight.MaxHp - (swap ? 299 : 296) && m.P1.Marks==(swap?0:2), "four taps and finish reward");
         }
     }
 
@@ -514,6 +515,7 @@ public static class CombatChecks
         foreach (var dir in new[]{-1,1})
         {
             m = Close(swap);
+            m.P1.Marks=3;
             var route = MoveBook.Select(m.P1.Role, dir, button);
             if (route == Route.None) continue;
             Check(route != Route.Rabbit, "no directional rabbit");
@@ -524,7 +526,7 @@ public static class CombatChecks
             for (int i=1;i<MoveBook.Length(route);i++)
             {
                 Check(m.P1.Manual == route && m.P1.ManualStep == i, "route start "+route);
-                Ticks(ref m,m.Stop+9);
+                Ticks(ref m,m.Stop+(m.P1.IsSuper?13:9));
                 var hit = UntilContact(ref m, button, 0);
                 Check(hit.Kind == Contact.Hit && m.P1.Combo == i+1 && hit.Move1 == MoveBook.Manual(route,i),
                     "last legal continuation "+route+" "+i);
@@ -587,8 +589,68 @@ public static class CombatChecks
         Check(m.P2.Shield == 0 && m.P2.Hp == hp-50, "shield overflow");
     }
 
+    static void Signatures()
+    {
+        var m=Close();
+        foreach(var key in new[]{Key.J,Key.K,Key.L})
+        {
+            m=Close();
+            Fight.Step(ref m,Key.Left|key,0);
+            Check(m.P1.Manual==0 && m.P1.Skill==m.P1.Kit.First(key),"no direct or unfunded branch "+key);
+        }
+        m=Close(true);
+        Fight.Step(ref m,Key.Left|Key.L,0);
+        Check(m.P1.Manual==0,"no shortcut to kick route");
+        m=Close();
+        Ticks(ref m,85,Key.J);
+        Check(m.P1.Marks==0,"light route no marks");
+        m=Close();
+        Ticks(ref m,85,Key.L);
+        Check(m.P1.Marks==1,"deer earns one");
+        m=Close();
+        m.P1.Marks=3; m.P1.Stamina=19;
+        Fight.Step(ref m,Key.Left|Key.J,0);
+        Check(m.Intro==0 && m.P1.Marks==3,"failed activation keeps marks");
+        m=Close();
+        m.P1.Marks=3;
+        Fight.Step(ref m,Key.Left|Key.J,0);
+        Check(m.Intro==42 && m.P1.Marks==0 && m.P1.Stamina==80,"pay on activation");
+        var enemy=m;
+        int remaining=m.Remaining;
+        Ticks(ref m,42,Key.J,Key.Guard);
+        Check(m.Remaining==remaining && m.P1.Age==0 && m.P2.Age==enemy.P2.Age,"camera freezes both");
+        Check(UntilContact(ref m,0,Key.Guard).Kind==Contact.Block && m.P1.Marks==0 && m.P2.Hp==Fight.MaxHp,"block consumes");
+        m=enemy;
+        Ticks(ref m,42);
+        var punish=UntilContact(ref m,0,Key.J);
+        Check(punish.Source==-1 && m.P1.Stunned && !m.P1.IsSuper && m.P1.Marks==0,"interrupt consumes");
+        m=enemy;
+        m.P2.X=Fight.Right;
+        Ticks(ref m,90);
+        Check(m.P1.Marks==0 && m.P2.Hp==Fight.MaxHp,"miss consumes");
+        m=enemy;
+        UntilContact(ref m,Key.J,0);
+        var miss=m;
+        Ticks(ref miss,55,Key.J);
+        Check(miss.P1.Marks==0 && miss.P2.Hp==Fight.MaxHp-56,"held opener cannot chain");
+        Ticks(ref m,55,Key.K);
+        Check(m.P1.Marks==0 && m.P2.Hp==Fight.MaxHp-56,"wrong key ends super");
+        m=enemy;
+        for(int n=0;n<250 && !(m.P1.FullRoute && m.P1.Confirm);n++)
+        {
+            Fight.Step(ref m,m.P1.Confirm && m.Stop==3?Key.J:0,0);
+            Check(!m.P2.CanEscape(m.P1),"no mid-super escape");
+        }
+        Check(m.P2.Hp==Fight.MaxHp-420 && m.P1.Marks==0 && m.P1.Combo==5,"execution damage");
+        m=Match.New(Role.Val,Role.Val);
+        m.P2.Marks=3;
+        Fight.Step(ref m,0,Key.Right|Key.J);
+        Check(m.IntroSide==-1 && m.Intro==42 && m.P2.Marks==0,"mirror cut-in");
+    }
+
     public static string Run()
     {
+        Signatures();
         Extensions();
         Timing();
         Resources();
@@ -697,6 +759,6 @@ public static class CombatChecks
             test.P1.X=Fight.Left+220; test.P2.X=Fight.Left;
             Check(count==Routes(test,first,key,1), "left corner routes");
         }
-        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, tap, hold, stop, stride replay, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI, rewind, stamina, style, cancel gates, guard escape, wall reset, stagger chase protected recovery, guard buffer, perfect echo, decay, manual finish, ramp, shield, rabbit, late branches and direction routes";
+        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, tap, hold, stop, stride replay, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI, rewind, stamina, style, cancel gates, guard escape, wall reset, stagger chase protected recovery, guard buffer, perfect echo, decay, manual finish, ramp, shield, rabbit, shared starters, cinematic, payment, interruption, block, manual super and mirrors";
     }
 }

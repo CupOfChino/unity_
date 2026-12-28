@@ -17,6 +17,7 @@ namespace Duel.View
         readonly Dictionary<string,Sprite[]> clips = new Dictionary<string,Sprite[]>();
         readonly Dictionary<string,AudioClip> sounds = new Dictionary<string,AudioClip>();
         readonly AudioSource audio;
+        public readonly VoiceDirector Voice;
         readonly SpriteRenderer bg;
         float contrast;
         readonly SpriteRenderer[] body = new SpriteRenderer[2], shadow = new SpriteRenderer[2];
@@ -35,6 +36,7 @@ namespace Duel.View
             audio = root.gameObject.AddComponent<AudioSource>();
             audio.playOnAwake = false;
             audio.spatialBlend = 0;
+            Voice=new VoiceDirector(root,audio);
             cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
@@ -67,6 +69,7 @@ namespace Duel.View
             }
             SetupEffects();
             SetupMotion();
+            SetupCostumes();
             SetupEchoes();
             SetupMarks();
             foreach (var key in new[]{"lift","cut","thrust","kick","rush","counter","heavy","impact","launch"})
@@ -101,11 +104,24 @@ namespace Duel.View
             foreach(var p in particles) { p.duration=0; p.renderer.enabled=false; }
             doubles[0].Reset(); doubles[1].Reset();
             ClearMarks();
-            audio.Stop();
+            audio.Stop(); Voice.Reset();
         }
 
         public void Tick(Match m, Feedback e)
         {
+            // Compare snapshots before Movement updates last1 and last2.
+            bool blocked=e.Kind==Contact.Block || e.Kind==Contact.Parry;
+            bool interrupted=e.Kind==Contact.Hit || e.Kind==Contact.Break;
+            var prior=blocked ? (e.Source>0?last1:last2) : (e.Source>0?last2:last1);
+            bool denied=prior.IsSuper && !prior.Spent && (blocked || interrupted);
+            if(denied) Voice.Interrupt();
+            Voice.Tick(m,e);
+            if(m.Intro>0)
+            {
+                var actor=m.IntroSide>0?m.P1:m.P2;
+                if(m.Intro==actor.Kit.Ultimate.Intro) audio.PlayOneShot(sounds["counter"],.43f);
+                return;
+            }
             if (NoticeTime>0) NoticeTime--;
             if (launch>0 && --launch==0) audio.PlayOneShot(sounds["launch"],.55f);
             AdvanceEffects(m);
@@ -178,6 +194,11 @@ namespace Duel.View
             if (steel || hard) Spawn("flare",e.X,height,1,steel?405:210,8);
             Fighter source=e.Source>0?m.P1:m.P2;
             var victim=e.Source>0?m.P2:m.P1;
+            if(source.IsSuper && source.FullRoute && source.Confirm)
+            {
+                zoom=.36f; contrast=.75f; shake=18;
+                Spawn("streak",e.X,height,e.Direction,1750,9,3,.85f,14);
+            }
             if(victim.Staggered)
             {
                 Spawn("spark",e.X,height,e.Direction,705,7,12,.92f,19);
@@ -194,7 +215,7 @@ namespace Duel.View
                 Spawn("streak",e.X,height,1,920,7,-12,.68f,12);
                 Spawn("streak",e.X,height,-1,605,8,58,.63f,10);
                 Spawn("spark",e.X,height,-1,840,9,80,.92f,21);
-                Native(val.Tracks(885121)[3],e.X,24,m.P1.Role==Role.Val?m.P1.Face:m.P2.Face,.73f,0,.9f);
+                Native(val.Tracks(885121)[3],e.X,24,m.P1.Kit.Rig==0?m.P1.Face:m.P2.Face,.73f,0,.9f);
             }
             if (steel) audio.PlayOneShot(sounds["heavy"],.54f);
             else if(m.Stop!=14) audio.PlayOneShot(sounds["impact"],e.Kind==Contact.Block?.16f:.31f);
@@ -211,7 +232,9 @@ namespace Duel.View
                 default: Notice=e.StaggerHit?"混乱追击  ·  伤害 +25%":
                     source.FullRoute?MoveBook.Title(source.Manual)+"  ·  完整终结":null; break;
             }
-            NoticeTime=Notice==null?0:29;
+            if(denied)
+                Notice=(blocked?"挡下":"打断")+MoveBook.Title(prior.Manual)+"  ·  猎印已消耗";
+            NoticeTime=denied?42:Notice==null?0:29;
         }
 
         void StepDust(Fighter f)
@@ -231,7 +254,10 @@ namespace Duel.View
             float blend=viewWidth==0 ? 1 : 1-Mathf.Exp(-Time.unscaledDeltaTime*11);
             viewWidth=Mathf.Lerp(viewWidth,width,blend);
             viewX=Mathf.Lerp(viewX,cx,blend);
-            float actual=Mathf.Clamp(viewWidth/(1+zoom),distance+404,Fight.Width);
+            var finisher=m.P1.IsSuper?m.P1:m.P2;
+            float punch=finisher.IsSuper && finisher.FullRoute && !finisher.Spent
+                ? Mathf.SmoothStep(0,.39f,finisher.Age/(float)finisher.Move.Wind) : 0;
+            float actual=Mathf.Clamp(viewWidth/(1+zoom+punch),distance+404,Fight.Width);
             // Bound tracking lag by the actual room and both fighter positions.
             float margin=(actual-distance)*.5f-180;
             viewX=Mathf.Clamp(viewX,cx-margin,cx+margin);
@@ -243,6 +269,7 @@ namespace Duel.View
             bool touching=distance<=Fight.Gap+2;
             DrawActor(0,m.P1,time,bind,touching);
             DrawActor(1,m.P2,time+1.7f,bind,touching);
+            if(m.Intro>0) Focus(m);
         }
         void DrawActor(int i,Fighter f,float t,bool bind,bool touching)
         {

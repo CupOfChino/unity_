@@ -49,7 +49,7 @@ namespace Duel.Core
 
     public partial struct Fighter
     {
-        public int InvulnerableFrames => Role == Role.Val ? 13 : 10;
+        public int InvulnerableFrames => Kit.IFrames;
         public bool Dodging => Mode == Motion.Evade && Age >= 1 && Age <= InvulnerableFrames;
         public bool EarlyCounter => Mode == Motion.Evade && Age >= 11 &&
             (Perfect || (Crossed && !CancelledAttack));
@@ -59,14 +59,14 @@ namespace Duel.Core
 
         public bool CanEscape(Fighter attacker) =>
             EscapeReady && Stunned && !Protected && !Staggered && Hp > 0 && attacker.Combo >= 3 &&
-            attacker.Attacking && ((attacker.Confirm && !attacker.Move.Ender &&
-            attacker.Age <= attacker.Move.Wind + 10) || (attacker.Chasing && !attacker.Spent));
+            attacker.Attacking && !attacker.IsSuper && ((attacker.Confirm && !attacker.Move.Ender &&
+            attacker.Age <= attacker.LinkEnd) || (attacker.Chasing && !attacker.Spent));
 
         public int CancelCost
         {
             get
             {
-                if (!Attacking || Move.Ender) return 0;
+                if (!Attacking || Move.Ender || IsSuper) return 0;
                 if (Age < Move.Wind)
                 {
                     // The first half of a heavy wind-up is a feint. Commit before travel.
@@ -150,7 +150,7 @@ namespace Duel.Core
             f.Stamina = Math.Min(100, f.Stamina + 8);
             f.Style.Earn(f.CancelledAttack ? 90 : 32);
             f.Riposte = 34 - f.Age;
-            if (f.Role == Role.Val) f.RabbitTime = 48 - f.Age;
+            if (f.Kit.Evasion != null) f.RabbitTime = 48 - f.Age;
             return true;
         }
 
@@ -200,7 +200,7 @@ namespace Duel.Core
 
         static void GrantShield(ref Fighter f, int value)
         {
-            if (f.Role == Role.Verg) f.Shield = Math.Max(f.Shield, value);
+            if (f.Kit.Barrier) f.Shield = Math.Max(f.Shield, value);
         }
 
         static Feedback Escape(ref Match m, bool first)

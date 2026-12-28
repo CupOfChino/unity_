@@ -30,6 +30,15 @@ namespace Duel.Core
         {
             if (m.Training || m.Over || m.Knockout) return 0;
             Fighter self = m.P2, other = m.P1;
+            if (m.Intro > 0)
+            {
+                if (m.Intro == 1 && self.Free && other.IsSuper)
+                {
+                    ticks = 22; dashTicks = 0;
+                    return held = Roll(100) < 40 ? Key.Guard : 0;
+                }
+                return held = 0;
+            }
             if (self.CanEscape(other) && self.Hp <= Fight.MaxHp * 7 / 10 && other.Chasing && !other.Spent)
                 return held = Key.Guard;
             if (self.Stunned || self.Mode == Motion.Escape || self.Mode == Motion.Recoil || self.Mode == Motion.Block)
@@ -42,6 +51,14 @@ namespace Duel.Core
             {
                 if (self.Confirm && !self.FullRoute && m.Stop == 3) return held = self.RouteKey;
                 return held = 0;
+            }
+            if (self.Confirm && m.Stop == 4 && self.Kit.Branch(self.Skill) != null)
+                return held = 0;
+            if (self.Confirm && m.Stop == 3)
+            {
+                var branch = self.Kit.Branch(self.Skill);
+                if (branch != null && self.Stamina >= branch.Cost && Roll(100) < 42)
+                    return held = branch.Chord;
             }
             if (m.Stop > 0)
             {
@@ -89,9 +106,15 @@ namespace Duel.Core
                 if (d < 355 && roll < 52) return held = Key.J;
                 return held = roll < 77 ? away : forward;
             }
+            if (self.Free && self.Charged && d <= 620 && self.Stamina >= self.Kit.Ultimate.Cost && roll < 68)
+                return held = (self.Kit.Ultimate.Direction < 0 ? away : forward) | self.Kit.Ultimate.Button;
             if (self.Free && d <= 355 && self.Stamina >= 15 && roll >= 70 && roll < 79)
-                return held = self.RabbitTime > 0 ? Key.J : roll < 73 ? away | Key.L :
-                    roll < 75 ? away | Key.K : roll < 77 && self.Stamina >= 20 ? away | Key.J : forward | Key.L;
+            {
+                if (self.RabbitTime > 0) return held = self.Kit.Evasion.Button;
+                foreach (var route in self.Kit.Routes)
+                    if (route.Direction != 0 && !route.Super && Roll(3) == 0)
+                        return held = (route.Direction < 0 ? away : forward) | route.Button;
+            }
             if (self.Crossed && self.Age < 8) { ticks = 2; return held = 0; }
             if (self.Riposte > 0 && d < 805)
             {

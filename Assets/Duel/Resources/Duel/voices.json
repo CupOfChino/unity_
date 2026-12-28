@@ -1,0 +1,18 @@
+{
+  "lines": [
+    {"bank":"val","event":"Cut","clip":"v-cut","priority":0,"gain":0.43,"subtitle":""},
+    {"bank":"val","event":"Pierce","clip":"v-stab","priority":1,"gain":0.56,"subtitle":""},
+    {"bank":"val","event":"Rabbit","clip":"v-hare","priority":1,"gain":0.62,"subtitle":""},
+    {"bank":"val","event":"Return/Sever","clip":"v-deer","priority":2,"gain":0.78,"subtitle":"直面我的怨恨。"},
+    {"bank":"val","event":"Bullet","clip":"v-bullet","priority":2,"gain":0.75,"subtitle":"还敢东张西望，滚去死吧！"},
+    {"bank":"val","event":"Elephant","clip":"v-elephant","priority":2,"gain":0.8,"subtitle":"把你们统统解体！"},
+    {"bank":"val","event":"intro/Execution","clip":"v-execute","priority":3,"gain":0.8,"subtitle":"烦死了，烦死了啊！你们和券券，全都烦死了！！！","split":132,"index":9},
+    {"bank":"val","event":"perfect","clip":"v-perfect","priority":1,"gain":0.78,"subtitle":"怎么，打不中吗？"},
+    {"bank":"verg","event":"Barrage","clip":"g-02-1","priority":2,"gain":0.98,"subtitle":"你最好，给我让开。"},
+    {"bank":"verg","event":"Brand","clip":"g-02-2","priority":2,"gain":1,"subtitle":"结果是不会改变的。"},
+    {"bank":"verg","event":"Plunge","clip":"g-02-3","priority":2,"gain":1,"subtitle":"呵。真是烦人。"},
+    {"bank":"verg","event":"Crush/Silence","clip":"g-04-2","priority":2,"gain":0.99,"subtitle":"是时候付出代价了。"},
+    {"bank":"verg","event":"Gouge","clip":"g-BR1-1","priority":1,"gain":0.63,"subtitle":""},
+    {"bank":"verg","event":"Silence","clip":"g-BR5-1","priority":1,"gain":0.58,"subtitle":""}
+  ]
+}

@@ -147,7 +147,7 @@ namespace Duel.View
             if(!f.Attacking || f.Age>=f.Move.Wind || prior.Skill==f.Skill && prior.Age==f.Age)return;
             windingBody=actor;
             int before=f.Move.Wind-f.Age;
-            if(f.Role==Role.Val)
+            if(f.Kit.Rig==0)
             {
                 CutPreparation(f);
                 if(f.Age==0 && !f.Chasing)
@@ -220,7 +220,7 @@ namespace Duel.View
         {
             int dir=MoveBook.Passes(skill) && f.Confirm ? e.Direction:f.Face;
             int target=f.Confirm?other.X:f.X+dir*Mathf.Min(f.Move.Reach,220);
-            if(f.Role==Role.Val) ValStrike(skill,f,target,dir,f.Confirm);
+            if(f.Kit.Rig==0) ValStrike(skill,f,target,dir,f.Confirm);
             else
             {
                 foreach(var c in score[skill])

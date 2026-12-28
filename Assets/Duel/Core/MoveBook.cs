@@ -77,7 +77,7 @@ namespace Duel.Core
             new Move("回斩",      8,4,26,278,188, 50,17,2,351, 85,14,l:Skill.Pursuit),
             new Move("旋斩",      9,4,26,291,224, 51,17,2,410,122,15,l:Skill.Impale),
             new Move("穿身三刺", 11,4,31,315,298, 75,23,2,505, 85,16,l:Skill.Execute),
-            new Move("回身开火", 17,4,42,610, 48,147,42,3,955,137,19),
+            new Move("回身开火", 24,4,49,610, 48,345,42,3,955,137,19),
             new Move("越身",      8,4,23,263,195, 56,16,1,356, 62,15,j:Skill.Backcut),
             new Move("反切",      9,4,24,270,255, 62,16,2,405, 85,15,j:Skill.Barrage),
             new Move("连刺",     11,4,34,340,310,118,33,3,834, 83,19),
@@ -91,49 +91,13 @@ namespace Duel.Core
             new Move("回锋",     11,4,31,286,306, 87,26,2,540,126,16,l:Skill.Crush),
             new Move("压斩",      9,4,26,235,426, 76,24,2,442,122,16,l:Skill.Silence)
         };
-        static readonly Skill[][] Routes = {
-            Array.Empty<Skill>(),
-            new[]{Skill.Tusk, Skill.Thrust, Skill.Volley, Skill.Elephant},
-            new[]{Skill.Hare, Skill.Rabbit},
-            new[]{Skill.Round, Skill.Twin, Skill.Bullet},
-            new[]{Skill.Sentence, Skill.Turn, Skill.Pursuit, Skill.Impale, Skill.Execute},
-            new[]{Skill.Rebuke, Skill.Reprise, Skill.Crush, Skill.Silence},
-            new[]{Skill.Road, Skill.Backcut, Skill.Barrage},
-            new[]{Skill.Sear, Skill.Slice, Skill.Brand},
-            new[]{Skill.Rush, Skill.Heel, Skill.Plunge}
-        };
-        static readonly string[] Names = { "", "解象", "解兔", "子弹贯穿", "处置", "闭嘴", "我将开拓道路", "烧灼穿刺", "追随流向" };
-        public static string Title(Route route) => Names[(int)route];
-        public static int Length(Route route) => Routes[(int)route].Length;
-        public static Skill Manual(Route route, int index) => Routes[(int)route][index];
-        public static Route Select(Role role, int direction, Key key)
-        {
-            bool val = role == Role.Val;
-            if (direction > 0 && key == Key.L) return val ? Route.None : Route.Flow;
-            if (direction >= 0) return Route.None;
-            if (key == Key.J) return val ? Route.Execution : Route.Road;
-            if (key == Key.K) return val ? Route.Bullet : Route.Burn;
-            if (key == Key.L) return val ? Route.Elephant : Route.Silence;
-            return Route.None;
-        }
-        public static Route Branch(Skill starter, Key keys)
-        {
-            if (keys == (Key.J | Key.K) && starter == Skill.Point) return Route.Bullet;
-            if (keys != (Key.K | Key.L)) return Route.None;
-            if (starter == Skill.Sweep) return Route.Elephant;
-            if (starter == Skill.Scorch) return Route.Silence;
-            return Route.None;
-        }
+        public static string Title(Route route) => Roster.RouteOf(route)?.Name ?? "";
+        public static int Length(Route route) => Roster.RouteOf(route)?.Beats.Length ?? 0;
+        public static Skill Manual(Route route, int index) => Roster.RouteOf(route).Beats[index];
+        public static Route Select(Role role, int direction, Key key) => Roster.Get(role).Select(direction,key);
+        public static Skill First(Role role, Key key) => Roster.Get(role).First(key);
         public static bool Passes(Skill skill) => skill == Skill.Sweep || skill == Skill.Impale ||
             skill == Skill.Rabbit || skill == Skill.Road || skill == Skill.Backcut || skill == Skill.Bullet;
         public static Move Get(Skill skill) => Table[(int)skill];
-        public static Skill First(Role role, Key key)
-        {
-            bool val = role == Role.Val;
-            if ((key & Key.L) != 0) return val ? Skill.Sweep : Skill.Flow;
-            if ((key & Key.K) != 0) return val ? Skill.Point : Skill.Burn;
-            if ((key & Key.J) != 0) return val ? Skill.Cut : Skill.Scorch;
-            return Skill.None;
-        }
     }
 }

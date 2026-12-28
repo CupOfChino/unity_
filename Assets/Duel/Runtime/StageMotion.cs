@@ -31,19 +31,28 @@ namespace Duel.View
             }
         }
 
-        static bool Mirrored(Fighter f) => f.Role==Role.Val?f.Face>0:f.Face<0;
+        static bool Mirrored(Fighter f) => f.Kit.Rig==0?f.Face>0:f.Face<0;
         const int WalkCycle=990, RunCycle=1200;
 
         Sprite Gait(Fighter f)
         {
             if(f.Stride==0)return null;
+            if(costumes.TryGetValue(f.Role,out var skin))
+            {
+                var cycleOverride=f.Running || f.Mode==Motion.Dash ? skin.run : skin.walk;
+                if(cycleOverride!=null && (f.Mode==Motion.Walk || f.Mode==Motion.Dash))
+                {
+                    int n=f.Mode==Motion.Dash ? 0 : f.Stride%(f.Running?RunCycle:WalkCycle)*cycleOverride.Length/(f.Running?RunCycle:WalkCycle);
+                    return cycleOverride[f.Direction==f.Face ? n : cycleOverride.Length-1-n];
+                }
+            }
             if(f.Mode==Motion.Dash)
             {
                 // A dash is one burst; hold an extended stride until the dash ends.
-                return motion[(int)f.Role,1][f.Role==Role.Val?10:35];
+                return motion[f.Kit.Rig,1][f.Kit.Rig==0?10:35];
             }
             if(f.Mode!=Motion.Walk)return null;
-            var cycle=motion[(int)f.Role,f.Running?1:0];
+            var cycle=motion[f.Kit.Rig,f.Running?1:0];
             int length=f.Running?RunCycle:WalkCycle;
             int index=(f.Stride%length)*cycle.Length/length;
             return cycle[f.Direction==f.Face?index:cycle.Length-1-index];
@@ -54,7 +63,7 @@ namespace Duel.View
             float lift=Mathf.Min(27,f.Drift.Height*.17f);
             if(!f.Staggered)return f.Face*lift;
             float landing=Mathf.Max(0,f.Age-22);
-            float stagger=f.Role==Role.Val?7:11;
+            float stagger=f.Kit.Rig==0?7:11;
             return f.Face*(lift+stagger*Mathf.Exp(-landing*.077f)*Mathf.Cos(landing*.34f));
         }
 
@@ -67,14 +76,14 @@ namespace Duel.View
 
         PoseSample Appearance(Fighter f,bool bind,bool touching)
         {
-            var pose=bind?(f.Role==Role.Val?"guard":"edge"):Beat.PoseOf(f);
+            var pose=bind?(f.Kit.Rig==0?"guard":"edge"):Beat.PoseOf(f);
             bool moving=f.Mode==Motion.Walk || f.Mode==Motion.Dash;
             bool pressing=moving && touching && f.Stride==0 && f.Direction==f.Face;
-            if(pressing) pose=f.Role==Role.Val?"draw":"set";
+            if(pressing) pose=f.Kit.Rig==0?"draw":"set";
             else if(moving && f.Stride==0) pose="idle";
             var gait=pressing?null:Gait(f);
             return new PoseSample {
-                sprite=gait ?? poses[(int)f.Role][pose],
+                sprite=gait ?? ResolvePose(f,pose),
                 flip=gait!=null ? f.Face<0 : Mirrored(f)
             };
         }
@@ -88,7 +97,7 @@ namespace Duel.View
             p.angle=Lean(f);
             p.linearFade=linear;
             p.renderer.sharedMaterial=silhouette;
-            p.tint=f.Role==Role.Val?new Color(1,.25f,.43f,opacity):new Color(1,.49f,.13f,opacity);
+            p.tint=f.Kit.Rig==0?new Color(1,.25f,.43f,opacity):new Color(1,.49f,.13f,opacity);
             Show(p);
         }
 
