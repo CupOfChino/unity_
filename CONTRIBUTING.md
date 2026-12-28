@@ -14,7 +14,7 @@
 | 位置 | 责任与常见改法 |
 |---|---|
 | [Fight.cs](Assets/Duel/Core/Fight.cs) | Match 和 Fighter 保存一帧完整战斗状态。Fight.Step 接受双方输入，更新站位、受击、资源与胜负，返回一次性的 Feedback |
-| [MoveBook.cs](Assets/Duel/Core/MoveBook.cs) | 起手、后续分支、前摇、生效时长、总帧、攻击距离、前移、伤害、防御削减和拼刀值。Skill 的数值和 Table 下标一一对应 |
+| [MoveBook.cs](Assets/Duel/Core/MoveBook.cs) | 起手、后续分支、前摇、生效时长、总帧、攻击距离、前移、伤害、防御削减、拼刀值、击退距离、抛起高度及持续帧数。Skill 的数值和 Table 下标一一对应 |
 | [Sparring.cs](Assets/Duel/Core/Sparring.cs) | 电脑只通过按键参与。使用确定的种子和前一帧状态作决策。若要从中途恢复电脑自主思考，还须保存 Sparring 的内部状态 |
 | [DuelRunner.cs](Assets/Duel/Runtime/DuelRunner.cs) | 采集键盘、驱动 60 Hz 固定步进、模式切换、双人输入记录、回放和独立程序自动检查 |
 | [Choreography.cs](Assets/Duel/Runtime/Choreography.cs) | 每个 Skill 对应姿势序列和出招音。命中停顿时动作帧冻结 |
@@ -32,7 +32,8 @@
 1. 明确动作在连段里的用途、可接前驱和终结条件。扩展 Skill 与 Table，检查每个起手沿 J、K、L 是否都有合理终点。补一个能复现它的测试。
 2. 在 [rig.json](Assets/Duel/Resources/Duel/rig.json) 注册姿势。坐标以原图左上角为原点，单位为像素，标注落脚位置。A 对应瓦伦希娜，原图朝左，B 对应维吉里乌斯，原图朝右。保留透明边界和原始尺寸。
 3. 在 Beat.Of 配置四拍姿势和音效。在 StageEffects 中配置出手、命中和余波图层，并检查击退声的延迟。一次伤害只能由 Fight.Step 结算一次，避免第二次冲击声重复扣血。
-4. 复测左右朝向、空挥、格挡、拼刀、贴墙、换边、手动接段、长按与回放。如果调整场地宽度，需要同时检查双方在最远两端和同一墙角的可见性。
+4. 调距离时分别检查起手前移 Travel 和命中击退 Knockback。Lift 与 Flight 控制抛起高度和时长。Fight.Step 先推进两人动作和击退，再做追击、分离和接触结算。保留每帧整数采样，不能从表现层反写站位。修改追击速度或接招时间时，检查最晚接段、继承的空中高度，以及贴墙后反向滑开的距离。
+5. 复测左右朝向、空挥、格挡、拼刀、贴墙、换边、手动接段、长按与回放。如果调整场地宽度，需要同时检查双方在最远两端和同一墙角的可见性。
 
 ## 资源与版本控制
 
@@ -51,9 +52,9 @@
 ## 验证与交付
 
 - 在工程根目录执行 `./Tools/Verify-Resources.ps1`，使用 Git 核对清单内每个文件的字节内容。
-- Unity 菜单 **Duel → Run combat checks** 校验资源导入与战斗逻辑。脚本覆盖从近身起手到各终结的按键路径、同键长按、优势层数、格挡与闪避、贴墙穿身限制、击飞、时间结束和状态重演。多条按键路径可以共用动作。
+- Unity 菜单 **Duel → Run combat checks** 校验资源导入与战斗逻辑。对 100 条按键路径分别检查中央、左墙和右墙。另测同键长按、松手不追、最后一帧接招、空中续击、墙角反冲、优势层数、格挡与闪避、穿身限制、击飞落地再结算、时间结束和状态重演。多条按键路径可以共用动作。
 - 菜单 **Duel → Build Windows** 覆盖当前的 `Builds/Windows`。命令行可在关闭同工程的编辑器后，用本机 Unity 可执行文件搭配 `-batchmode -nographics -quit -projectPath <工程绝对路径> -executeMethod DuelEditor.Build -logFile <日志绝对路径>`。
-- 可选自动检查使用独立程序参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的临时目录>`。指定空目录，程序会写入开局、后退、远距、奔跑、拼刀、上挑、贯穿、训练、踢击和墙角截图，检查后退出。测试会静音。人工试玩还要听音效、检查真实按键与连招手感。
+- 可选自动检查使用独立程序参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的临时目录>`。指定空目录，程序会写入开局、后退、远距、奔跑、拼刀、弹开、上挑、击飞、追击、贯穿、训练、踢击、踢飞和墙角截图，检查后退出。测试会静音。人工试玩还要听音效、检查真实按键与连招手感。
 - 提交前检查变更列表和文档链接，核对 .meta 完整性。交接给下一人时说明完成内容、验证过的情境、已知局限和下一步需试玩确认的问题。
 
 ## 定期清理与删除约定

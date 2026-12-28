@@ -155,7 +155,7 @@ namespace Duel.View
             else
                 Label(x,141,645,"常 态    /    红色视线",17,pale,align);
             if(f.Attacking)
-                Label(x,202,645,f.Move.Name,30,accent,align,true);
+                Label(x,202,645,(f.Chasing?"追击  ·  ":f.Lunging?"反冲  ·  ":"")+f.Move.Name,30,accent,align,true);
             if(f.Combo>1)
                 Label(x,254,645,f.Combo+"  连击",34,ivory,align,true);
         }
@@ -181,7 +181,7 @@ namespace Duel.View
         void DebugPanel(Stage stage,Fighter f,bool left)
         {
             float s=stage.Projection, y=stage.GroundY;
-            Border(stage.ScreenX(f.X-Fight.Gap/2),y-285*s,Fight.Gap*s,285*s,f.Invincible?gold:mint,2);
+            Border(stage.ScreenX(f.X-Fight.Gap/2),y-(285+f.Drift.Height)*s,Fight.Gap*s,285*s,f.Invincible?gold:mint,2);
             if(f.Attacking)
             {
                 int x=f.X-(f.Face==-1?f.Move.Reach:0);
@@ -190,7 +190,7 @@ namespace Duel.View
             }
             int px=left?58:1012;
             Box(px,703,530,68,Hex(0x000000,.86f));
-            Label(px,722,530,$"{f.Mode}  {f.Skill}   {f.Age} / {f.Length}    X {f.X}",18,ivory);
+            Label(px,722,530,$"{f.Mode}  {f.Skill}   {f.Age} / {f.Length}    X {f.X}   Y {f.Drift.Height}",18,ivory);
             Label(px,752,530,$"Guard {f.Posture}    Buffer {f.Buffer}    Dodge {f.DodgeLock}    Combo {f.Combo}",17,mint);
         }
 
@@ -213,7 +213,8 @@ namespace Duel.View
             if(debug)
             {
                 DebugPanel(stage,m.P1,true); DebugPanel(stage,m.P2,false);
-                Label(611,735,378,$"FRAME  {m.Frame}   /   STOP  {m.Stop}",19,gold);
+                Label(611,721,378,$"FRAME  {m.Frame}   /   STOP  {m.Stop}",19,gold);
+                Label(611,752,378,$"间距  {Mathf.Abs(m.P1.X-m.P2.X)}",18,mint);
             }
             else if(!started)
             {

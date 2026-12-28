@@ -44,27 +44,37 @@ namespace Duel.View
             return cycle[back?cycle.Length-1-index:index];
         }
 
+        static float Lean(Fighter f) => f.Face*Mathf.Min(27,f.Drift.Height*.17f);
+
         void Movement(Fighter now,ref Fighter previous,int tick)
         {
             int travel=now.X-previous.X;
+            if(previous.Drift.Height>0 && now.Drift.Height==0)
+                Spawn("dust",now.X,24,-now.Face,380,-1,0,.89f,18);
             if(previous.Face!=0 && travel!=0)
             {
                 bool quick=Math.Abs(travel)>=24 || now.Mode==Motion.Dash || now.Mode==Motion.Evade;
                 bool sprint=now.Mode==Motion.Walk && now.Age>=9 && now.Direction==now.Face;
+                bool chase=now.Attacking && (now.Chasing || now.Lunging) && now.Age<=now.Move.Wind;
+                if(chase && Math.Abs(travel)>=38 && previous.Age==now.Move.Wind-5)
+                    Spawn("dust",previous.X,40,now.Face,410,-1,0,.88f,14);
                 if(quick || (sprint && tick%5==0))
                 {
                     var old=Gait(previous);
                     int dir=(old!=null?previous.Face<0:Mirrored(previous))?-1:1;
-                    var p=New(previous.X,0,dir,-1,quick?11:7);
+                    var p=New(previous.X,previous.Drift.Height,dir,-1,chase?10:7);
+                    p.angle=Lean(previous);
                     p.ghost=old ?? poses[(int)previous.Role][Beat.PoseOf(previous)];
-                    float opacity=quick?.53f:.25f;
+                    float opacity=chase?.6f:now.Stunned?.28f:quick?.47f:.25f;
                     p.tint=now.Role==Role.Val?new Color(1,.48f,.48f,opacity):new Color(1,.64f,.32f,opacity);
                     Show(p);
                     if(quick && (tick%3==0 || Math.Abs(travel)>105))
                     {
                         int sign=Math.Sign(travel);
                         float span=Mathf.Max(320,Mathf.Abs(travel)+125);
-                        Spawn("trail",now.X-sign*span*.43f,123,sign,span,-2,0,.44f,8);
+                        Spawn("trail",now.X-sign*span*.43f,115+now.Drift.Height,sign,span,-2,0,chase?.73f:.42f,8);
+                        if(chase && Math.Abs(travel)>70)
+                            Spawn("streak",now.X-sign*span*.66f,84+tick%3*35,sign,span*1.6f,-1,0,.55f,7);
                     }
                 }
                 if(sprint && now.Age%12==0)

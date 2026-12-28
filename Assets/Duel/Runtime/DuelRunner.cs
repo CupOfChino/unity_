@@ -155,6 +155,11 @@ namespace Duel.View
             for(int n=0;n<10;n++) Step(Key.J,Key.J);
             if(match.P1.Future!=1) { Debug.LogError("No clash"); Application.Quit(7); yield break; }
             yield return Capture(directory,"clash");
+            for(int n=0;n<12;n++) Step(0,0);
+            if(match.P2.X-match.P1.X<625) { Debug.LogError("No rebound"); Application.Quit(12); yield break; }
+            yield return Capture(directory,"rebound");
+            for(int n=0;n<9;n++) Step(Key.J,Key.J);
+            if(match.P1.Future!=2) { Debug.LogError("No return clash"); Application.Quit(13); yield break; }
             training=true; Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
             for(int n=0;n<25;n++) Advance(Key.J);
@@ -162,10 +167,18 @@ namespace Duel.View
             yield return Capture(directory,"rise");
             Begin(false); started=true;
             for(int n=0;n<19;n++) Advance(Key.Right);
-            for(int n=0;n<38;n++) Advance(Key.K);
+            for(int n=0;n<26;n++) Advance(Key.K);
+            if(match.P2.Drift.Height<104 || match.P2.X-match.P1.X<645)
+                { Debug.LogError("No launch"); Application.Quit(14); yield break; }
+            yield return Capture(directory,"launch");
+            for(int n=0;n<4;n++) Advance(Key.K);
+            if(!match.P1.Chasing || match.P1.X<2210 || match.P2.X-match.P1.X>540)
+                { Debug.LogError("No pursuit"); Application.Quit(15); yield break; }
+            yield return Capture(directory,"chase");
+            for(int n=0;n<8;n++) Advance(Key.K);
             yield return Capture(directory,"pierce");
             Begin(false); started=true;
-            while(match.P2.X-match.P1.X>195) Advance(Key.Right);
+            for(int n=0;n<48 && match.P2.X-match.P1.X>Fight.Gap;n++) Advance(Key.Right);
             dummyAttack=true;
             for(int n=0;n<10;n++) Advance(Key.J);
             if(match.P1.Future!=1) { Debug.LogError("Training clash missing"); Application.Quit(9); yield break; }
@@ -178,11 +191,13 @@ namespace Duel.View
             if(match.Stop!=14) { Debug.LogError("No kick"); Application.Quit(6); yield break; }
             for(int n=0;n<5;n++) Advance(0);
             yield return Capture(directory,"kick");
+            for(int n=0;n<18;n++) Advance(0);
+            yield return Capture(directory,"kickflight");
             Begin(false); started=true;
             for(int n=0;n<270;n++) Advance(Key.Right);
             yield return Capture(directory,"wall");
             for(int n=0;n<50;n++) Advance(0);
-            Debug.Log("[Duel] Render, replay, clash and kick smoke complete");
+            Debug.Log("[Duel] Render, replay, clash, rebound, launch, chase and kick smoke complete");
             Application.Quit(0);
         }
         IEnumerator Capture(string directory,string label)

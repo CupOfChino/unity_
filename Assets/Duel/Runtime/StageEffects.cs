@@ -24,7 +24,7 @@ namespace Duel.View
             public SpriteRenderer renderer;
             public Sprite[] frames;
             public ValencinaLayers.Frame[] native;
-            public int tick,duration,face;
+            public int tick,duration,face,follow;
             public float x,y,width,stretch,dx,dy,pivot;
             public Color tint;
             public bool flip,vertical;
@@ -32,6 +32,7 @@ namespace Duel.View
             public float angle;
         }
         readonly Particle[] particles=new Particle[128];
+        int windingBody;
 
         void SetupEffects()
         {
@@ -48,7 +49,7 @@ namespace Duel.View
         {
             var p=particles[slot];
             slot=(slot+1)%particles.Length;
-            p.frames=null; p.native=null; p.ghost=null;
+            p.frames=null; p.native=null; p.ghost=null; p.follow=windingBody;
             p.face=face; p.x=x; p.y=y; p.dx=p.dy=p.angle=0;
             p.duration=life; p.tick=-delay; p.stretch=1; p.tint=Color.white;
             p.flip=p.vertical=false;
@@ -101,11 +102,21 @@ namespace Duel.View
             c.a*=p.ghost!=null?(1-t)*(1-t):Mathf.Clamp01((1-t)*3.2f);
             r.color=c;
         }
-        void AdvanceEffects()
+        // Attach anticipation to the moving body until impact. Sparks and spent arcs
+        // stay in world space, including when a crossing cut reverses the attacker.
+        void AdvanceEffects(Match m)
         {
             foreach(var p in particles)
             {
                 if(p.duration<=0)continue;
+                if(p.follow!=0)
+                {
+                    var f=p.follow==1?m.P1:m.P2;
+                    var old=p.follow==1?last1:last2;
+                    if(f.Attacking && f.Skill==old.Skill && f.Face==old.Face && f.Age<=f.Move.Wind)
+                        p.x+=f.X-old.X;
+                    else p.follow=0;
+                }
                 if(++p.tick>=p.duration){p.duration=0;p.renderer.enabled=false;}
                 else Show(p);
             }
@@ -124,9 +135,10 @@ namespace Duel.View
             p.width=NativeUnit*scale*track.Scale; p.tint.a=alpha;
             Show(p);
         }
-        void Winding(Fighter f)
+        void Winding(Fighter f,int actor)
         {
             if(!f.Attacking || f.Age>=f.Move.Wind)return;
+            windingBody=actor;
             int before=f.Move.Wind-f.Age;
             if(f.Role==Role.Val)
             {
@@ -146,6 +158,7 @@ namespace Duel.View
                     if(c.delay<0 && Mathf.Min(-c.delay,f.Move.Wind)==before)
                         VergCue(c,f.X,f.X+f.Face*190,f.Face,false,0);
             }
+            windingBody=0;
         }
         void ValStrike(Skill id,Fighter f,int target,int dir,bool connected)
         {

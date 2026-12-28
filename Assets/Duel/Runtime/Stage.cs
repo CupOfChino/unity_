@@ -103,9 +103,9 @@ namespace Duel.View
         {
             if (NoticeTime>0) NoticeTime--;
             if (launch>0 && --launch==0) audio.PlayOneShot(sounds["launch"],.55f);
-            AdvanceEffects();
+            AdvanceEffects(m);
             contrast*=.86f;
-            Winding(m.P1); Winding(m.P2);
+            Winding(m.P1,1); Winding(m.P2,2);
             Movement(m.P1,ref last1,m.Frame);
             Movement(m.P2,ref last2,m.Frame);
             shake*=.77f; zoom*=.86f;
@@ -121,7 +121,8 @@ namespace Duel.View
             contrast=hard?.53f:steel?.42f:.25f;
             shake=hard?14:steel?11:5;
             zoom=hard?.055f:steel?.035f:.016f;
-            int height=steel?176:m.Stop==14?183:151;
+            int lift=e.Source>0?m.P2.Drift.Height:m.P1.Drift.Height;
+            int height=steel?176:(m.Stop==14?183:151)+lift/2;
             Spawn("spark",e.X,height,e.Direction,steel?530:300,9);
             if (steel || hard) Spawn("flare",e.X,height,1,steel?405:210,8);
             if(steel)
@@ -185,10 +186,15 @@ namespace Duel.View
             r.flipX=locomotion!=null ? f.Face<0 : Mirrored(f);
             r.sortingOrder=f.Attacking?3:f.Stunned?0:1;
             float breath=f.Mode==Motion.Idle?Mathf.Sin(t*3)*.007f:0;
-            r.transform.position=new Vector3(f.X,900-Floor,0);
+            float lift=f.Drift.Height;
+            r.transform.SetPositionAndRotation(new Vector3(f.X,900-Floor+lift,0),
+                Quaternion.Euler(0,0,Lean(f)));
             r.transform.localScale=new Vector3(1-breath*.4f,1+breath,1)*BodyScale;
             r.color=f.Invincible?new Color(.8f,.85f,1,.52f):f.Stunned && f.Age<3?new Color(1,.63f,.58f):Color.white;
             shadow[i].transform.position=new Vector3(f.X,900-Floor-2,0);
+            float size=1-Mathf.Min(.38f,lift*.002f);
+            shadow[i].transform.localScale=new Vector3(2.55f*size,1.48f*size,1);
+            shadow[i].color=new Color(1,1,1,size);
         }
     }
 }

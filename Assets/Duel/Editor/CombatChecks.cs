@@ -42,12 +42,74 @@ public static class CombatChecks
         return paths;
     }
 
+    static void Spacing()
+    {
+        var m = Close();
+        UntilContact(ref m, Key.K, 0);
+        var contact = m;
+        int origin = m.P1.X, target = m.P2.X;
+        for (int i = 0; i < 21; i++) Fight.Step(ref m, 0, 0);
+        Check(m.P1.X == origin && m.P2.X == target + 560 && m.P2.Drift.Height == 0,
+            "release to launch without chase");
+        Check(!m.P1.Chasing && m.P1.Combo == 1, "no automatic follow-up");
+
+        m = contact;
+        for (int i = 0; i < 14; i++) Fight.Step(ref m, Key.K, 0);
+        Check(m.P1.X == origin && m.P2.X - m.P1.X > 645 && m.P2.Drift.Height > 104, "launch arc");
+        var airborne = m;
+        var hit = UntilContact(ref m, Key.K, 0);
+        Check(hit.Move1 == Skill.Pierce && m.P1.Combo == 2 && m.P1.X - origin > 390
+            && m.Frame - airborne.Frame == 5 && m.P2.Drift.Height > 0, "five frame air pursuit");
+        UntilContact(ref airborne, Key.K, 0);
+        Check(airborne.Equals(m), "mid-flight restore");
+        for (int i = 0; i < 27; i++) Fight.Step(ref m, 0, 0);
+        Check(m.P2.X - m.P1.X >= 1150 && m.P2.Drift.Height == 0, "ender reset space");
+
+        m = contact;
+        for (int i = 0; i < 14; i++) Fight.Step(ref m, 0, 0);
+        Fight.Step(ref m, Key.L, 0); // W+10, last possible cancel to the longest startup.
+        hit = UntilContact(ref m, 0, Key.Guard);
+        Check(hit.Kind == Contact.Hit && hit.Move1 == Skill.Sweep && m.P1.Combo == 2
+            && m.P1.X > m.P2.X, "late pursuit and side switch");
+        int crossed = m.P2.X;
+        for (int i = 0; i < 14; i++) Fight.Step(ref m, 0, 0);
+        Check(m.P2.X < crossed - 350, "knockback follows new facing");
+
+        m = Close();
+        m.P1.X = Fight.Right - 220; m.P2.X = Fight.Right;
+        UntilContact(ref m, Key.K, 0);
+        for (int i = 0; i < 14; i++) Fight.Step(ref m, Key.K, 0);
+        Check(m.P2.X == Fight.Right && m.P2.X - m.P1.X > 645, "corner recoil");
+        Check(UntilContact(ref m, Key.K, 0).Move1 == Skill.Pierce && m.P1.Combo == 2,
+            "corner chase");
+
+        m = Match.New();
+        int before = m.P1.X;
+        for (int i = 0; i < 40; i++) Fight.Step(ref m, Key.L, 0);
+        Check(m.P1.X == before + 475 && m.P2.Hp == 1000, "fixed travel on miss");
+        m = Close();
+        UntilContact(ref m, Key.K, Key.Guard);
+        for (int i = 0; i < 19; i++) Fight.Step(ref m, Key.K, Key.Guard);
+        Check(m.P2.X - m.P1.X >= 450 && !m.P1.Chasing, "block creates distance");
+
+        m = Close();
+        m.P2.Hp = 1;
+        UntilContact(ref m, Key.K, 0);
+        target = m.P2.X;
+        for (int i = 0; i < 20; i++) Fight.Step(ref m, Key.K, Key.J);
+        Check(!m.Over && m.P1.Combo == 1 && !m.P1.Chasing, "finish launch before KO");
+        Fight.Step(ref m, Key.K, Key.J);
+        Check(m.Over && m.P2.X == target + 560 && !m.P2.Drift.Moving, "KO lands");
+    }
+
     public static string Run()
     {
+        Spacing();
         var m = Close();
         var e = UntilContact(ref m, Key.J, Key.J);
         Check(e.Kind == Contact.Clash && e.Source == 0 && m.P1.Future == 1 && m.P1.Hp == 1000, "clash");
         for (int i = 0; i < 17; i++) Fight.Step(ref m, 0, 0);
+        Check(m.P2.X - m.P1.X == Fight.Gap + 456 && m.P1.Riposte > 0, "tie recoil");
         e = UntilContact(ref m, Key.J, Key.J);
         Check(e.Kind == Contact.Clash && e.Source == 1 && m.P2.Length > m.P1.Length, "future");
         for (int i = 0; i < 160; i++) Fight.Step(ref m, 0, 0);
@@ -136,8 +198,14 @@ public static class CombatChecks
         foreach (var key in new[]{Key.J,Key.K,Key.L})
         {
             var test=Close(swap);
-            paths+=Routes(test,MoveBook.First(test.P1.Role,key),key,1);
+            Skill first=MoveBook.First(test.P1.Role,key);
+            int count=Routes(test,first,key,1);
+            paths+=count;
+            test.P1.X=Fight.Right-220; test.P2.X=Fight.Right;
+            Check(count==Routes(test,first,key,1), "right corner routes");
+            test.P1.X=Fight.Left+220; test.P2.X=Fight.Left;
+            Check(count==Routes(test,first,key,1), "left corner routes");
         }
-        return "OK: "+paths+" tap routes, clash, advantage, decay, parry, block, break, dodge, dash, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI and rewind";
+        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI and rewind";
     }
 }
