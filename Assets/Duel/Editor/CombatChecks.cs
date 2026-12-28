@@ -210,7 +210,7 @@ public static class CombatChecks
         var m = Match.New();
         m.P1.Stamina = m.P2.Stamina = 20;
         Ticks(ref m, 60, 0, Key.Guard);
-        Check(m.P1.Stamina == 38 && m.P2.Stamina == 26, "rest and passive guard recovery");
+        Check(m.P1.Stamina == 65 && m.P2.Stamina == 26, "rest and passive guard recovery");
         m = Close();
         Check(UntilContact(ref m, Key.K, Key.Guard).Kind == Contact.Block &&
             m.P2.Stamina == 92 && m.P2.Posture == 72, "block spends both resources once");
@@ -239,14 +239,14 @@ public static class CombatChecks
         UntilContact(ref m, Key.J, 0);
         Check(m.P1.Stamina == 95, "same key link free");
         UntilContact(ref m, Key.K, 0);
-        Check(m.P1.Stamina == 85, "pay only for new button");
+        Check(m.P1.Stamina == 90, "pay for new button and regain five on finish");
         m = Close();
         m.P1.Stamina = 0;
         Fight.Step(ref m, Key.K, 0);
         Check(!m.P1.Attacking, "no heavy at zero");
         UntilContact(ref m, Key.J, 0);
         Ticks(ref m, 15, Key.L);
-        Check(m.P1.Skill == Skill.Cut && m.P1.Stamina == 0, "free light, no unfunded switch");
+        Check(m.P1.Skill == Skill.Cut && m.P1.Stamina < 5, "free light, no unfunded switch");
         m = Match.New();
         Fight.Step(ref m, Key.Right, 0); Fight.Step(ref m, 0, 0); Fight.Step(ref m, Key.Right, 0);
         Check(m.P1.Stamina == 92, "dash cost");
@@ -292,7 +292,7 @@ public static class CombatChecks
         Check(m.P1.Attacking, "committed finish");
         UntilContact(ref m, 0, 0);
         Ticks(ref m, 16, Key.Dodge);
-        Check(m.P1.Attacking && m.P1.Stamina == 95, "no ender recovery cancel");
+        Check(m.P1.Attacking && m.P1.Stamina == 100, "no ender recovery cancel");
     }
 
     static Match ThreeHits(bool wall, bool holdEarly = false)
@@ -364,7 +364,7 @@ public static class CombatChecks
             chase.P2.EscapeReady = true;
             var bonus = UntilContact(ref chase, Key.L, 0);
             Check(bonus.StaggerHit && chase.P1.Combo == 7 && chase.P2.Invincible &&
-                prior - chase.P2.Hp == chase.P1.Move.Damage * 60 * 125 / 10000, "one manual stagger bonus");
+                !chase.P2.CanBeChained && prior - chase.P2.Hp == chase.P1.Move.Damage * 60 * 125 / 10000, "one manual stagger bonus");
             Check(!chase.P2.CanEscape(chase.P1), "cannot waste escape after stagger cashout");
             Ticks(ref chase, 30, Key.L, Key.Guard);
             Check(chase.P2.Free && chase.P2.Invincible && chase.P2.EscapeReady && !chase.P1.Chasing &&
@@ -485,15 +485,111 @@ public static class CombatChecks
             {
                 Fight.Step(ref m, 0, 0);
                 e = UntilContact(ref m, Key.L, 0);
-                Check(e.Move1 == MoveBook.Manual(m.P1.Role,i) && m.P1.Combo == i+1, "manual beat");
+                Check(e.Move1 == MoveBook.Manual(m.P1.Manual,i) && m.P1.Combo == i+1, "manual beat");
             }
-            Check(m.P1.FullRoute && m.P1.Stamina == 85 && !m.P2.Staggered &&
+            Check(m.P1.FullRoute && m.P1.Stamina == 90 && !m.P2.Staggered &&
                 m.P2.Hp == Fight.MaxHp - (swap ? 299 : 288), "four taps and finish reward");
         }
     }
 
+    static void Extensions()
+    {
+        var m = Match.New();
+        m.P1.Stamina = 0;
+        m.P1.RegenDelay = Fight.RestDelay;
+        Ticks(ref m, Fight.RestDelay);
+        Check(m.P1.Stamina == 0, "rest delay");
+        Ticks(ref m, 30);
+        int first = m.P1.Stamina;
+        Ticks(ref m, 30);
+        Check(first > 0 && m.P1.Stamina - first > first, "accelerating recovery");
+        Fight.Step(ref m, Key.Dodge, 0);
+        Check(m.P1.RegenAge == 0 && m.P1.RegenDelay == Fight.RestDelay, "spend resets acceleration");
+        Ticks(ref m, 190);
+        Check(m.P1.Stamina == 100, "rest cap");
+
+        foreach (bool swap in new[]{false,true})
+        foreach (int side in new[]{-1,0,1})
+        foreach (var button in new[]{Key.J,Key.K,Key.L})
+        foreach (var dir in new[]{-1,1})
+        {
+            m = Close(swap);
+            var route = MoveBook.Select(m.P1.Role, dir, button);
+            if (route == Route.None) continue;
+            Check(route != Route.Rabbit, "no directional rabbit");
+            if (side == 1) { m.P1.X=Fight.Right-220; m.P2.X=Fight.Right; }
+            if (side == -1) { m.P1.X=Fight.Left+220; m.P2.X=Fight.Left; m.P1.Face=-1; }
+            var key = (m.P1.Face * dir > 0 ? Key.Right : Key.Left) | button;
+            UntilContact(ref m,key,0);
+            for (int i=1;i<MoveBook.Length(route);i++)
+            {
+                Check(m.P1.Manual == route && m.P1.ManualStep == i, "route start "+route);
+                Ticks(ref m,m.Stop+9);
+                var hit = UntilContact(ref m, button, 0);
+                Check(hit.Kind == Contact.Hit && m.P1.Combo == i+1 && hit.Move1 == MoveBook.Manual(route,i),
+                    "last legal continuation "+route+" "+i);
+            }
+            Check(m.P1.FullRoute && m.P1.Move.Ender, "complete "+route);
+        }
+        m = Close();
+        UntilContact(ref m,Key.L,0);
+        Check(m.P1.Skill == Skill.Sweep && m.P1.Manual == Route.None, "L opens deer");
+        m = Match.New();
+        Ticks(ref m, 21, Key.Dodge);
+        Fight.Step(ref m, Key.J, 0);
+        Check(m.P1.Skill == Skill.Cut && m.P1.RabbitTime == 0, "empty dodge cannot grant rabbit");
+        m = Close();
+        Ticks(ref m,3,Key.K,Key.J);
+        Fight.Step(ref m, Key.Right | Key.Dodge,0);
+        Ticks(ref m,4);
+        Check(m.P1.RabbitTime > 0, "perfect dodge primes rabbit");
+        var timeout = m;
+        Ticks(ref timeout, 60);
+        Check(timeout.P1.RabbitTime == 0, "rabbit expires");
+        Ticks(ref m, 9);
+        UntilContact(ref m, Key.J, 0);
+        Check(m.P1.Skill == Skill.Hare && m.P1.RabbitTime == 0, "J spends perfect rabbit");
+        Fight.Step(ref m,0,0);
+        UntilContact(ref m,Key.J,0);
+        Check(m.P1.Skill == Skill.Rabbit && m.P1.FullRoute, "rabbit pass");
+        foreach (var route in new[]{Route.Bullet,Route.Elephant,Route.Silence})
+        {
+            m = Close(route == Route.Silence);
+            var open = route == Route.Silence ? Key.J : route == Route.Bullet ? Key.K : Key.L;
+            var chord = route == Route.Bullet ? Key.J | Key.K : Key.K | Key.L;
+            UntilContact(ref m,open,0);
+            int cost = m.P1.Stamina;
+            Fight.Step(ref m,0,0);
+            Fight.Step(ref m,chord & ~open,0);
+            Fight.Step(ref m,chord,0);
+            UntilContact(ref m,0,0);
+            Check(m.P1.Manual == route && m.P1.ManualStep == 2 && m.P1.Stamina == cost-10, "linked "+route);
+        }
+        m = Close();
+        m.P1.Stamina = 16;
+        UntilContact(ref m,Key.K,0);
+        Fight.Step(ref m,0,0);
+        Fight.Step(ref m,Key.J | Key.K,0);
+        Ticks(ref m,11);
+        Check(m.P1.Manual == Route.None && m.P1.Skill == Skill.Point && m.P1.Stamina < 10, "no unfunded branch");
+        m = Close();
+        UntilContact(ref m,Key.K,Key.K);
+        Check(m.P1.Stamina == 96 && m.P2.Stamina == 96, "both recover six on clash");
+        m = ThreeHits(false);
+        Fight.Step(ref m,0,Key.Guard);
+        Ticks(ref m,30);
+        Check(m.P2.Shield == 60 && !m.P2.EscapeReady, "escape veil");
+        m.P1.X=m.P2.X-220;
+        int hp=m.P2.Hp;
+        UntilContact(ref m,Key.J,0);
+        Check(m.P2.Shield == 4 && m.P2.Hp == hp && m.P2.Stunned, "shield absorbs, keeps reaction");
+        UntilContact(ref m,Key.J,0);
+        Check(m.P2.Shield == 0 && m.P2.Hp == hp-50, "shield overflow");
+    }
+
     public static string Run()
     {
+        Extensions();
         Timing();
         Resources();
         Cancels();
@@ -601,6 +697,6 @@ public static class CombatChecks
             test.P1.X=Fight.Left+220; test.P2.X=Fight.Left;
             Check(count==Routes(test,first,key,1), "left corner routes");
         }
-        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, tap, hold, stop, stride replay, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI, rewind, stamina, style, cancel gates, guard escape, wall reset, stagger chase protected recovery, guard buffer, perfect echo, decay and manual finish";
+        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, tap, hold, stop, stride replay, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI, rewind, stamina, style, cancel gates, guard escape, wall reset, stagger chase protected recovery, guard buffer, perfect echo, decay, manual finish, ramp, shield, rabbit, late branches and direction routes";
     }
 }

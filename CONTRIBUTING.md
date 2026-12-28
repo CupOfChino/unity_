@@ -29,8 +29,10 @@
 | [Choreography.cs](Assets/Duel/Runtime/Choreography.cs) | 每个 Skill 对应姿势序列和出招音。命中停顿时动作帧冻结 |
 | [Stage.cs](Assets/Duel/Runtime/Stage.cs) | 脚点定位、翻转、场景和镜头、特效复用、音效与镜头反馈。演出只消费状态和事件 |
 | [StageMotion.cs](Assets/Duel/Runtime/StageMotion.cs) | 调查员走跑采样、保存上一姿势、变招剪影与脚边扬尘 |
-| [StageEcho.cs](Assets/Duel/Runtime/StageEcho.cs) 和 [SplitEcho.shader](Assets/Duel/Resources/Duel/SplitEcho.shader) | 采样闪避起点的姿势、朝向和支点，保持原图 UV，按独立三角片计算碎裂位移与旋转。渲染不参与完美闪避判定 |
+| [StageEcho.cs](Assets/Duel/Runtime/StageEcho.cs) 和 [SplitEcho.shader](Assets/Duel/Resources/Duel/SplitEcho.shader) | 采样完美闪避或主动解困时的姿势、朝向和支点，保持原图 UV，按独立三角片计算碎裂位移与旋转。渲染不参与完美闪避判定 |
 | [PoseEcho.shader](Assets/Duel/Resources/Duel/PoseEcho.shader) | 从角色贴图的透明度生成单色剪影。颜色和淡出时长由 StageMotion 设置 |
+| [StageCuts.cs](Assets/Duel/Runtime/StageCuts.cs) | 瓦伦希娜七套攻击的取段、转身、枪刃和剑风，序号对应 slashes.bytes |
+| [StageMarks.cs](Assets/Duel/Runtime/StageMarks.cs) | 预知眼跟随本体，血幕按 Shield 放映，血滴只读当前帧 |
 | [StageEffects.cs](Assets/Duel/Runtime/StageEffects.cs) | 将两套演出切成格斗招式，各自调节出手提前量、命中层、落点和余波 |
 | [ValencinaLayers.cs](Assets/Duel/Runtime/ValencinaLayers.cs) | 读取 VSL1 实战包的尺寸、支点、时间和图层，只解码用到的四招共享的十层 |
 | [DuelHud.cs](Assets/Duel/Runtime/DuelHud.cs) | 生命、防御、体力、解困次数、评分、混乱徽章、层数、按键提示、暂停及 F1 叠加层。屏幕参考尺寸 1600 × 900 |
@@ -48,7 +50,7 @@
 
 ## 调整防守、混乱和追伤
 
-- 后方向 + L 发起手动路线，两人共用按键。由 MoveBook.Manual 决定每一拍，下一拍只读新按键。按住 L 不应自动打完。旧的普通单键长按路线要保持可用。
+- 两人都可用后方向 + L 发起四拍手搓。其他路线看 [招式表](Docs/Design.md#手搓与预输入)。方向起手和命中双键分叉最多同时按两个键。解兔只由瓦伦希娜完美闪避后派生，空闪、纯绕背、普通 L 和普通接段都不能触发。由 MoveBook.Manual 决定每一拍，下一拍只读新按键。按住 L 不应自动打完。旧的普通单键长按路线要保持可用。
 - K 的后半段前摇不能撤回。普通取消即使穿身也要满 20 帧，完美闪避或主动绕背第 11 帧起可攻击。完美判定在穿身改站位前检查正面武器与本体、起点两处的交集。提前出刀的角色不能保留无敌。
 - U 复用防御输入。格挡不能打断其他动作。U 预输入保留 5 个非停顿帧，只能普通防御。完美格挡须在自由状态新按下。主动解困只认窗口内新按下的一次。停顿内短按要记录，持续按住不能在第三击自动触发。训练木桩的长按空格路线和电脑都要走真实按键与输入回放。
 - 普通格挡消耗体力和防御，体力归零仍能防御，防御条耗尽才会破防。举防回体应慢于正常走位。验证完美闪避时，先确认攻击生效、方向和距离，连续多帧只返一次体力。
@@ -64,7 +66,7 @@
 
 ## 资源与版本控制
 
-- 当前输入来自 [CupOfChino/rengejieti](https://github.com/CupOfChino/rengejieti/tree/c34794e98b1150cf875f2b37c1a6feb4b06dfd5b) 的 master 固定提交。原始路径、相对 `Assets/Duel/Resources/Duel/` 的目标路径、Git blob 哈希见清单。共 46 张姿势、118 张走跑帧、155 张独立特效图、2 张混乱标识、1 张预知眼、1 个 VSL1 实战包、9 段音频和 1 张背景。文档截图来自 Windows 实机检查。按演示的功能更新对应截图。
+- 当前输入来自 [CupOfChino/rengejieti](https://github.com/CupOfChino/rengejieti/tree/c34794e98b1150cf875f2b37c1a6feb4b06dfd5b) 的 master 固定提交。原始路径、相对 `Assets/Duel/Resources/Duel/` 的目标路径、Git blob 哈希见清单。共 57 张姿势、118 张走跑帧、196 张独立特效图及图集、2 张混乱标识、1 张预知眼、1 个 VSL1 实战包、9 段音频和 1 张背景。文档截图来自 Windows 实机检查。按演示的功能更新对应截图。
 - 瓦伦希娜的旧模组目录混有罗佳人格持双刀张臂的素材（源文件 `skill1_7.png`）。不得将这张图用作瓦伦希娜的动作或剪影。拔刀命中使用 `finish_cut`，上挑预备使用 `finish_guard`。引入其他姿势时逐张核对人物特征和动作。
 - 拉取所需文件即可。新来源要补仓库、固定版本和清单。若修改源图或改编音效，记录变化并更新目标哈希，保留可追溯的原始版本指针。
 - Unity 资源和 .meta 一起新增、移动或删除，优先使用编辑器操作。Resources 下的内容随构建打包，字符串路径引用需同时查代码和配置，不能仅凭场景引用数为零就删除。工程依赖由 Packages 的 manifest 和 lock 文件共同记录。
@@ -74,16 +76,19 @@
 
 - 模组提交与上方固定版本一致。清单里的 `frames.cjs#frames/...` 表示由该作者脚本生成的 PNG，哈希对应导出文件。进入 `mods/瓦伦希娜调查员sd小人`，在可用 pngjs 和 @napi-rs/canvas 的 Node 环境执行 `node frames.cjs <已有的空输出目录>`。取 animation.bytes 中 walk 与 run 引用的图，不需要把原始工程、完整导出包或依赖目录放入本仓库。
 - 维吉里乌斯的 walk 与 run 来自 `mods/维吉尔/resource/vfx/vergilius/investigator/animation.bytes`。两份 animation.bytes 的每行从动作名、循环标记开始，随后为逐帧的图名、脚点 X、脚点 Y、时长。保留两条循环的顺序写入 motion.json，时长单位为 1/120 秒。走跑帧默认向右，原地攻击姿势仍按 rig.json 对应的朝向处理。
-- `slashes.bytes` 来自瓦伦希娜接待战的 resource/vfx/valenna。文件保持原字节，读表时按招式编号取轨道。维吉里乌斯的 885401、885402、885403、885405 四套分镜从源库读取，用 `node Tools/BuildVergiliusTimeline.cjs <源仓库根目录>` 生成 vergilius.json。七段共 97 个特效事件。调段边界后重新运行生成器并复核格挡、空挥、穿身和踢飞。
+- `slashes.bytes` 来自瓦伦希娜接待战的 resource/vfx/valenna。文件保持原字节，读表时按招式编号取轨道。维吉里乌斯的 885401 至 885405 五套常态分镜从源库读取，用 `node Tools/BuildVergiliusTimeline.cjs <源仓库根目录>` 生成 vergilius.json。十九段共 268 个特效事件。调段边界后重新运行生成器并复核格挡、空挥、穿身和踢飞。
 - 本工程包含运行所需资源。以上步骤用于更新素材，普通拉取和试玩无需另装 Node。
 
 ## 验证与交付
 
 - 在工程根目录执行 `./Tools/Verify-Resources.ps1`，使用 Git 核对清单内每个文件的字节内容。
-- Unity 菜单 **Duel → Run combat checks** 校验资源导入与战斗逻辑。对 100 条按键路径分别检查中央、左墙和右墙。另测同键长按、松手不追、最后一帧接招、空中续击、墙角反冲、优势层数、格挡与闪避、穿身限制、击飞落地再结算、时间结束和状态重演。第七版还会检查两种手动路线、格挡预输入和过期、普通取消与完美取消的反击帧、预知眼、混乱回落、体力收支、完美防守、取消边界、混乱追击上限、保护退出和解困输入。多条按键路径可以共用动作。
+- Unity 菜单 **Duel → Run combat checks** 校验资源导入与战斗逻辑。对 100 条按键路径分别检查中央、左墙和右墙。另测同键长按、松手不追、最后一帧接招、空中续击、墙角反冲、优势层数、格挡与闪避、穿身限制、击飞落地再结算、时间结束和状态重演。第八版还会检查方向手动路线、双键与体力不足的情况、解兔、鲜血屏障吸收和溢出、两段回体速度、格挡预输入和过期、普通取消与完美取消的反击帧、预知眼、混乱回落、体力收支、完美防守、取消边界、混乱追击上限、保护退出和解困输入。多条按键路径可以共用动作。
 - 菜单 **Duel → Build Windows** 覆盖当前的 `Builds/Windows`。命令行可在关闭同工程的编辑器后，用本机 Unity 可执行文件搭配 `-batchmode -nographics -quit -projectPath <工程绝对路径> -executeMethod DuelEditor.Build -logFile <日志绝对路径>`。
-- 可选自动检查使用独立程序参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的临时目录>`。指定空目录，程序会写入开局、后退、远距、轻点行走、奔跑、贴身停步、拼刀、弹开、接近、绕背、反击、上挑、击飞、追击、贯穿、训练、踢击、踢飞、混乱、恢复闪烁、取消、解困窗口、震退、追伤、碎影、解象四拍和墙角截图，检查后退出。独立版测试会静音，混乱与追击用例会预置已累积的混乱值以覆盖临界点。人工试玩还要听音效、检查真实按键与连招手感。
+- 可选自动检查使用独立程序参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的临时目录>`。指定空目录，程序会写入开局、后退、远距、轻点行走、奔跑、贴身停步、拼刀、弹开、接近、绕背、反击、上挑、击飞、追击、贯穿、训练、踢击、踢飞、混乱、恢复闪烁、取消、解困窗口、震退、追伤、碎影、解兔、解象四拍与竖剑、红风、处置、血幕和墙角截图，检查后退出。独立版测试会静音，混乱与追击用例会预置已累积的混乱值以覆盖临界点。人工试玩还要听音效、检查真实按键与连招手感。
 - 提交前检查变更列表和文档链接，核对 .meta 完整性。交接给下一人时说明完成内容、验证过的情境、已知局限和下一步需试玩确认的问题。
+
+- 调整体力后在新进程运行 `pwsh -NoProfile -File Tools/MeasurePace.ps1`。脚本复用游戏的 Sparring 与 Fight.Step，200 局轮换角色，定量比较前后半场同时不足闪避体力的帧占比、每秒接触和拼刀次数。另看真人的连续闪避消耗，别只用选入视频的对局评估平衡。
+- 维导只做常态。受击和混乱都使用常态模型 guard，recoil 仅供拼刀和出招。血幕图集取 field.png 前 24 格和血滴格。当前屏障触发与护盾值由对战版决定，破盾仍需受击反馈。瓦伦希娜眼标必须跟随本体和面向，禁止绑在残影头顶。解困只让消耗次数的人原地碎影、真身改变透明度。
 
 ## 定期清理与删除约定
 

@@ -204,20 +204,51 @@ namespace Duel.View
             yield return Capture(directory,"echo");
             for(int n=0;n<7;n++) Step(0,0);
             yield return Capture(directory,"shatter");
-            for(int n=0;n<8;n++) Step(n==1?Key.Right|Key.L:0,0);
+            for(int n=0;n<8;n++) Step(n==1?Key.J:0,0);
             yield return Capture(directory,"shards");
+            for(int n=0;n<35 && match.P1.Combo<2;n++) Step(match.P1.Combo==1?Key.J:0,0);
+            if(match.P1.Skill!=Skill.Rabbit || !match.P1.FullRoute)
+                { Debug.LogError("Missing rabbit"); Application.Quit(32); yield break; }
+            yield return Capture(directory,"rabbit");
             Begin(false); started=true;
             while(match.P2.X-match.P1.X>375) Advance(Key.Right);
             Advance(Key.Left|Key.L);
             for(int n=1;n<=4;n++)
             {
-                for(int j=0;j<42 && match.P1.Combo<n;j++) Advance(0);
+                for(int j=0;j<48 && match.P1.Combo<n;j++)
+                {
+                    Advance(0);
+                    if(match.P1.Skill==Skill.Elephant && match.P1.Age==10)yield return Capture(directory,"spin");
+                }
                 if(match.P1.Combo!=n || match.P1.ManualStep!=n)
                     { Debug.LogError("Manual route lost"); Application.Quit(31); yield break; }
                 for(int j=0;j<3;j++) Advance(0);
                 yield return Capture(directory,"manual"+n);
                 if(n<4) Advance(Key.L);
             }
+            for(int j=0;j<12;j++) Advance(0);
+            yield return Capture(directory,"wind");
+            foreach(bool verg in new[]{false,true})
+            foreach(var starter in new[]{Key.J,Key.K,Key.L})
+            {
+                if(!verg && starter==Key.L)continue;
+                Begin(false); started=true;
+                match=Match.New(verg,true);
+                match.P1.X=1620; match.P2.X=1840;
+                Key dir=starter==Key.L?Key.Right:Key.Left;
+                Step(dir|starter,0);
+                for(int j=0;j<180 && !(match.P1.FullRoute && match.P1.Confirm);j++)
+                    Step(match.P1.Confirm && match.Stop==3?starter:0,0);
+                if(!match.P1.FullRoute || !match.P1.Confirm)
+                    { Debug.LogError("Missing route "+verg+starter); Application.Quit(33); yield break; }
+                for(int j=0;j<4;j++) Step(0,0);
+                yield return Capture(directory,match.P1.Manual.ToString().ToLowerInvariant());
+            }
+            Begin(false); started=true;
+            match=Match.New(true,true); match.P1.X=1620; match.P2.X=1840;
+            for(int j=0;j<14;j++) Step(j>=4?Key.Guard:0,Key.J);
+            if(match.P1.Shield!=40){ Debug.LogError("Shield not granted"); Application.Quit(34); yield break; }
+            yield return Capture(directory,"shield");
             Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
             for(int n=0;n<25;n++) Advance(Key.J);
@@ -277,6 +308,8 @@ namespace Duel.View
             for(int n=0;n<14;n++) Advance(n==0?Key.Guard:0);
             if(match.P1.EscapeReady || match.P2.Mode!=Motion.Escape) { Debug.LogError("No escape"); Application.Quit(25); yield break; }
             yield return Capture(directory,"escape");
+            for(int n=0;n<5;n++) Advance(0);
+            yield return Capture(directory,"escapeFade");
             original=match;
             Begin(true);
             while(cursor<tape.Count) Advance(0);

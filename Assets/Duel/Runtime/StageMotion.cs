@@ -49,7 +49,14 @@ namespace Duel.View
             return cycle[f.Direction==f.Face?index:cycle.Length-1-index];
         }
 
-        static float Lean(Fighter f) => f.Face*Mathf.Min(27,f.Drift.Height*.17f);
+        static float Lean(Fighter f)
+        {
+            float lift=Mathf.Min(27,f.Drift.Height*.17f);
+            if(!f.Staggered)return f.Face*lift;
+            float landing=Mathf.Max(0,f.Age-22);
+            float stagger=f.Role==Role.Val?7:11;
+            return f.Face*(lift+stagger*Mathf.Exp(-landing*.077f)*Mathf.Cos(landing*.34f));
+        }
 
         struct PoseSample
         {
@@ -105,9 +112,12 @@ namespace Duel.View
 
                 // One still per fighter per tick. Separate short pose transitions from
                 // the longer echo needed to see a branch after its wind-up.
-                // DodgeEcho already keeps a breakable copy at the departure point.
+                // BreakableEcho owns the origin of a dodge or an active escape.
                 bool departure=now.Mode==Motion.Evade && previous.Mode!=Motion.Evade;
-                if(now.Mode==Motion.Escape && previous.Mode!=Motion.Escape) Echo(previous,prior,22,.74f,true);
+                if(now.Mode==Motion.Escape && previous.Mode!=Motion.Escape)
+                {
+                    if(!escaping[index]) Echo(previous,prior,12,.48f,true);
+                }
                 else if(passed) Echo(previous,prior,10,.36f,true);
                 else if(branch) Echo(previous,prior,18,.61f);
                 else if(poseChange && !departure) Echo(previous,prior,8,.44f);

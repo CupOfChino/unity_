@@ -27,12 +27,16 @@ namespace Duel.Core
     public partial struct Fighter
     {
         public Style Style;
-        public int Stamina, RegenDelay, RegenFraction, Load, StunTicks, Protection;
+        public int Stamina, RegenDelay, RegenAge, RegenFraction, Load, StunTicks, Protection;
         public Key RouteKey;
+        public int ChordTime;
         public int DodgeDirection, EvadeOrigin, GuardBuffer, LoadQuiet, LoadCarry;
-        public bool CancelledAttack, GuardPressed, BackSpecial;
+        public bool CancelledAttack, GuardPressed;
+        public int CommandDirection, RabbitTime, Shield;
+        public Route Manual;
+        public int RouteLength => MoveBook.Length(Manual);
         public int ManualStep;
-        public bool FullRoute => ManualStep == 4;
+        public bool FullRoute => ManualStep > 0 && ManualStep == RouteLength;
         public bool EscapeReady, EscapeQueued;
         public Role Role;
         public Motion Mode;
@@ -114,7 +118,7 @@ namespace Duel.Core
             // allow for the other player's stride before switching to a running pose.
             int room = Math.Abs(startA - startB) - Gap;
             bool runwayA = HasRunway(room, b), runwayB = HasRunway(room, a);
-            bool followA = b.Stunned && !b.Staggered && !b.Protected, followB = a.Stunned && !a.Staggered && !a.Protected;
+            bool followA = b.CanBeChained, followB = a.CanBeChained;
             if (Advance(ref a, one, facing, runwayA, followA)) eventData.Cancels |= 1;
             if (Advance(ref b, two, -facing, runwayB, followB)) eventData.Cancels |= 2;
             if (!b.Stunned) a.Combo = 0;
@@ -164,16 +168,22 @@ namespace Duel.Core
         static void Read(ref Fighter f, Key held)
         {
             var down = held & ~f.Previous;
+            if (f.ChordTime > 0) f.ChordTime--;
             f.Previous = held;
             f.GuardPressed = (down & Key.Guard) != 0 && f.Free;
             if (f.Staggered || f.Mode == Motion.Escape) return;
             var action = down & (Key.Attacks | Key.Dodge);
             if (action != 0)
             {
+                Key tapped = action & Key.Attacks;
+                if (tapped != 0 && f.ChordTime > 0 && f.Confirm && f.ManualStep == 0)
+                    action |= held & f.Buffer & Key.Attacks;
+                f.ChordTime = tapped != 0 ? 3 : 0;
                 f.Buffer = action;
                 f.BufferTime = ActionBuffer;
                 Key away = f.Face > 0 ? Key.Left : Key.Right;
-                f.BackSpecial = (action & Key.L) != 0 && (held & (Key.Left | Key.Right)) == away;
+                Key direction = held & (Key.Left | Key.Right);
+                f.CommandDirection = direction == away ? -1 : direction == Key.Left || direction == Key.Right ? 1 : 0;
                 f.GuardBuffer = 0;
             }
             else if ((down & Key.Guard) != 0 && !f.Free && !f.EscapeQueued)
@@ -188,7 +198,7 @@ namespace Duel.Core
                 f.TapTime = 0;
                 return;
             }
-            if (tap == 0) return;
+            if (tap == 0 || (action & Key.Attacks) != 0) return;
             if (f.Tap == tap && f.TapTime > 0 && f.Free && f.Hp > 0 && Pay(ref f, DashCost))
             {
                 f.TapTime = 0;
@@ -203,22 +213,27 @@ namespace Duel.Core
             f.Mode = mode; f.Length = duration; f.Age = 0;
             f.CancelledAttack = false;
             f.ManualStep = 0;
+            f.Manual = Route.None;
             f.GuardBuffer = 0;
             f.Stride = 0; f.Running = false;
             f.Confirm = f.Spent = f.Perfect = f.Chasing = f.Lunging = f.Crossed = false;
             f.Skill = Skill.None;
         }
 
-        static bool Start(ref Fighter f, Skill skill, Key key, bool follow = false, int manualStep = 0)
+        static bool Start(ref Fighter f, Skill skill, Key key, bool follow = false, int manualStep = 0, Route route = Route.None)
         {
             int cost = follow && key == f.RouteKey ? 0 : key == Key.L ? 15 : key == Key.K ? 10 : 5;
-            if (key == Key.J && !follow) cost = Math.Min(cost, f.Stamina);
+            if (follow && manualStep == 2 && f.ManualStep == 0) cost = 10;
+            else if (!follow && route == Route.Execution) cost = 20;
+            else if (!follow && key == Key.J && route != Route.Road) cost = Math.Min(cost, f.Stamina);
             if (!Pay(ref f, cost)) { f.Buffer = 0; return false; }
             f.RouteKey = key;
             f.Protection = 0;
             Enter(ref f, Motion.Attack, MoveBook.Get(skill).Total);
             f.Skill = skill; f.Buffer = 0;
+            f.Manual = route;
             f.ManualStep = manualStep;
+            f.RabbitTime = 0;
             f.Chasing = follow;
             f.Lunging = !follow && f.Riposte > 0;
             f.Riposte = 0;
@@ -258,6 +273,7 @@ namespace Duel.Core
             AdvanceRecovery(ref f);
             if (f.TapTime > 0) f.TapTime--;
             if (f.Riposte > 0) f.Riposte--;
+            if (f.RabbitTime > 0) f.RabbitTime--;
             if (f.ParryLock > 0) f.ParryLock--;
             if (f.DodgeLock > 0) f.DodgeLock--;
             if (f.AdvantageTime > 0 && --f.AdvantageTime == 0) f.Future = 0;
@@ -280,11 +296,17 @@ namespace Duel.Core
             }
             if (canFollow && f.Attacking && f.Confirm && f.Age >= f.Move.Wind + 4 && f.Age <= f.Move.Wind + 10)
             {
-                if (f.ManualStep > 0)
+                Route branchRoute = f.ManualStep == 0 ? MoveBook.Branch(f.Skill, f.Buffer) : Route.None;
+                if (branchRoute != Route.None)
                 {
-                    // One fresh L per beat. The first press must not play the whole skill.
-                    if (!f.FullRoute && Button(f.Buffer) == Key.L)
-                        Start(ref f, MoveBook.Manual(f.Role, f.ManualStep), Key.L, true, f.ManualStep + 1);
+                    Key continuation = branchRoute == Route.Bullet ? Key.K : Key.L;
+                    Start(ref f, MoveBook.Manual(branchRoute, 1), continuation, true, 2, branchRoute);
+                }
+                else if (f.ManualStep > 0)
+                {
+                    // Every beat requires a fresh press of the starter button.
+                    if (!f.FullRoute && Button(f.Buffer) == f.RouteKey)
+                        Start(ref f, MoveBook.Manual(f.Manual, f.ManualStep), f.RouteKey, true, f.ManualStep + 1, f.Manual);
                 }
                 else
                 {
@@ -299,11 +321,15 @@ namespace Duel.Core
             {
                 bool turned = f.Face != facing;
                 f.Face = facing;
-                bool special = f.BackSpecial && Button(f.Buffer) == Key.L;
-                Skill open = special ? MoveBook.Manual(f.Role, 0) : MoveBook.First(f.Role, f.Buffer);
+                Key key = Button(f.Buffer);
+                Route route = MoveBook.Select(f.Role, f.CommandDirection, key);
+                if (f.Role == Role.Val && f.RabbitTime > 0 && key == Key.J && route == Route.None)
+                    route = Route.Rabbit;
+                bool special = route != Route.None;
+                Skill open = special ? MoveBook.Manual(route, 0) : MoveBook.First(f.Role, key);
                 bool dodged = (f.Buffer & Key.Dodge) != 0 && f.DodgeLock == 0 && Pay(ref f, EvadeCost);
                 if (dodged) Evade(ref f, f.DodgeDirection);
-                bool opened = !dodged && open != 0 && Start(ref f, open, Button(f.Buffer), manualStep: special ? 1 : 0);
+                bool opened = !dodged && open != 0 && Start(ref f, open, key, manualStep: special ? 1 : 0, route: route);
                 // A failed attack input during a dash or evade must never unlock guard.
                 if (!dodged && !opened && f.Free && guard)
                 {
@@ -424,6 +450,7 @@ namespace Duel.Core
         static void Rebound(ref Fighter f, int advantage)
         {
             Charge(ref f);
+            f.Stamina = Math.Min(100, f.Stamina + 6);
             f.Style.Earn(advantage > 0 ? 42 : 22);
             Enter(ref f, Motion.Recoil, advantage > 0 ? 4 : advantage < 0 ? 16 : 8);
             int distance = advantage > 0 ? 112 : advantage < 0 ? 350 : 228;
@@ -441,7 +468,7 @@ namespace Duel.Core
             src.Spent = true;
             int previousHeight = dst.Drift.Height;
             src.Drift = dst.Drift = default;
-            dst.Riposte = 0;
+            dst.Riposte = dst.RabbitTime = 0;
             if (dst.Mode == Motion.Guard || dst.Mode == Motion.Block)
             {
                 if (dst.Perfect && dst.Age < 5)
@@ -452,6 +479,7 @@ namespace Duel.Core
                     dst.Riposte = 17;
                     Charge(ref dst);
                     dst.Style.Earn(52);
+                    GrantShield(ref dst, 40);
                     data.GuardDelta = Math.Min(10, 100 - dst.Stamina);
                     dst.Stamina += data.GuardDelta;
                     Enter(ref dst, Motion.Block, 3);
@@ -459,7 +487,7 @@ namespace Duel.Core
                 }
                 data.GuardDelta = -Math.Min(8, dst.Stamina);
                 dst.Stamina += data.GuardDelta;
-                dst.RegenDelay = 30;
+                RestAfterSpend(ref dst);
                 dst.Posture = Math.Max(0, dst.Posture - move.Pressure);
                 dst.Quiet = 80;
                 if (dst.Posture > 0)
@@ -477,17 +505,23 @@ namespace Duel.Core
             else
             {
                 data.Kind = Contact.Hit;
-                Enter(ref dst, Motion.Stun, move.Ender ? 21 : 24);
+                // Leave time for both non-damaging turns and for the last legal tap.
+                int nextWind = src.ManualStep > 0 && !src.FullRoute
+                    ? MoveBook.Get(MoveBook.Manual(src.Manual, src.ManualStep)).Wind : 0;
+                Enter(ref dst, Motion.Stun, move.Ender ? 21 : Math.Max(24, nextWind + 11));
             }
             dst.Face = -src.Face;
             src.Confirm = true;
             src.Combo++;
+            if (move.Ender) src.Stamina = Math.Min(100, src.Stamina + 5);
             src.Style.Hit(src);
             if (src.FullRoute) src.Style.Earn(48);
             dst.Style.Hurt();
             int scale = Math.Max(60, 110 - src.Combo * 10);
             int damage = move.Damage * scale * (data.StaggerHit ? 125 : src.FullRoute ? 110 : 100) / 10000;
-            dst.Hp = Math.Max(0, dst.Hp - damage);
+            int absorbed = Math.Min(dst.Shield, damage);
+            dst.Shield -= absorbed;
+            dst.Hp = Math.Max(0, dst.Hp - (damage - absorbed));
             dst.Load = Math.Min(LoadLimit, dst.Load + Impact(src.Skill));
             dst.LoadQuiet = LoadDelay;
             if (data.StaggerHit)
@@ -507,7 +541,7 @@ namespace Duel.Core
                 dst.TapTime = 0;
             }
             dst.Buffer = 0;
-            if (src.Skill == Skill.Sweep)
+            if (MoveBook.Passes(src.Skill))
             {
                 int behind = dst.X + src.Face * (Gap + 66);
                 if (behind >= Left && behind <= Right)
@@ -525,7 +559,8 @@ namespace Duel.Core
             dst.Drift = new Impulse(src.Face * knock, ticks, lift, previousHeight);
             if (knock < distance)
                 src.Drift = new Impulse(-src.Face * (distance - knock), ticks);
-            return src.Skill == Skill.Silence ? 14 : move.Ender ? 8 : 5;
+            return src.Skill == Skill.Silence ? 14 : src.Skill == Skill.Elephant ? 11 :
+                src.Skill == Skill.Volley ? 9 : move.Ender ? 8 : 5;
         }
     }
 }

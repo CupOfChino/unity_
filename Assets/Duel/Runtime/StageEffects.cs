@@ -39,18 +39,7 @@ namespace Duel.View
         {
             for(int i=0;i<particles.Length;i++)
                 particles[i]=new Particle {renderer=Renderer("Effects "+i,5)};
-            // Expanding shock front, drawn behind the combatants during a guard escape.
-            var ring=new Texture2D(256,256,TextureFormat.RGBA32,false);
-            for(int x=0;x<256;x++)
-            for(int y=0;y<256;y++)
-            {
-                float d=119-new Vector2(x-127.5f,y-127.5f).magnitude;
-                float edge=Mathf.Clamp01(1-Mathf.Abs(d)*.6f);
-                float tail=d<0?0:.4f*Mathf.Exp(-d*.085f);
-                ring.SetPixel(x,y,new Color(.55f+edge*.45f,.95f,1,Mathf.Clamp01(edge+tail)));
-            }
-            ring.Apply();
-            clips.Add("ring",new[]{Sprite.Create(ring,new Rect(0,0,256,256),new Vector2(.5f,.5f),1)});
+            Clip("wind",34); Clip("eye",6);
             regular=particles[0].renderer.sharedMaterial;
             silhouette=new Material(Resources.Load<Shader>("Duel/PoseEcho"));
             Clip("arc",16); Clip("dust",17); Clip("flare",12); Clip("kick",12);
@@ -83,14 +72,6 @@ namespace Duel.View
             p.tint.a=alpha;
             Show(p);
         }
-        void Pulse(float x,float height,float growth,float stretch,float alpha,int delay)
-        {
-            var p=New(x,height,1,-1,22,delay);
-            p.frames=clips["ring"];
-            p.width=160; p.growth=growth; p.stretch=stretch; p.tint.a=alpha;
-            Show(p);
-        }
-
         static void Show(Particle p)
         {
             var r=p.renderer;
@@ -162,12 +143,14 @@ namespace Duel.View
         }
         void Winding(Fighter f,int actor)
         {
-            if(!f.Attacking || f.Age>=f.Move.Wind)return;
+            var prior=actor==1?last1:last2;
+            if(!f.Attacking || f.Age>=f.Move.Wind || prior.Skill==f.Skill && prior.Age==f.Age)return;
             windingBody=actor;
             int before=f.Move.Wind-f.Age;
             if(f.Role==Role.Val)
             {
-                if(f.Age==0)
+                CutPreparation(f);
+                if(f.Age==0 && !f.Chasing)
                 {
                     var t=val.Tracks(885121);
                     Native(t[0],f.X,0,f.Face,.88f,0,.95f);
@@ -187,32 +170,9 @@ namespace Duel.View
         }
         void ValStrike(Skill id,Fighter f,int target,int dir,bool connected)
         {
-            if(id>=Skill.Tusk && id<=Skill.Elephant)
-            {
-                // Split the original 885128 tracks at the player-controlled beats.
-                var elephant=val.Tracks(885128);
-                int fromTrack=id==Skill.Tusk?2:id==Skill.Volley?4:id==Skill.Orbit?13:16;
-                int endTrack=id==Skill.Tusk?4:id==Skill.Volley?13:id==Skill.Orbit?16:19;
-                for(int i=fromTrack;i<endTrack;i++)
-                {
-                    var tr=elephant[i];
-                    bool hit=tr.Group==2;
-                    if(hit && !connected)continue;
-                    int delay=Mathf.RoundToInt((tr.Start-elephant[fromTrack].Start)*27);
-                    Native(tr,hit?target:f.X,hit?149:0,dir,hit?.8f:.87f,delay,.93f);
-                }
-                if(id==Skill.Volley)
-                    for(int n=0;n<3;n++)Spawn("streak",f.X+dir*180,143+n*18,dir,850,8,n*2-2,.8f,8,n*3);
-                if(id==Skill.Elephant)
-                {
-                    if(connected) Native(elephant[8],target,140,dir,1.2f,1,1);
-                    Spawn("arc",f.X+dir*174,162,dir,960,7,-dir*19,.89f,22);
-                    Spawn("streak",f.X+dir*260,161,dir,1230,9,dir*13,.84f,12);
-                }
-                return;
-            }
+            if(SpecialCut(id,f,target,dir,connected))return;
             int code=id==Skill.Point || id==Skill.Pierce ?885124:
-                     id==Skill.Sweep || id==Skill.Return || id==Skill.Sever ?885125:885121;
+                     id==Skill.Hare || id==Skill.Rabbit ?885125:885121;
             var tracks=val.Tracks(code);
             float origin=dir!=f.Face?target-dir*109:f.X;
             // Slice the authored timelines at consecutive contacts so a manual cancel
@@ -224,9 +184,8 @@ namespace Duel.View
                 case Skill.Rise: from=.55f;to=.70f;scale=.80f;break;
                 case Skill.Point: from=.60f;to=.69f;scale=.78f;break;
                 case Skill.Pierce: from=1.19f;to=1.30f;scale=1.02f;break;
-                case Skill.Sweep: from=.05f;to=.2f;scale=.86f;break;
-                case Skill.Return: from=.41f;to=.56f;scale=.73f;break;
-                case Skill.Sever: from=.81f;to=1.10f;scale=.97f;break;
+                case Skill.Hare: from=.41f;to=.56f;scale=.89f;break;
+                case Skill.Rabbit: from=.81f;to=1.10f;scale=1.04f;break;
             }
             foreach(var tr in tracks)
             {
@@ -235,7 +194,7 @@ namespace Duel.View
                 bool hit=tr.Group==2;
                 Native(tr,hit?target:origin,hit?150:0,dir,hit?.82f:scale,delay,1);
             }
-            if(id==Skill.Sweep || id==Skill.Return)
+            if(id==Skill.Hare || id==Skill.Rabbit)
             {
                 Native(val.Tracks(885124)[3],origin,0,dir,.79f,0,.9f);
                 Spawn("spark",target,142,dir,455,9);
@@ -259,14 +218,14 @@ namespace Duel.View
         }
         void Swing(Skill skill,Fighter f,Fighter other,Feedback e)
         {
-            int dir=skill==Skill.Sweep && f.Confirm ? e.Direction:f.Face;
+            int dir=MoveBook.Passes(skill) && f.Confirm ? e.Direction:f.Face;
             int target=f.Confirm?other.X:f.X+dir*Mathf.Min(f.Move.Reach,220);
             if(f.Role==Role.Val) ValStrike(skill,f,target,dir,f.Confirm);
             else
             {
                 foreach(var c in score[skill])
                     if(c.delay>=0 && (c.delay<8 || f.Confirm))
-                        VergCue(c,f.X,target,dir,f.Confirm,c.delay);
+                        VergCue(c,dir==f.Face?f.X:target-dir*150,target,dir,f.Confirm,c.delay);
                 if(skill==Skill.Silence && f.Confirm)launch=14;
             }
             audio.PlayOneShot(sounds[Beat.Of(skill).Sound],.52f);

@@ -40,7 +40,7 @@ namespace Duel.Core
             }
             if (self.ManualStep > 0)
             {
-                if (self.Confirm && !self.FullRoute && m.Stop == 3) return held = Key.L;
+                if (self.Confirm && !self.FullRoute && m.Stop == 3) return held = self.RouteKey;
                 return held = 0;
             }
             if (m.Stop > 0)
@@ -90,7 +90,8 @@ namespace Duel.Core
                 return held = roll < 77 ? away : forward;
             }
             if (self.Free && d <= 355 && self.Stamina >= 15 && roll >= 70 && roll < 79)
-                return held = away | Key.L;
+                return held = self.RabbitTime > 0 ? Key.J : roll < 73 ? away | Key.L :
+                    roll < 75 ? away | Key.K : roll < 77 && self.Stamina >= 20 ? away | Key.J : forward | Key.L;
             if (self.Crossed && self.Age < 8) { ticks = 2; return held = 0; }
             if (self.Riposte > 0 && d < 805)
             {

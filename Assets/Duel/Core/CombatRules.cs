@@ -55,6 +55,7 @@ namespace Duel.Core
             (Perfect || (Crossed && !CancelledAttack));
         public bool Staggered => Mode == Motion.Stagger;
         public bool Protected => Protection > 0 || Mode == Motion.Escape;
+        public bool CanBeChained => Stunned && !Staggered && !Protected && Hp > 0;
 
         public bool CanEscape(Fighter attacker) =>
             EscapeReady && Stunned && !Protected && !Staggered && Hp > 0 && attacker.Combo >= 3 &&
@@ -89,13 +90,20 @@ namespace Duel.Core
         static Key Button(Key keys) => (keys & Key.L) != 0 ? Key.L :
             (keys & Key.K) != 0 ? Key.K : keys & Key.J;
 
+        public const int RestDelay = 12;
+        static void RestAfterSpend(ref Fighter f)
+        {
+            f.RegenDelay = RestDelay;
+            f.RegenAge = 0;
+        }
+
         static bool Pay(ref Fighter f, int cost)
         {
             if (f.Stamina < cost) return false;
             if (cost > 0)
             {
                 f.Stamina -= cost;
-                f.RegenDelay = 30;
+                RestAfterSpend(ref f);
             }
             return true;
         }
@@ -111,11 +119,17 @@ namespace Duel.Core
                 f.LoadCarry %= Rate;
             }
             if (f.Protection > 0) f.Protection--;
-            if (f.RegenDelay > 0) f.RegenDelay--;
+            if (f.RegenDelay > 0) { f.RegenDelay--; return; }
+            // Ramp with time since spending. Held guard cannot bank the acceleration.
+            bool guard = f.Mode == Motion.Guard || f.Mode == Motion.Block;
+            f.RegenAge = guard ? 0 : Math.Min(Rate, f.RegenAge + 1);
             if (f.Stamina >= 100) return;
-            if (f.RegenDelay > 0) return;
-            else if (f.Mode == Motion.Guard) f.RegenFraction += 6;
-            else if (f.Mode == Motion.Idle || f.Mode == Motion.Walk) f.RegenFraction += 18;
+            int rate = 30 + f.RegenAge / 2;
+            if (f.Mode == Motion.Guard) f.RegenFraction += 6;
+            else if (f.Mode == Motion.Idle || f.Mode == Motion.Walk) f.RegenFraction += rate;
+            else if (f.Stunned || f.Mode == Motion.Recoil || f.Mode == Motion.Escape ||
+                     (f.Attacking && f.Age >= f.Move.Wind + f.Move.Active + 2))
+                f.RegenFraction += rate / 2;
             else return;
             f.Stamina += f.RegenFraction / Rate;
             f.RegenFraction %= Rate;
@@ -136,11 +150,13 @@ namespace Duel.Core
             f.Stamina = Math.Min(100, f.Stamina + 8);
             f.Style.Earn(f.CancelledAttack ? 90 : 32);
             f.Riposte = 34 - f.Age;
+            if (f.Role == Role.Val) f.RabbitTime = 48 - f.Age;
             return true;
         }
 
         static void Evade(ref Fighter f, int dir)
         {
+            f.RabbitTime = 0;
             bool cancel = f.Attacking;
             Enter(ref f, Motion.Evade, 20);
             f.CancelledAttack = cancel;
@@ -179,7 +195,12 @@ namespace Duel.Core
             f.Face = -direction;
             f.EscapeQueued = false;
             f.Buffer = 0;
-            f.TapTime = f.Riposte = f.Combo = f.StunTicks = f.GuardBuffer = 0;
+            f.RabbitTime = f.TapTime = f.Riposte = f.Combo = f.StunTicks = f.GuardBuffer = 0;
+        }
+
+        static void GrantShield(ref Fighter f, int value)
+        {
+            if (f.Role == Role.Verg) f.Shield = Math.Max(f.Shield, value);
         }
 
         static Feedback Escape(ref Match m, bool first)
@@ -191,8 +212,8 @@ namespace Duel.Core
             int roomB = side > 0 ? Right - b.X : b.X - Left;
             int pushA = Math.Min(roomA, 400 + Math.Max(0, 400 - roomB));
             int pushB = Math.Min(roomB, 800 - pushA);
-            if (first) a.EscapeReady = false;
-            else b.EscapeReady = false;
+            if (first) { a.EscapeReady = false; GrantShield(ref a, 60); }
+            else { b.EscapeReady = false; GrantShield(ref b, 60); }
             PushAway(ref a, -side, pushA);
             PushAway(ref b, side, pushB);
             m.Stop = 6;

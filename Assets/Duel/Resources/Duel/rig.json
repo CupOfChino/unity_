@@ -229,6 +229,61 @@
       "key": "B/stab",
       "x": 157,
       "y": 439
+    },
+    {
+      "key": "B/damage",
+      "x": 148,
+      "y": 463
+    },
+    {
+      "key": "A/finish_back1",
+      "x": 423,
+      "y": 476
+    },
+    {
+      "key": "A/finish_back2",
+      "x": 423,
+      "y": 476
+    },
+    {
+      "key": "A/finish_retreat1",
+      "x": 392,
+      "y": 489
+    },
+    {
+      "key": "A/finish_retreat2",
+      "x": 348,
+      "y": 450
+    },
+    {
+      "key": "A/finish_stand1",
+      "x": 408,
+      "y": 467
+    },
+    {
+      "key": "A/finish_stand2",
+      "x": 419,
+      "y": 467
+    },
+    {
+      "key": "A/finish_stand3",
+      "x": 421,
+      "y": 467
+    },
+    {
+      "key": "A/finish_kick",
+      "x": 698,
+      "y": 467
+    },
+    {
+      "key": "A/finish_aim",
+      "x": 695,
+      "y": 467
+    },
+    {
+      "key": "A/finish_fire",
+      "x": 681,
+      "y": 467
     }
   ]
 }

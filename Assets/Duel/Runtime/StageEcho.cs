@@ -119,25 +119,29 @@ namespace Duel.View
             var shader=Resources.Load<Shader>("Duel/SplitEcho");
             doubles[0]=new SplitPose(parent,shader);
             doubles[1]=new SplitPose(parent,shader);
-            clips.Add("eye",new[]{Load("foreseen")});
         }
-        void DodgeEcho(int side,Fighter f,Fighter prior,bool perfect)
+        readonly bool[] escaping=new bool[2];
+        // Break the victim's old pose, then bring the real body back in two pulses.
+        // The attacker's simultaneous pushback does not spend their escape.
+        static float EscapeOpacity(int age)
+        {
+            float t=Mathf.Clamp01(age/15f);
+            return Mathf.Lerp(.37f,1,t)+.43f*(1-t)*Mathf.Pow(Mathf.Sin(t*Mathf.PI*2),2);
+        }
+        void BreakableEcho(int side,Fighter f,Fighter prior,bool perfect,bool escape)
         {
             var echo=doubles[side];
-            if(f.Mode==Motion.Evade && prior.Mode!=Motion.Evade)
+            if(f.Mode!=Motion.Escape)escaping[side]=false;
+            if(escape)escaping[side]=true;
+            if(escape || f.Mode==Motion.Evade && prior.Mode!=Motion.Evade)
             {
                 var pose=snapshots[side];
                 echo.Capture(prior,pose.sprite??poses[(int)f.Role]["idle"],pose.sprite==null?Mirrored(prior):pose.flip);
             }
-            echo.Tick(perfect);
+            echo.Tick(perfect || escape);
             if(!perfect)return;
             float x=echo.X,y=echo.Y+152;
             int direction=f.Direction;
-            if(f.Role==Role.Val)
-            {
-                Spawn("eye",x,echo.Y+376,-direction,150,13,0,.98f,19);
-                Spawn("streak",x,echo.Y+376,direction,516,12,0,.75f,12);
-            }
             Spawn("streak",x,y,-direction,1180,13,20*direction,.94f,11);
             Spawn("streak",x,y,direction,820,12,20*direction,.72f,14,2);
             Spawn("spark",x,y,-direction,484,10,22*direction,.73f,14);
