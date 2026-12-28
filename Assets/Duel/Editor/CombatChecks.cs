@@ -102,9 +102,71 @@ public static class CombatChecks
         Check(m.Over && m.P2.X == target + 560 && !m.P2.Drift.Moving, "KO lands");
     }
 
+    static void Footwork()
+    {
+        var m = Match.New();
+        int start = m.P1.X;
+        for (int i = 0; i < 10; i++) Fight.Step(ref m,Key.Right,0);
+        Check(m.P1.X == start + 5*22 + 5*30, "accelerate into a run");
+        Fight.Step(ref m,Key.Left,0);
+        Fight.Step(ref m,Key.Right,0);
+        Check(m.P1.Mode == Motion.Walk && m.P1.Age == 0 && m.P1.X == start + 264, "turn resets stride");
+
+        foreach (bool mirror in new[]{false,true})
+        {
+            m = Match.New(training:true);
+            int direction = mirror ? -1 : 1;
+            if (mirror) { m.P1.X=2230; m.P2.X=1570; }
+            Key forward = mirror ? Key.Left : Key.Right;
+            int passes = 0;
+            Match earlier = m;
+            for (int i = 0; i < 12; i++)
+            {
+                var e = Fight.Step(ref m,forward|Key.Dodge,Key.K);
+                if (e.Pass == 1) passes++;
+                Check(e.Kind == Contact.None, "pass without contact");
+                Check(Math.Abs(m.P1.X-m.P2.X) >= Fight.Gap, "pass separation");
+            }
+            Check(passes == 1 && m.P1.Crossed && (m.P1.X-m.P2.X)*direction > 0, "pass once");
+            Check(!m.P1.Invincible && m.P2.Active && m.P2.Face == -direction && m.P1.Hp == 1000,
+                "thrust continues in old direction");
+            for (int i = 0; i < 12; i++) Fight.Step(ref earlier,forward|Key.Dodge,Key.K);
+            Check(m.Equals(earlier), "pass replay");
+            var counter = UntilContact(ref m, Key.J, 0);
+            Check(counter.Source == 1 && counter.Kind == Contact.Hit && m.P1.Face == -direction
+                && m.P1.Lunging && m.P1.DodgeLock > 0, "turn and punish");
+        }
+
+        m = Close();
+        m.P1.X=Fight.Right-220; m.P2.X=Fight.Right;
+        for (int i = 0; i < 20; i++) Fight.Step(ref m,Key.Right|Key.Dodge,0);
+        Check(m.P1.X == Fight.Right-Fight.Gap && m.P2.X == Fight.Right, "no exit at wall");
+        m = Close();
+        for (int i = 0; i < 12; i++) Fight.Step(ref m,0,Key.Left|Key.Dodge);
+        Check(m.P2.Crossed && m.P2.X<m.P1.X, "second player can pass");
+        m = Close();
+        for (int i = 0; i < 12; i++) Fight.Step(ref m,Key.Right|Key.Dodge,Key.Left|Key.Dodge);
+        Check(m.P1.Crossed && m.P2.Crossed && m.P1.X>m.P2.X && m.P1.Face==-1 && m.P2.Face==1,
+            "simultaneous pass");
+
+        // A blade that is still active must miss a close target behind it, even
+        // without any invulnerability, and cannot start a backwards clash.
+        m = Close();
+        m.P1.X=m.P2.X-Fight.Gap;
+        m.P1.Mode=Motion.Attack; m.P1.Skill=Skill.Cut; m.P1.Face=-1;
+        m.P1.Age=m.P1.Move.Wind-1; m.P1.Length=m.P1.Move.Total;
+        Check(Fight.Step(ref m,0,0).Kind == Contact.None && m.P2.Hp==1000, "no rear hit");
+        Check(m.P2.X-m.P1.X <= m.P1.Move.Reach, "rear target is in reach");
+        m.P2.Mode=Motion.Attack; m.P2.Skill=Skill.Scorch; m.P2.Age=m.P2.Move.Wind-1;
+        m.P2.Length=m.P2.Move.Total;
+        var backHit = Fight.Step(ref m,0,0);
+        Check(backHit.Kind==Contact.Hit && backHit.Source==-1, "no rear clash");
+    }
+
     public static string Run()
     {
         Spacing();
+        Footwork();
         var m = Close();
         var e = UntilContact(ref m, Key.J, Key.J);
         Check(e.Kind == Contact.Clash && e.Source == 0 && m.P1.Future == 1 && m.P1.Hp == 1000, "clash");
@@ -130,12 +192,12 @@ public static class CombatChecks
         m = Match.New();
         int start=m.P1.X;
         Fight.Step(ref m,Key.Left,0);
-        Check(m.P1.X==start-14,"retreat pace");
+        Check(m.P1.X==start-18,"retreat pace");
         m = Match.New();
         Fight.Step(ref m, Key.Right, 0);
         Fight.Step(ref m, 0, 0);
         Fight.Step(ref m, Key.Right, 0);
-        Check(m.P1.Mode == Motion.Dash && m.P1.X==Fight.Width/2-640+18+48, "dash");
+        Check(m.P1.Mode == Motion.Dash && m.P1.X==Fight.Width/2-640+22+68, "dash");
 
         foreach (bool swap in new[]{false,true})
         foreach (var key in new[]{Key.J,Key.K,Key.L})
@@ -206,6 +268,6 @@ public static class CombatChecks
             test.P1.X=Fight.Left+220; test.P2.X=Fight.Left;
             Check(count==Routes(test,first,key,1), "left corner routes");
         }
-        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI and rewind";
+        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, sprint, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI and rewind";
     }
 }

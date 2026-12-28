@@ -27,17 +27,20 @@ namespace Duel.View
             public int tick,duration,face,follow;
             public float x,y,width,stretch,dx,dy,pivot;
             public Color tint;
-            public bool flip,vertical;
+            public bool flip,vertical,linearFade;
             public Sprite ghost;
             public float angle;
         }
         readonly Particle[] particles=new Particle[128];
         int windingBody;
+        Material regular, silhouette;
 
         void SetupEffects()
         {
             for(int i=0;i<particles.Length;i++)
                 particles[i]=new Particle {renderer=Renderer("Effects "+i,5)};
+            regular=particles[0].renderer.sharedMaterial;
+            silhouette=new Material(Resources.Load<Shader>("Duel/PoseEcho"));
             Clip("arc",16); Clip("dust",17); Clip("flare",12); Clip("kick",12);
             Clip("lance",13); Clip("spark",15); Clip("streak",12); Clip("trail",10);
             Clip("bands",13); Clip("needle",8); Clip("light",1); Clip("ink",16); Clip("heat",10);
@@ -49,6 +52,8 @@ namespace Duel.View
         {
             var p=particles[slot];
             slot=(slot+1)%particles.Length;
+            if(p.ghost!=null) p.renderer.sharedMaterial=regular;
+            p.linearFade=false;
             p.frames=null; p.native=null; p.ghost=null; p.follow=windingBody;
             p.face=face; p.x=x; p.y=y; p.dx=p.dy=p.angle=0;
             p.duration=life; p.tick=-delay; p.stretch=1; p.tint=Color.white;
@@ -99,7 +104,7 @@ namespace Duel.View
             r.transform.SetPositionAndRotation(new Vector3(x,900-Floor+y,0),Quaternion.Euler(0,0,p.angle));
             r.transform.localScale=new Vector3(sx,sy,1);
             Color c=p.tint;
-            c.a*=p.ghost!=null?(1-t)*(1-t):Mathf.Clamp01((1-t)*3.2f);
+            c.a*=p.linearFade?1-t:p.ghost!=null?(1-t)*(1-t):Mathf.Clamp01((1-t)*3.2f);
             r.color=c;
         }
         // Attach anticipation to the moving body until impact. Sparks and spent arcs

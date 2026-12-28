@@ -19,7 +19,8 @@
 | [DuelRunner.cs](Assets/Duel/Runtime/DuelRunner.cs) | 采集键盘、驱动 60 Hz 固定步进、模式切换、双人输入记录、回放和独立程序自动检查 |
 | [Choreography.cs](Assets/Duel/Runtime/Choreography.cs) | 每个 Skill 对应姿势序列和出招音。命中停顿时动作帧冻结 |
 | [Stage.cs](Assets/Duel/Runtime/Stage.cs) | 脚点定位、翻转、场景和镜头、特效复用、音效与镜头反馈。演出只消费状态和事件 |
-| [StageMotion.cs](Assets/Duel/Runtime/StageMotion.cs) | 调查员动作采样、逐帧脚点、位移残影和扬尘 |
+| [StageMotion.cs](Assets/Duel/Runtime/StageMotion.cs) | 调查员走跑采样、保存上一姿势、变招剪影与脚边扬尘 |
+| [PoseEcho.shader](Assets/Duel/Resources/Duel/PoseEcho.shader) | 从角色贴图的透明度生成单色剪影。颜色和淡出时长由 StageMotion 设置 |
 | [StageEffects.cs](Assets/Duel/Runtime/StageEffects.cs) | 将两套演出切成格斗招式，各自调节出手提前量、命中层、落点和余波 |
 | [ValencinaLayers.cs](Assets/Duel/Runtime/ValencinaLayers.cs) | 读取 VSL1 实战包的尺寸、支点、时间和图层，只解码用到的三招共享的十层 |
 | [DuelHud.cs](Assets/Duel/Runtime/DuelHud.cs) | 生命、防御、层数、按键提示、暂停及 F1 叠加层。屏幕参考尺寸 1600 × 900 |
@@ -32,12 +33,19 @@
 1. 明确动作在连段里的用途、可接前驱和终结条件。扩展 Skill 与 Table，检查每个起手沿 J、K、L 是否都有合理终点。补一个能复现它的测试。
 2. 在 [rig.json](Assets/Duel/Resources/Duel/rig.json) 注册姿势。坐标以原图左上角为原点，单位为像素，标注落脚位置。A 对应瓦伦希娜，原图朝左，B 对应维吉里乌斯，原图朝右。保留透明边界和原始尺寸。
 3. 在 Beat.Of 配置四拍姿势和音效。在 StageEffects 中配置出手、命中和余波图层，并检查击退声的延迟。一次伤害只能由 Fight.Step 结算一次，避免第二次冲击声重复扣血。
-4. 调距离时分别检查起手前移 Travel 和命中击退 Knockback。Lift 与 Flight 控制抛起高度和时长。Fight.Step 先推进两人动作和击退，再做追击、分离和接触结算。保留每帧整数采样，不能从表现层反写站位。修改追击速度或接招时间时，检查最晚接段、继承的空中高度，以及贴墙后反向滑开的距离。
+4. 调距离时分别检查起手前移 Travel 和命中击退 Knockback。Lift 与 Flight 控制抛起高度和时长。Fight.Step 先推进两人动作和击退，再做追击、绕背换边、分离和带朝向的接触结算。保留每帧整数采样，不能从表现层反写站位。修改追击速度或接招时间时，检查最晚接段、继承的空中高度，以及贴墙后反向滑开的距离。
 5. 复测左右朝向、空挥、格挡、拼刀、贴墙、换边、手动接段、长按与回放。如果调整场地宽度，需要同时检查双方在最远两端和同一墙角的可见性。
+
+## 调整步频和残影
+
+- 在 Fight 中调整步速、加速帧和疾冲速度。在 StageMotion.Gait 中单独调整每帧跨过多少原始时间单位。当前两套跑姿各为 120 单位，按 3 单位采样，每轮 40 个逻辑帧。
+- 残影参考 [瓦伦希娜模组 StrikeEffects.cs](https://github.com/CupOfChino/rengejieti/blob/c34794e98b1150cf875f2b37c1a6feb4b06dfd5b/mods/boss战%20瓦伦希娜/src/StrikeEffects.cs#L136-L190) 的 SampleAttackPose 和 LeavePoseEcho。每个逻辑帧记录姿势、脚点、朝向和倾角，攻击换姿保留刚离开的动作。变招与前闪单独延长显示，位移中间隔取样，每人每帧最多一影。换回普通特效时恢复共用材质，避免刀光也变成剪影。
+- 检查两边朝向、贴墙、双方同时前闪、背向攻击与绕背后接招。出招者的朝向保持到收招或被击中。不能根据两人的实时位置把已出手的刀转向身后。独立版截图可核对闪身时双方站位和判定。
 
 ## 资源与版本控制
 
-- 当前输入来自 [CupOfChino/rengejieti](https://github.com/CupOfChino/rengejieti/tree/c34794e98b1150cf875f2b37c1a6feb4b06dfd5b) 的 master 固定提交。原始路径、相对 `Assets/Duel/Resources/Duel/` 的目标路径、Git blob 哈希见清单。共 47 张姿势、118 张走跑帧、155 张独立特效图、1 个 VSL1 实战包、9 段音频和 1 张背景。文档截图来自当前 Windows 版。
+- 当前输入来自 [CupOfChino/rengejieti](https://github.com/CupOfChino/rengejieti/tree/c34794e98b1150cf875f2b37c1a6feb4b06dfd5b) 的 master 固定提交。原始路径、相对 `Assets/Duel/Resources/Duel/` 的目标路径、Git blob 哈希见清单。共 46 张姿势、118 张走跑帧、155 张独立特效图、1 个 VSL1 实战包、9 段音频和 1 张背景。文档截图来自当前 Windows 版。
+- 瓦伦希娜的旧模组目录混有罗佳人格持双刀张臂的素材（源文件 `skill1_7.png`）。不得将这张图用作瓦伦希娜的动作或剪影。拔刀命中使用 `finish_cut`，上挑预备使用 `finish_guard`。引入其他姿势时逐张核对人物特征和动作。
 - 拉取所需文件即可。新来源要补仓库、固定版本和清单。若修改源图或改编音效，记录变化并更新目标哈希，保留可追溯的原始版本指针。
 - Unity 资源和 .meta 一起新增、移动或删除，优先使用编辑器操作。Resources 下的内容随构建打包，字符串路径引用需同时查代码和配置，不能仅凭场景引用数为零就删除。工程依赖由 Packages 的 manifest 和 lock 文件共同记录。
 - 保留工程源文件、必要资源、文档和校验工具。不要提交凭据、个人路径、Unity 授权文件、本地缓存或可再生成的构建。
@@ -54,7 +62,7 @@
 - 在工程根目录执行 `./Tools/Verify-Resources.ps1`，使用 Git 核对清单内每个文件的字节内容。
 - Unity 菜单 **Duel → Run combat checks** 校验资源导入与战斗逻辑。对 100 条按键路径分别检查中央、左墙和右墙。另测同键长按、松手不追、最后一帧接招、空中续击、墙角反冲、优势层数、格挡与闪避、穿身限制、击飞落地再结算、时间结束和状态重演。多条按键路径可以共用动作。
 - 菜单 **Duel → Build Windows** 覆盖当前的 `Builds/Windows`。命令行可在关闭同工程的编辑器后，用本机 Unity 可执行文件搭配 `-batchmode -nographics -quit -projectPath <工程绝对路径> -executeMethod DuelEditor.Build -logFile <日志绝对路径>`。
-- 可选自动检查使用独立程序参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的临时目录>`。指定空目录，程序会写入开局、后退、远距、奔跑、拼刀、弹开、上挑、击飞、追击、贯穿、训练、踢击、踢飞和墙角截图，检查后退出。测试会静音。人工试玩还要听音效、检查真实按键与连招手感。
+- 可选自动检查使用独立程序参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的临时目录>`。指定空目录，程序会写入开局、后退、远距、奔跑、拼刀、弹开、接近、绕背、反击、上挑、击飞、追击、贯穿、训练、踢击、踢飞和墙角截图，检查后退出。测试会静音。人工试玩还要听音效、检查真实按键与连招手感。
 - 提交前检查变更列表和文档链接，核对 .meta 完整性。交接给下一人时说明完成内容、验证过的情境、已知局限和下一步需试玩确认的问题。
 
 ## 定期清理与删除约定

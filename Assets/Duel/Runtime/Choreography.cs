@@ -16,8 +16,8 @@ namespace Duel.View
         {
             switch (skill)
             {
-                case Skill.Cut:     return new Beat("draw","cross","cut_lower","cross_out1","cut");
-                case Skill.Rise:    return new Beat("finish_low","cut_lower","rise","rise_end","lift");
+                case Skill.Cut:     return new Beat("draw","cross","finish_cut","cross_out1","cut");
+                case Skill.Rise:    return new Beat("finish_low","finish_guard","rise","rise_end","lift");
                 case Skill.Point:   return new Beat("thrust_ready","aim","thrust_out1","finish_guard","thrust");
                 case Skill.Pierce:  return new Beat("draw","aim_double","thrust_out2","finish_low","counter");
                 case Skill.Sweep:   return new Beat("dash2","cross","cross_out1","cross_out2","rush");

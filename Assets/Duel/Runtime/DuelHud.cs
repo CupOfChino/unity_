@@ -221,11 +221,11 @@ namespace Duel.View
                 Box(546,715,150,1.5f,brass); Box(904,715,150,1.5f,brass);
                 Gem(534,715,7,gold); Gem(1066,715,7,gold);
                 Label(540,714,520,m.Training?"自由练习":"移动或出招开始",21,ivory,bold:true);
-                Label(320,765,960,m.Training?"空格让木桩出刀     ·     近身同时按 J 和空格试拼刀":"双击 A / D 疾冲     ·     长按攻击自动接段     ·     命中后换键变招",19,pale);
+                Label(320,765,960,m.Training?"空格让木桩出刀     ·     近身同时按 J 和空格试拼刀":"双击 A / D 疾冲     ·     前方向 + I 闪身绕背     ·     命中后换键变招",19,pale);
             }
             else
             {
-                Label(300,763,1000,m.Training?"空格让木桩出刀      ·      脱离连段后恢复生命      ·      F1 查看判定":"双击方向疾冲      ·      命中后换键变招      ·      F1 查看判定",17,pale);
+                Label(300,763,1000,m.Training?"空格让木桩出刀      ·      朝对手方向 + I 绕背      ·      F1 查看判定":"朝对手方向 + I 绕背      ·      命中后换键变招      ·      F1 查看判定",17,pale);
             }
             if(paused || m.Over)
             {

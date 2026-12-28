@@ -60,13 +60,14 @@ namespace Duel.Core
                     return held = roll < 29 ? Key.J : roll < 56 ? Key.K : Key.L;
                 return held = 0;
             }
+            if (self.Crossed && self.Age < 8) { ticks = 2; return held = 0; }
             if (self.Riposte > 0 && d < 805)
             {
                 if (roll < 73) return held = roll < 46 ? Key.J : Key.K;
                 return held = roll < 87 ? Key.Guard : Key.Dodge | away;
             }
             if (other.Attacking && !other.Spent && d < 495 && roll < 32)
-                return held = roll < 11 ? Key.Dodge | away : Key.Guard;
+                return held = roll < 9 ? Key.Dodge | forward : roll < 16 ? Key.Dodge | away : Key.Guard;
 
             int wall = self.X < other.X ? self.X - Fight.Left : Fight.Right - self.X;
             if (self.Free && d < 392 && wall > 430 && roll < 13) return DoubleTap(away);

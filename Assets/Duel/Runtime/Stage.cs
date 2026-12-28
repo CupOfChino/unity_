@@ -95,6 +95,7 @@ namespace Duel.View
         {
             NoticeTime=launch=0; zoom=shake=viewWidth=contrast=0;
             last1=last2=default;
+            snapshots[0]=snapshots[1]=default;
             foreach(var p in particles) { p.duration=0; p.renderer.enabled=false; }
             audio.Stop();
         }
@@ -106,8 +107,16 @@ namespace Duel.View
             AdvanceEffects(m);
             contrast*=.86f;
             Winding(m.P1,1); Winding(m.P2,2);
-            Movement(m.P1,ref last1,m.Frame);
-            Movement(m.P2,ref last2,m.Frame);
+            bool touching=Math.Abs(m.P1.X-m.P2.X)<=Fight.Gap+2;
+            bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
+            Movement(0,m.P1,ref last1,m.Frame,bind,touching);
+            Movement(1,m.P2,ref last2,m.Frame,bind,touching);
+            if(e.Pass!=0)
+            {
+                Notice=e.Pass==2?"交 错":e.Pass>0?"闪身  ·  绕背":"对手  ·  绕背";
+                NoticeTime=25;
+                audio.PlayOneShot(sounds["rush"],.34f);
+            }
             shake*=.77f; zoom*=.86f;
             if(e.Kind!=Contact.Clash && e.Kind!=Contact.Parry)
             {
@@ -178,12 +187,9 @@ namespace Duel.View
         void DrawActor(int i,Fighter f,float t,bool bind,bool touching)
         {
             var r=body[i];
-            string pose=bind?(f.Role==Role.Val?"guard":"edge"):Beat.PoseOf(f);
-            bool pressing=touching && f.Mode==Motion.Walk && f.Direction==f.Face;
-            if(pressing) pose=f.Role==Role.Val?"draw":"set";
-            var locomotion=pressing?null:Gait(f);
-            r.sprite=locomotion ?? poses[(int)f.Role][pose];
-            r.flipX=locomotion!=null ? f.Face<0 : Mirrored(f);
+            var pose=Appearance(f,bind,touching);
+            r.sprite=pose.sprite;
+            r.flipX=pose.flip;
             r.sortingOrder=f.Attacking?3:f.Stunned?0:1;
             float breath=f.Mode==Motion.Idle?Mathf.Sin(t*3)*.007f:0;
             float lift=f.Drift.Height;

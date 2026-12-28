@@ -161,12 +161,22 @@ namespace Duel.View
             for(int n=0;n<9;n++) Step(Key.J,Key.J);
             if(match.P1.Future!=2) { Debug.LogError("No return clash"); Application.Quit(13); yield break; }
             training=true; Begin(false); started=true;
+            for(int n=0;n<5;n++) Step(Key.Right,0);
+            yield return Capture(directory,"approach");
+            for(int n=0;n<12;n++) Step(Key.Right|Key.Dodge,Key.K);
+            if(!match.P1.Crossed || match.P1.X<=match.P2.X || match.P1.Hp!=1000 || match.P2.Spent)
+                { Debug.LogError("No evade through attack"); Application.Quit(16); yield break; }
+            yield return Capture(directory,"evade");
+            for(int n=0;n<7;n++) Step(Key.J,0);
+            if(!match.P1.Confirm) { Debug.LogError("No back counter"); Application.Quit(17); yield break; }
+            yield return Capture(directory,"counter");
+            Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
             for(int n=0;n<25;n++) Advance(Key.J);
             if(match.P1.Skill!=Skill.Rise || match.P1.Combo!=2) { Debug.LogError("No rise"); Application.Quit(8); yield break; }
             yield return Capture(directory,"rise");
             Begin(false); started=true;
-            for(int n=0;n<19;n++) Advance(Key.Right);
+            for(int n=0;n<13;n++) Advance(Key.Right);
             for(int n=0;n<26;n++) Advance(Key.K);
             if(match.P2.Drift.Height<104 || match.P2.X-match.P1.X<645)
                 { Debug.LogError("No launch"); Application.Quit(14); yield break; }
@@ -197,7 +207,7 @@ namespace Duel.View
             for(int n=0;n<270;n++) Advance(Key.Right);
             yield return Capture(directory,"wall");
             for(int n=0;n<50;n++) Advance(0);
-            Debug.Log("[Duel] Render, replay, clash, rebound, launch, chase and kick smoke complete");
+            Debug.Log("[Duel] Render, replay, clash, rebound, pass, counter, launch, chase and kick smoke complete");
             Application.Quit(0);
         }
         IEnumerator Capture(string directory,string label)

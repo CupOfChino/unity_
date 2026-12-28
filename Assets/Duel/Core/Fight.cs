@@ -32,7 +32,7 @@ namespace Duel.Core
         public int X, Face, Age, Length, Direction;
         public Impulse Drift;
         public int Riposte;
-        public bool Chasing, Lunging;
+        public bool Chasing, Lunging, Crossed;
         public int Hp, Posture, Quiet, Combo, Future, AdvantageTime;
         public int ParryLock, DodgeLock, Tap, TapTime, BufferTime;
         public bool Confirm, Spent, Perfect;
@@ -67,12 +67,13 @@ namespace Duel.Core
         public Contact Kind;
         public bool Swing1, Swing2;
         public Skill Move1, Move2;
-        public int Source, X, Direction;
+        public int Source, X, Direction, Pass;
     }
 
     public static class Fight
     {
         public const int Rate = 60, Width = 3800, Left = 225, Right = Width - Left, Gap = 202;
+        public const int WalkSpeed = 22, RunSpeed = 30, BackSpeed = 18, DashSpeed = 68, RunAt = 5;
 
         public static Feedback Step(ref Match m, Key one, Key two)
         {
@@ -99,15 +100,17 @@ namespace Duel.Core
             // Only confirmed follow-ups chase. Both targets have already moved this tick.
             Chase(ref a, b);
             Chase(ref b, a);
+            eventData.Pass = PassBehind(ref a, ref b, facing);
+            if (eventData.Pass != 0) facing = -facing;
             Separate(ref a, ref b, facing);
             eventData.Swing1 = a.Attacking && a.Age == a.Move.Wind;
             eventData.Swing2 = b.Attacking && b.Age == b.Move.Wind;
             eventData.Move1 = a.Skill;
             eventData.Move2 = b.Skill;
             int dist = Math.Abs(a.X - b.X);
-            bool hit1 = a.Active && dist <= a.Move.Reach && !b.Invincible;
-            bool hit2 = b.Active && dist <= b.Move.Reach && !a.Invincible;
-            if ((hit1 || hit2) && Ready(a, dist) && Ready(b, dist))
+            bool hit1 = a.Active && a.Face == facing && dist <= a.Move.Reach && !b.Invincible;
+            bool hit2 = b.Active && b.Face == -facing && dist <= b.Move.Reach && !a.Invincible;
+            if ((hit1 || hit2) && a.Face == facing && b.Face == -facing && Ready(a, dist) && Ready(b, dist))
             {
                 eventData.Kind = Contact.Clash;
                 eventData.X = (a.X + b.X) / 2;
@@ -121,6 +124,9 @@ namespace Duel.Core
             {
                 eventData.Source = hit1 ? 1 : -1;
                 m.Stop = hit1 ? Strike(ref a, ref b, ref eventData) : Strike(ref b, ref a, ref eventData);
+                // A rear hit may interrupt the other blade on its first active frame.
+                eventData.Swing1 &= a.Attacking;
+                eventData.Swing2 &= b.Attacking;
             }
             if (!b.Stunned) a.Combo = 0;
             if (!a.Stunned) b.Combo = 0;
@@ -135,6 +141,7 @@ namespace Duel.Core
             var action = down & (Key.Attacks | Key.Dodge);
             if (action != 0) { f.Buffer = action; f.BufferTime = 11; }
             int tap = (down & Key.Left) != 0 ? -1 : (down & Key.Right) != 0 ? 1 : 0;
+            if ((action & Key.Dodge) != 0) { f.TapTime = 0; return; }
             if (tap == 0) return;
             if (f.Tap == tap && f.TapTime > 0 && f.Free && f.Hp > 0)
             {
@@ -148,7 +155,7 @@ namespace Duel.Core
         static void Enter(ref Fighter f, Motion mode, int duration = 0)
         {
             f.Mode = mode; f.Length = duration; f.Age = 0;
-            f.Confirm = f.Spent = f.Perfect = f.Chasing = f.Lunging = false;
+            f.Confirm = f.Spent = f.Perfect = f.Chasing = f.Lunging = f.Crossed = false;
             f.Skill = Skill.None;
         }
 
@@ -181,7 +188,8 @@ namespace Duel.Core
                 if (branch != 0) Start(ref f, branch, true);
             }
 
-            if (f.Free || (f.Mode == Motion.Dash && f.Age >= 3 && f.Buffer != 0))
+            bool counter = f.Crossed && f.Age >= 11 && (f.Buffer & Key.Attacks) != 0;
+            if (f.Free || counter || (f.Mode == Motion.Dash && f.Age >= 3 && f.Buffer != 0))
             {
                 f.Face = facing;
                 Skill open = MoveBook.First(f.Role, f.Buffer);
@@ -204,13 +212,14 @@ namespace Duel.Core
                 else
                 {
                     var mode = dir == 0 ? Motion.Idle : Motion.Walk;
-                    if (mode != f.Mode) Enter(ref f, mode);
+                    if (mode != f.Mode || dir != f.Direction) Enter(ref f, mode);
                     f.Direction = dir;
-                    f.X += dir * (dir == facing ? 18 : 14);
+                    f.X += dir * (dir != facing ? BackSpeed : f.Age >= RunAt ? RunSpeed : WalkSpeed);
                 }
             }
-            if (f.Mode == Motion.Dash) f.X += f.Direction * 48;
-            if (f.Mode == Motion.Evade && f.Age < 12) f.X += f.Direction * 30;
+            if (f.Mode == Motion.Dash) f.X += f.Direction * DashSpeed;
+            if (f.Mode == Motion.Evade && !f.Crossed && f.Age < 12)
+                f.X += f.Direction * (f.Direction == f.Face ? 62 : 38);
             if (f.Attacking && !f.Chasing)
             {
                 var move = f.Move;
@@ -237,13 +246,48 @@ namespace Duel.Core
             if (gap > 0) f.X += f.Face * Math.Min(152, (gap + remaining - 1) / remaining);
         }
 
+        // Keep an attack's original facing through recovery. Only a forward evade
+        // may pass through a body. A backstep, dash or blocked exit preserves sides.
+        static bool Passing(Fighter f, int facing) =>
+            f.Invincible && !f.Crossed && f.Direction == facing && f.Face == facing;
+
+        static int PassBehind(ref Fighter a, ref Fighter b, int facing)
+        {
+            if ((b.X - a.X) * facing > Gap) return 0;
+            bool first = Passing(a, facing), second = Passing(b, -facing);
+            if (first && second)
+            {
+                int middle = Math.Max(Left + 142, Math.Min(Right - 142, (a.X + b.X) / 2));
+                a.X = middle + facing * 142;
+                b.X = middle - facing * 142;
+                a.Face = -facing; b.Face = facing;
+                a.Crossed = b.Crossed = true;
+                return 2;
+            }
+            if (first && Pass(ref a, b, facing)) return 1;
+            if (second && Pass(ref b, a, -facing)) return -1;
+            return 0;
+        }
+
+        static bool Pass(ref Fighter f, Fighter other, int direction)
+        {
+            int exit = other.X + direction * 248;
+            if (exit < Left || exit > Right) return false;
+            f.X = exit;
+            f.Face = -direction;
+            f.Crossed = true;
+            if (other.Attacking && !other.Spent && other.Age < other.Move.Wind + other.Move.Active)
+                f.Riposte = 25 - f.Age;
+            return true;
+        }
+
         static void Separate(ref Fighter a, ref Fighter b, int facing)
         {
             if (facing < 0) { Separate(ref b, ref a, 1); return; }
             if (b.X - a.X >= Gap) return;
             // An unopposed lunge stops on contact instead of shoving a passive target.
-            bool rushA = a.Attacking || a.Mode == Motion.Dash;
-            bool rushB = b.Attacking || b.Mode == Motion.Dash;
+            bool rushA = a.Attacking || a.Mode == Motion.Dash || a.Mode == Motion.Evade;
+            bool rushB = b.Attacking || b.Mode == Motion.Dash || b.Mode == Motion.Evade;
             int left = rushA == rushB ? (a.X + b.X - Gap) / 2 : rushA ? b.X - Gap : a.X;
             a.X = Math.Max(Left, Math.Min(Right - Gap, left));
             b.X = a.X + Gap;
@@ -309,6 +353,7 @@ namespace Duel.Core
                 data.Kind = Contact.Hit;
                 Enter(ref dst, Motion.Stun, move.Ender ? 21 : 24);
             }
+            dst.Face = -src.Face;
             src.Confirm = true;
             src.Combo++;
             dst.Hp = Math.Max(0, dst.Hp - move.Damage * Math.Max(60, 110 - src.Combo * 10) / 100);
