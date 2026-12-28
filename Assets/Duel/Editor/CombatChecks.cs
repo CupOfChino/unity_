@@ -230,7 +230,7 @@ public static class CombatChecks
         m.P2.X = Fight.Right;
         m.P1.X = Fight.Right - 220;
         Ticks(ref m, 15, Key.J, Key.Dodge);
-        Check(m.P2.Perfect && m.P2.Stamina == 88 && m.P2.Hp == Fight.MaxHp, "live blade refunds once");
+        Check(m.P2.Perfect && m.P2.Power==1 && m.P2.Stamina == 88 && m.P2.Hp == Fight.MaxHp, "live blade refunds once");
         m = Match.New();
         Ticks(ref m, 11, Key.J, Key.Dodge);
         Check(m.P2.Stamina == 80 && !m.P2.Perfect && m.P1.Style.Points == 0, "no reward for empty air");
@@ -351,7 +351,7 @@ public static class CombatChecks
             foreach (Key key in new[]{Key.J,Key.K,Key.J,Key.L,Key.J,Key.K})
                 UntilContact(ref m, key, m.P1.Combo == 0 ? Key.None : Key.Guard);
             Check(m.P1.Combo == 6 && m.P2.Staggered && m.P1.Style.Rank >= 4 &&
-                m.P2.Hp == Fight.MaxHp - (swap ? 354 : 330), "full finish, unchanged damage");
+                m.P2.Hp == Fight.MaxHp - (swap ? 175 : 164), "six hit damage");
             Ticks(ref m, m.Stop + 22, 0, Key.J);
             Check(m.P2.Staggered && m.P2.Drift.Height == 0 && !m.P2.Invincible &&
                 Math.Abs(m.P1.X - m.P2.X) >= Fight.StaggerDistance + Fight.Gap, "stagger flight and corner recoil");
@@ -364,11 +364,11 @@ public static class CombatChecks
             chase.P2.EscapeReady = true;
             var bonus = UntilContact(ref chase, Key.L, 0);
             Check(bonus.StaggerHit && chase.P1.Combo == 7 && chase.P2.Invincible &&
-                !chase.P2.CanBeChained && prior - chase.P2.Hp == chase.P1.Move.Damage * 60 * 125 / 10000, "one manual stagger bonus");
+                !chase.P2.CanBeChained && prior - chase.P2.Hp == chase.P1.Move.Damage * 60 * 125 / 20000, "one manual stagger bonus");
             Check(!chase.P2.CanEscape(chase.P1), "cannot waste escape after stagger cashout");
             Ticks(ref chase, 30, Key.L, Key.Guard);
             Check(chase.P2.Free && chase.P2.Invincible && chase.P2.EscapeReady && !chase.P1.Chasing &&
-                chase.P2.Hp == prior - (swap ? 57 : 58), "no second bonus or follow");
+                chase.P2.Hp == prior - (swap ? 28 : 29), "no second bonus or follow");
             Ticks(ref m, Fight.StaggerTime - 23, 0, Key.Guard);
             Check(m.P2.Staggered && !m.P2.Free, "cannot act during stagger");
             Fight.Step(ref m, 0, Key.Guard);
@@ -489,7 +489,7 @@ public static class CombatChecks
                 Check(e.Move1 == MoveBook.Manual(m.P1.Manual,i) && m.P1.Combo == i+1, "manual beat");
             }
             Check(m.P1.FullRoute && m.P1.Stamina == (swap ? 90 : 80) && !m.P2.Staggered &&
-                m.P2.Hp == Fight.MaxHp - (swap ? 299 : 296) && m.P1.Marks==(swap?0:2), "four taps and finish reward");
+                m.P2.Hp == Fight.MaxHp - (swap ? 149 : 147) && m.P1.Power==4*Fight.PowerPerHit, "four taps and finish reward");
         }
     }
 
@@ -515,7 +515,7 @@ public static class CombatChecks
         foreach (var dir in new[]{-1,1})
         {
             m = Close(swap);
-            m.P1.Marks=3;
+            m.P1.Power=Fight.MaxPower;
             var route = MoveBook.Select(m.P1.Role, dir, button);
             if (route == Route.None) continue;
             Check(route != Route.Rabbit, "no directional rabbit");
@@ -539,7 +539,7 @@ public static class CombatChecks
         m = Match.New();
         Ticks(ref m, 21, Key.Dodge);
         Fight.Step(ref m, Key.J, 0);
-        Check(m.P1.Skill == Skill.Cut && m.P1.RabbitTime == 0, "empty dodge cannot grant rabbit");
+        Check(m.P1.Skill == Skill.Cut && m.P1.RabbitTime == 0 && m.P1.Power == 0, "empty dodge cannot grant rabbit");
         m = Close();
         Ticks(ref m,3,Key.K,Key.J);
         Fight.Step(ref m, Key.Right | Key.Dodge,0);
@@ -584,13 +584,64 @@ public static class CombatChecks
         m.P1.X=m.P2.X-220;
         int hp=m.P2.Hp;
         UntilContact(ref m,Key.J,0);
-        Check(m.P2.Shield == 4 && m.P2.Hp == hp && m.P2.Stunned, "shield absorbs, keeps reaction");
+        Check(m.P2.Shield == 32 && m.P2.Hp == hp && m.P2.Stunned, "shield absorbs, keeps reaction");
         UntilContact(ref m,Key.J,0);
-        Check(m.P2.Shield == 0 && m.P2.Hp == hp-50, "shield overflow");
+        Check(m.P2.Shield == 5 && m.P2.Hp == hp, "shield remains");
+        UntilContact(ref m,Key.J,0);
+        Check(m.P2.Shield == 0 && m.P2.Hp == hp-39, "shield overflow");
+    }
+
+    static void SuperCorners()
+    {
+        foreach(int face in new[]{-1,1})
+        foreach(bool cpu in new[]{false,true})
+        foreach(bool late in new[]{false,true})
+        {
+            var m=Match.New(cpu);
+            ref Fighter actor=ref (cpu?ref m.P2:ref m.P1);
+            ref Fighter target=ref (cpu?ref m.P1:ref m.P2);
+            actor.Power=Fight.MaxPower;
+            actor.Face=face; target.Face=-face;
+            target.X=face>0?Fight.Right:Fight.Left;
+            actor.X=target.X-face*Fight.Gap;
+            int swaps=0,hits=0;
+            bool entered=false;
+            for(int n=0;n<360;n++)
+            {
+                Key key=n==0?(face==1?Key.Left:Key.Right)|Key.J:0;
+                if(actor.Confirm && !actor.FullRoute && (late ? actor.Age==actor.LinkEnd-1 : m.Stop==3))
+                    key=Key.J;
+                int old=actor.Face;
+                var e=Fight.Step(ref m,cpu?0:key,cpu?key:0);
+                Check(Math.Abs(actor.X-target.X)>=Fight.Gap && Math.Min(actor.X,target.X)>=Fight.Left &&
+                    Math.Max(actor.X,target.X)<=Fight.Right,"wall limits during cross");
+                if(old!=actor.Face)
+                {
+                    swaps++;
+                    Check(actor.Skill==Skill.Impale && actor.Age<actor.Move.Wind && !actor.Spent &&
+                        e.Kind==Contact.None && hits==3 && actor.Face==-face &&
+                        actor.X==(face>0?Fight.Right:Fight.Left),"switch before thrust");
+                    entered=true;
+                }
+                if(e.Kind==Contact.Hit)
+                {
+                    hits++;
+                    if(hits==4) Check(entered && actor.Skill==Skill.Impale && target.Drift.Moving,"stab from behind");
+                    if(hits==5)
+                    {
+                        Check(actor.Skill==Skill.Execute && (target.Drift.Next()*face)<0,"blast toward centre");
+                        break;
+                    }
+                }
+            }
+            Check(hits==5 && swaps==1 && target.Hp==Fight.MaxHp-700 && actor.Power==0,"five hits at walls");
+        }
     }
 
     static void Signatures()
     {
+        Check(Fight.MaxHp==3000 && Fight.LoadLimit==600,"stagger scales with max hp");
+        SuperCorners();
         var m=Close();
         foreach(var key in new[]{Key.J,Key.K,Key.L})
         {
@@ -603,49 +654,75 @@ public static class CombatChecks
         Check(m.P1.Manual==0,"no shortcut to kick route");
         m=Close();
         Ticks(ref m,85,Key.J);
-        Check(m.P1.Marks==0,"light route no marks");
+        Check(m.P1.Power==3*Fight.PowerPerHit,"light route earns per hit");
         m=Close();
         Ticks(ref m,85,Key.L);
-        Check(m.P1.Marks==1,"deer earns one");
+        Check(m.P1.Power==3*Fight.PowerPerHit,"same charge for deer");
         m=Close();
-        m.P1.Marks=3; m.P1.Stamina=19;
+        m.P1.Power=Fight.MaxPower-1;
         Fight.Step(ref m,Key.Left|Key.J,0);
-        Check(m.Intro==0 && m.P1.Marks==3,"failed activation keeps marks");
+        Check(!m.P1.IsSuper && m.P1.Power==99,"full power required");
         m=Close();
-        m.P1.Marks=3;
+        m.P1.Power=Fight.MaxPower-3*Fight.HeavyPower;
+        UntilContact(ref m,Key.K,0);
+        Fight.Step(ref m,0,0);
+        UntilContact(ref m,Key.J|Key.K,0);
+        Check(m.P1.Power==98,"partial branch charges per hit");
+        Fight.Step(ref m,0,0);
+        UntilContact(ref m,Key.K,0);
+        Check(m.P1.Charged && m.P1.Power==Fight.MaxPower,"K branch earns 2 per hit");
+        foreach(bool swap in new[]{false,true})
+        {
+            m=Close(swap);
+            UntilContact(ref m,Key.K,Key.Guard);
+            Check(m.P1.Power==0 && m.P2.Power==1,"block charges only defender");
+            m=Close(swap);
+            UntilContact(ref m,Key.J,Key.J);
+            Check(m.P1.Power==1 && m.P2.Power==1,"clash charges both once");
+            m=Close(swap);
+            UntilContact(ref m,0,Key.J);
+            Ticks(ref m,m.Stop+2);
+            Check(m.P2.Power==Fight.PowerPerHit && m.P1.Power==0,"hit stop awards once, attacker only");
+        }
+        m=Close();
+        m.P1.Power=Fight.MaxPower; m.P1.Stamina=19;
         Fight.Step(ref m,Key.Left|Key.J,0);
-        Check(m.Intro==42 && m.P1.Marks==0 && m.P1.Stamina==80,"pay on activation");
+        Check(m.Intro==0 && m.P1.Power==Fight.MaxPower,"failed activation keeps power");
+        m=Close();
+        m.P1.Power=Fight.MaxPower;
+        Fight.Step(ref m,Key.Left|Key.J,0);
+        Check(m.Intro==42 && m.P1.Power==0 && m.P1.Stamina==80,"pay on activation");
         var enemy=m;
         int remaining=m.Remaining;
         Ticks(ref m,42,Key.J,Key.Guard);
         Check(m.Remaining==remaining && m.P1.Age==0 && m.P2.Age==enemy.P2.Age,"camera freezes both");
-        Check(UntilContact(ref m,0,Key.Guard).Kind==Contact.Block && m.P1.Marks==0 && m.P2.Hp==Fight.MaxHp,"block consumes");
+        Check(UntilContact(ref m,0,Key.Guard).Kind==Contact.Block && m.P1.Power==0 && m.P2.Hp==Fight.MaxHp,"block consumes");
         m=enemy;
         Ticks(ref m,42);
         var punish=UntilContact(ref m,0,Key.J);
-        Check(punish.Source==-1 && m.P1.Stunned && !m.P1.IsSuper && m.P1.Marks==0,"interrupt consumes");
+        Check(punish.Source==-1 && m.P1.Stunned && !m.P1.IsSuper && m.P1.Power==0,"interrupt consumes");
         m=enemy;
         m.P2.X=Fight.Right;
         Ticks(ref m,90);
-        Check(m.P1.Marks==0 && m.P2.Hp==Fight.MaxHp,"miss consumes");
+        Check(m.P1.Power==0 && m.P2.Hp==Fight.MaxHp,"miss consumes");
         m=enemy;
         UntilContact(ref m,Key.J,0);
         var miss=m;
         Ticks(ref miss,55,Key.J);
-        Check(miss.P1.Marks==0 && miss.P2.Hp==Fight.MaxHp-56,"held opener cannot chain");
+        Check(miss.P1.Power==0 && miss.P2.Hp==Fight.MaxHp-55,"held opener cannot chain");
         Ticks(ref m,55,Key.K);
-        Check(m.P1.Marks==0 && m.P2.Hp==Fight.MaxHp-56,"wrong key ends super");
+        Check(m.P1.Power==0 && m.P2.Hp==Fight.MaxHp-55,"wrong key ends super");
         m=enemy;
         for(int n=0;n<250 && !(m.P1.FullRoute && m.P1.Confirm);n++)
         {
             Fight.Step(ref m,m.P1.Confirm && m.Stop==3?Key.J:0,0);
             Check(!m.P2.CanEscape(m.P1),"no mid-super escape");
         }
-        Check(m.P2.Hp==Fight.MaxHp-420 && m.P1.Marks==0 && m.P1.Combo==5,"execution damage");
+        Check(m.P2.Hp==Fight.MaxHp-700 && m.P1.Power==0 && m.P1.Combo==5,"execution damage");
         m=Match.New(Role.Val,Role.Val);
-        m.P2.Marks=3;
+        m.P2.Power=Fight.MaxPower;
         Fight.Step(ref m,0,Key.Right|Key.J);
-        Check(m.IntroSide==-1 && m.Intro==42 && m.P2.Marks==0,"mirror cut-in");
+        Check(m.IntroSide==-1 && m.Intro==42 && m.P2.Power==0,"mirror cut-in");
     }
 
     public static string Run()
@@ -670,13 +747,13 @@ public static class CombatChecks
         m = Close();
         for (int i = 0; i < 4; i++) Fight.Step(ref m, Key.J, 0);
         e = UntilContact(ref m, Key.J, Key.Guard);
-        Check(e.Kind == Contact.Parry && m.P2.Hp == Fight.MaxHp, "parry");
+        Check(e.Kind == Contact.Parry && m.P2.Power==1 && m.P1.Power==0 && m.P2.Hp == Fight.MaxHp, "parry");
         m = Close();
         e = UntilContact(ref m, Key.K, Key.Guard);
         Check(e.Kind == Contact.Block && m.P2.Posture == 72 && m.P2.Hp == Fight.MaxHp, "guard");
         m = Close();
         m.P2.Posture = 10;
-        Check(UntilContact(ref m, Key.K, Key.Guard).Kind == Contact.Break && m.P2.Mode == Motion.Broken, "break");
+        Check(UntilContact(ref m, Key.K, Key.Guard).Kind == Contact.Break && m.P1.Power==2 && m.P2.Power==0 && m.P2.Mode == Motion.Broken, "break");
         m = Close();
         for (int i = 0; i < 24; i++) Fight.Step(ref m, Key.J, Key.Dodge);
         Check(m.P2.Hp == Fight.MaxHp && m.P2.DodgeLock > 0, "dodge");
@@ -759,6 +836,6 @@ public static class CombatChecks
             test.P1.X=Fight.Left+220; test.P2.X=Fight.Left;
             Check(count==Routes(test,first,key,1), "left corner routes");
         }
-        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, tap, hold, stop, stride replay, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI, rewind, stamina, style, cancel gates, guard escape, wall reset, stagger chase protected recovery, guard buffer, perfect echo, decay, manual finish, ramp, shield, rabbit, shared starters, cinematic, payment, interruption, block, manual super and mirrors";
+        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, tap, hold, stop, stride replay, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI, rewind, stamina, style, cancel gates, guard escape, wall reset, stagger chase protected recovery, guard buffer, perfect echo, decay, manual finish, ramp, shield, rabbit, shared starters, cinematic, payment, interruption, block, manual super, 1/2 meter, defensive gains, mirrored wall pass before thrust and blast";
     }
 }

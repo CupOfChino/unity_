@@ -31,14 +31,17 @@ namespace Duel.Core
         public readonly string Name;
         public readonly int Wind, Active, Total, Reach, Travel, Damage, Pressure, Force, Knockback, Lift, Flight;
         public readonly Skill Light, Heavy, Special;
+        public readonly int CrossAt;
         public bool Ender => Light == 0 && Heavy == 0 && Special == 0;
         public Move(string name, int wind, int active, int total, int reach, int travel,
             int damage, int pressure, int force, int knockback, int lift, int flight,
-            Skill j = 0, Skill k = 0, Skill l = 0)
+            Skill j = 0, Skill k = 0, Skill l = 0, int crossAt = 0)
         {
             Name = name; Wind = wind; Active = active; Total = total; Reach = reach;
             Travel = travel; Damage = damage; Pressure = pressure; Force = force; Knockback = knockback; Lift = lift; Flight = flight;
             Light = j; Heavy = k; Special = l;
+            if (crossAt < 0 || crossAt >= wind) throw new ArgumentOutOfRangeException(nameof(crossAt));
+            CrossAt = crossAt;
         }
         public Skill Chain(Key key) => (key & Key.L) != 0 ? Special :
             (key & Key.K) != 0 ? Heavy : (key & Key.J) != 0 ? Light : Skill.None;
@@ -73,11 +76,11 @@ namespace Duel.Core
             new Move("首刺",     11,4,28,328,268, 71,20,2,420, 57,14,k:Skill.Twin),
             new Move("双闪",      9,4,26,360,228, 66,19,2,432, 67,16,k:Skill.Bullet),
             new Move("贯穿",     12,4,36,394,275,118,35,3,848, 95,19),
-            new Move("背身拔刃", 18,4,36,282,422, 56,21,2,370, 71,14,l:Skill.Turn),
-            new Move("回斩",      8,4,26,278,188, 50,17,2,351, 85,14,l:Skill.Pursuit),
-            new Move("旋斩",      9,4,26,291,224, 51,17,2,410,122,15,l:Skill.Impale),
-            new Move("穿身三刺", 11,4,31,315,298, 75,23,2,505, 85,16,l:Skill.Execute),
-            new Move("回身开火", 24,4,49,610, 48,345,42,3,955,137,19),
+            new Move("背身拔刃", 18,4,36,282,422,110,21,2,370, 71,14,l:Skill.Turn),
+            new Move("回斩",      8,4,26,278,188,100,17,2,351, 85,14,l:Skill.Pursuit),
+            new Move("旋斩",      9,4,26,291,224,100,17,2,410,122,15,l:Skill.Impale),
+            new Move("穿身回刺", 18,4,38,315,298,144,23,2,302, 48,14,l:Skill.Execute,crossAt:9),
+            new Move("引爆", 24,4,49,610, 48,1546,42,3,955,137,19),
             new Move("越身",      8,4,23,263,195, 56,16,1,356, 62,15,j:Skill.Backcut),
             new Move("反切",      9,4,24,270,255, 62,16,2,405, 85,15,j:Skill.Barrage),
             new Move("连刺",     11,4,34,340,310,118,33,3,834, 83,19),
@@ -96,7 +99,7 @@ namespace Duel.Core
         public static Skill Manual(Route route, int index) => Roster.RouteOf(route).Beats[index];
         public static Route Select(Role role, int direction, Key key) => Roster.Get(role).Select(direction,key);
         public static Skill First(Role role, Key key) => Roster.Get(role).First(key);
-        public static bool Passes(Skill skill) => skill == Skill.Sweep || skill == Skill.Impale ||
+        public static bool Passes(Skill skill) => skill == Skill.Sweep ||
             skill == Skill.Rabbit || skill == Skill.Road || skill == Skill.Backcut || skill == Skill.Bullet;
         public static Move Get(Skill skill) => Table[(int)skill];
     }

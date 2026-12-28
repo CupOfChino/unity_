@@ -34,25 +34,31 @@ namespace Duel.View
     {
         static string Command(Technique t) => (t.Direction<0?"后": "前")+" + "+t.Button;
         static string Chord(Key keys) => keys.ToString().Replace(", "," + ");
-        void Hunt(Fighter f,bool left)
+        void SuperBar(Fighter f,bool left)
         {
             var ult=f.Kit.Ultimate;
-            if(ult==null)return;
-            float x=left?335:1265,sign=left?1:-1;
-            Label(x-27,161,54,"猎印",16,f.Charged?gold:pale,bold:true);
-            for(int j=0;j<ult.Marks;j++)
+            bool full=f.Power>=Fight.MaxPower;
+            var tone=full?Hex(0xffce70):Hex(0xc09afb);
+            float x=left?127:965, width=508;
+            float filled=width*f.Power/Fight.MaxPower;
+            Label(left?62:1483,193,55,"大招",17,full?gold:pale,bold:true);
+            Label(left?642:882,193,76,f.Power+"%",17,tone,left?TextAnchor.MiddleLeft:TextAnchor.MiddleRight,true);
+            Box(x-2,185,width+4,16,Hex(0x0d0915,.96f));
+            Box(x,188,width,10,full?brass:Hex(0x392f48));
+            if(filled>0)
             {
-                float p=x+sign*(34+j*62f/ult.Marks);
-                Gem(p,161,14,brass); Gem(p,161,11,f.Marks>j?red:coal);
-                if(f.Marks>j)Gem(p,161,5,ivory);
+                float start=x+(left?0:width-filled);
+                Box(start,188,filled,10,tone);
+                Box(start,188,filled,3,Hex(0xfff5e7,.65f));
+                Gem(start+(left?filled:0),193,9,ivory);
             }
             if(!f.Charged)return;
             bool ready=f.Stamina>=ult.Cost;
             var tint=ready?gold:pale;
             float box=left?65:1210;
-            Box(box,281,325,38,Hex(0x240e16,.9f));
-            Box(box,281,4,38,red);
-            Label(box+4,299,317,ult.Name+"    "+Command(ult)+"    /    "+ult.Cost+" 体力",19,tint,bold:true);
+            Box(box,315,325,38,Hex(0x240e16,.9f));
+            Box(box,315,4,38,red);
+            Label(box+4,334,317,ult.Name+"    "+Command(ult)+"    /    "+ult.Cost+" 体力",19,tint,bold:true);
         }
         void Title(Match m,Fighter f)
         {
@@ -76,8 +82,7 @@ namespace Duel.View
             Label(x-300,284,600,f.Kit.Name,22,Hex(0xffce8f,a),bold:true);
             string name=technique.Name.Length==2?technique.Name.Insert(1," "):technique.Name;
             Label(x-300,395,600,name,name.Length>4?54:105,Hex(0xffeac8,a),bold:true);
-            for(int j=0;j<technique.Marks;j++)
-                Gem(x+(j-(technique.Marks-1)*.5f)*26,503,11,Hex(0xffba63,a));
+            Box(x-42,502,84,2,Hex(0xffba63,a)); Gem(x,503,12,Hex(0xffba63,a));
         }
 
         void Sequence(Match m,Fighter f,bool owner)

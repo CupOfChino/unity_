@@ -181,7 +181,7 @@ namespace Duel.View
                 if(f.Future>0) Box(left?168:1378,174,54*f.AdvantageTime/150f,2,gold);
             }
             else if(f.Kit.Barrier) Label(x,161,645,"常 态    /    红色视线",16,pale,align);
-            Hunt(f,left);
+            SuperBar(f,left);
 
             float mx=left?519:921;
             float charge=160f*f.Load/Fight.LoadLimit;
@@ -195,23 +195,23 @@ namespace Duel.View
             float rx=left?64:1410;
             float progress=rank==Style.MaxRank?1:(f.Style.Points%Style.Step)/(float)Style.Step;
             int size=(rank==6?49:58)+f.Style.Pulse/2;
-            Label(rx+2,223,126,ranks[rank],size,Hex(0x421c19),align,true,true,true);
-            Label(rx,220,126,ranks[rank],size,Color.Lerp(ink,ivory,f.Style.Pulse/20f),align,true,true,true);
-            Box(rx,259,126,4,Hex(0x564338));
-            Box(rx+(left?0:126*(1-progress)),259,126*progress,4,ink);
+            Label(rx+2,258,126,ranks[rank],size,Hex(0x421c19),align,true,true,true);
+            Label(rx,255,126,ranks[rank],size,Color.Lerp(ink,ivory,f.Style.Pulse/20f),align,true,true,true);
+            Box(rx,294,126,4,Hex(0x564338));
+            Box(rx+(left?0:126*(1-progress)),294,126*progress,4,ink);
             float line=left?214:1385;
-            Box(line,201,1.5f,56,Hex(0xbe9161,.65f));
+            Box(line,236,1.5f,56,Hex(0xbe9161,.65f));
             float tx=left?235:965;
             string status=f.Staggered?"易伤  +25%":f.Protection>0?"无敌保护":
                 f.Mode==Motion.Escape?"震退":f.Mode==Motion.Guard?"防御":
                 f.Mode==Motion.Evade?(f.Perfect?"完美闪避":"闪避"):
                 f.ManualStep>0?MoveBook.Title(f.Manual)+"   "+f.ManualStep+" / "+f.RouteLength+"     "+f.Move.Name.Replace("解象 · ",""):
                 f.Attacking?(f.Chasing?"追击  ·  ":f.Lunging?"反冲  ·  ":"")+f.Move.Name:"";
-            if(status!="") Label(tx,211,400,status,24,f.Protected?mint:accent,align,true);
+            if(status!="") Label(tx,246,400,status,24,f.Protected?mint:accent,align,true);
             if(linger[side]>0)
-                Label(tx,251,400,count[side]+"  连击",29,ivory,align,true);
+                Label(tx,286,400,count[side]+"  连击",29,ivory,align,true);
             else if(f.Style.Best>0)
-                Label(tx,249,400,"最高  "+ranks[f.Style.Best],16,pale,align);
+                Label(tx,284,400,"最高  "+ranks[f.Style.Best],16,pale,align);
         }
 
         void StaggerBadge(Stage stage,Fighter f)
@@ -304,7 +304,7 @@ namespace Duel.View
                 Box(546,715,150,1.5f,brass); Box(904,715,150,1.5f,brass);
                 Gem(534,715,7,gold); Gem(1066,715,7,gold);
                 Label(540,714,520,m.Training?"自由练习":"移动或出招开始",21,ivory,bold:true);
-                Label(320,765,960,m.Training?"空格让木桩出刀    ·    F6 满印重开    ·    F4 / F5 切换角色":"长按前进跑    ·    前方向 + I 绕背    ·    F4 / F5 切换双方角色",19,pale);
+                Label(320,765,960,m.Training?"空格让木桩出刀    ·    F6 满大招重开    ·    F4 / F5 切换角色":"长按前进跑    ·    前方向 + I 绕背    ·    F4 / F5 切换双方角色",19,pale);
             }
             else if(m.P1.ManualStep>0 && !m.P1.FullRoute && (!m.P1.Confirm || m.P2.CanBeChained))
             {

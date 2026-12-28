@@ -35,7 +35,7 @@ namespace Duel.View
                 case Skill.Sentence:return new Beat("finish_back1","finish_back2","rise","finish_turn","cut");
                 case Skill.Turn:    return new Beat("finish_low","finish_cut","cross_out1","cross","rush");
                 case Skill.Pursuit: return new Beat("dash2","rise","finish_spin","finish_low","lift");
-                case Skill.Impale:  return new Beat("finish_low","cross","finish_dash","finish_retreat1","thrust");
+                case Skill.Impale:  return new Beat("finish_low","thrust_ready","thrust_out2","finish_retreat1","thrust");
                 case Skill.Execute: return new Beat("finish_retreat1","finish_aim","finish_fire","draw","heavy");
                 case Skill.Road:    return new Beat("run","edge","reverse","recoil","cut");
                 case Skill.Backcut: return new Beat("run","draw","reverse","pull","rush");
@@ -85,6 +85,9 @@ namespace Duel.View
                             age < 6 ? "cross" : age < 7 ? "cross_out1" : age < 9 ? "cross_out2" :
                             age < 12 ? "rise" : age < 14 ? "cross" : age < 16 ? "finish_spin" :
                             age < 18 ? "finish_low" : age < 20 ? "finish_turn" : age < 21 ? "cross" : "cross_out1";
+                    if (f.Skill == Skill.Impale && age < wind)
+                        return age < 3 ? "finish_low" : age < 10 ? "finish_dash" : age < 12 ? "finish_turn" :
+                            age < 16 ? "thrust_ready" : "thrust_out1";
                     if (f.Skill == Skill.Execute && age < wind)
                         return age < 2 ? "finish_retreat1" : age < 4 ? "finish_retreat2" :
                             age < 6 ? "finish_stand1" : age < 8 ? "finish_stand2" : age < 10 ? "finish_stand3" :

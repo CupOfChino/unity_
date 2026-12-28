@@ -58,7 +58,7 @@ namespace Duel.View
         {
             if(!fromTape) tape.Clear();
             match=Match.New(first,second,training);
-            if(training && stock) match.P1.Marks=match.P1.Kit.Ultimate?.Marks ?? 0;
+            if(training && stock) match.P1.Power=Fight.MaxPower;
             bot=new Sparring(731);
             stage.Reset(); hud.Reset();
             pause=false; started=replay=fromTape; cursor=0;
@@ -174,16 +174,18 @@ namespace Duel.View
             {
                 started=true;
                 match=Match.New(Roster.Next(Role.Verg),Role.Val,true);
+                match.P1.Power=Fight.MaxPower-Fight.PowerPerHit-2*Fight.HeavyPower;
                 match.P1.X=1620; match.P2.X=1840;
+                match.P1.Face=1; match.P2.Face=-1;
                 Step(Key.J,0);
-                for(int n=0;n<115 && !match.P1.Charged;n++)
+                for(int n=0;n<115 && !match.P1.Free;n++)
                     Step(match.P1.Confirm && match.Stop==3?(match.P1.ManualStep==0?Key.J|Key.K:Key.K):0,0);
                 if(!match.P1.Charged) { Debug.LogError("Pack gain"); Application.Quit(39); yield break; }
                 for(int n=0;n<54;n++)Step(0,0);
                 match.P1.X=1620; match.P2.X=1840; match.P1.Face=1;
                 Step(Key.Left|Key.L,0);
                 for(int n=0;n<18;n++)Step(0,0);
-                if(match.Intro!=18 || match.P1.Marks!=0) { Debug.LogError("Pack intro"); Application.Quit(40); yield break; }
+                if(match.Intro!=18 || match.P1.Power!=0) { Debug.LogError("Pack intro"); Application.Quit(40); yield break; }
                 yield return Capture(directory,"extension");
                 for(int n=0;n<160 && !match.P1.FullRoute;n++)
                     Step(match.P1.Confirm && match.Stop==3?Key.L:0,0);
@@ -277,7 +279,8 @@ namespace Duel.View
                 Begin(false); started=true;
                 match=Match.New(id==Role.Verg,true);
                 match.P1.X=1620; match.P2.X=1840;
-                match.P1.Marks=route.Marks;
+                match.P1.Power=route.Super?Fight.MaxPower:0;
+                if(route.Super) { match.P2.X=Fight.Right; match.P1.X=Fight.Right-230; }
                 Key open=route.Direction==0 ? (route.Beats[0]==match.P1.Kit.Light?Key.J:route.Beats[0]==match.P1.Kit.Heavy?Key.K:Key.L)
                     : (route.Direction<0?Key.Left:Key.Right)|route.Button;
                 Step(open,0);
@@ -285,6 +288,9 @@ namespace Duel.View
                 {
                     var key=match.P1.ManualStep==0?route.Chord:route.Button;
                     Step(match.P1.Confirm && match.Stop==3?key:0,0);
+                    if(match.P1.Skill==Skill.Impale && match.P1.Age==11)yield return Capture(directory,"crossing");
+                    if(match.P1.Skill==Skill.Impale && match.Stop==16)yield return Capture(directory,"stab");
+                    if(match.P1.Skill==Skill.Execute && match.P1.Age==17)yield return Capture(directory,"fuse");
                     if(match.Intro==21)yield return Capture(directory,"intro");
                     if(match.P1.IsSuper && match.P1.ManualStep==2 && match.Stop==8)yield return Capture(directory,"prompt");
                 }

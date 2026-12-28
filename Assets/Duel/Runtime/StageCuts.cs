@@ -59,6 +59,41 @@ namespace Duel.View
             }
         }
 
+        // Focus on the wound during the fifth input. No autonomous explosion
+        // if the player releases the chain after the thrust.
+        void Fuse(Fighter f,Fighter target,Fighter previous)
+        {
+            if(f.Skill!=Skill.Execute || f.Spent || !f.Chasing ||
+                (previous.Skill==f.Skill && previous.Age==f.Age))return;
+            if(f.Age==6 || f.Age==14 || f.Age==20)
+            {
+                float h=148+target.Drift.Height;
+                Spawn("flare",target.X,h,f.Face,145+f.Age*8,8,0,.96f,8);
+                Spawn("streak",target.X,h,f.Face,320,9,36,.73f,8);
+                Spawn("streak",target.X,h,f.Face,290,9,-36,.77f,8);
+            }
+        }
+
+        void Detonation(int x,int dir)
+        {
+            Spawn("ink",x,168,dir,830,-2,0,.95f,26);
+            Spawn("heat",x,83,dir,628,-1,0,.93f,32);
+            Spawn("flare",x,154,dir,644,9,0,.98f,13);
+            Spawn("spark",x,162,-dir,1060,10,34,.9f,21);
+            for(int i=0;i<12;i++)
+            {
+                float angle=i*30+11,rad=angle*Mathf.Deg2Rad;
+                float dx=Mathf.Cos(rad),dy=Mathf.Sin(rad);
+                var p=New(x+dx*62,154+dy*62,1,8,13+i%5,i%3);
+                p.frames=clips["streak"];
+                p.width=215+49*(i%4); p.angle=angle; p.stretch=.23f;
+                p.dx=dx*(315+36*(i%5)); p.dy=dy*303;
+                p.tint=i%2==0 ? new Color(1,.31f,.08f,.94f) : new Color(1,.8f,.37f,.81f);
+                Show(p);
+            }
+            audio.PlayOneShot(sounds["launch"],.60f);
+        }
+
         void Rays(float x,int target,int dir,float width)
         {
             float center=Mathf.Lerp(x,target,.57f)+dir*Height*.11f;
@@ -120,6 +155,7 @@ namespace Duel.View
                 case Skill.Execute:
                     Tracks(885129,26,40,x,target,dir,connected,.96f);
                     Rays(x+dir*98,target,dir,1220);
+                    if(connected)Detonation(target,dir);
                     break;
                 default:return false;
             }

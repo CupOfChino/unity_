@@ -135,6 +135,17 @@ namespace Duel.View
                 else if(quick && now.Stunned && now.Age%3==1)
                     Echo(previous,prior,7,.25f);
 
+                if(passed && now.Attacking)
+                {
+                    // A brief intermediate silhouette spans the single simulation
+                    // step that changes sides. The target remains readable behind it.
+                    Fighter middle=previous;
+                    middle.X=(now.X+previous.X)/2;
+                    Echo(middle,prior,8,.62f,true);
+                    Spawn("trail",middle.X,152,now.Direction,970,4,0,.86f,11);
+                    Spawn("streak",middle.X,146,now.Direction,1150,8,now.Direction*4,.93f,10);
+                    audio.PlayOneShot(sounds["rush"],.51f);
+                }
                 if(passed)
                 {
                     Spawn("streak",(previous.X+now.X)*.5f,118,now.Direction,790,-1,0,.92f,12);

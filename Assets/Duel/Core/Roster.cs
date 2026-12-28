@@ -9,21 +9,22 @@ namespace Duel.Core
         public readonly Route Id;
         public readonly string Name;
         public readonly Key Button, Chord;
-        public readonly int Direction, Cost, Gain, Marks, Intro;
+        public readonly int Direction, Cost, Intro;
         public readonly Skill[] Beats;
         public readonly string Portrait;
-        public bool Super => Marks > 0;
+        public readonly bool Super;
         public bool Dodge => Chord == 0 && Direction == 0;
         public Technique(Route id, string name, Key button, Skill[] beats, int direction = 0,
-            Key chord = 0, int cost = 10, int gain = 0, int marks = 0, int intro = 0, string portrait = "")
+            Key chord = 0, int cost = 10, bool super = false, int intro = 0, string portrait = "")
         {
             Id=id; Name=name; Button=button; Chord=chord; Direction=direction;
-            Cost=cost; Gain=gain; Marks=marks; Intro=intro; Portrait=portrait;
+            Cost=cost; Super=super;
+            Intro=intro; Portrait=portrait;
             Beats=(Skill[])beats.Clone();
             if (id==0 || Beats.Length<2 || Beats.Length>8 || cost<0 || cost>100 ||
                 (button!=Key.J && button!=Key.K && button!=Key.L) || Math.Abs(direction)>1 ||
                 (chord!=0 && (direction!=0 || (chord!=(Key.J|Key.K) && chord!=(Key.K|Key.L) && chord!=(Key.J|Key.L)))) ||
-                marks<0 || marks>6 || (Super && (intro<=0 || direction==0 || portrait.Length==0)))
+                (Super && (intro<=0 || direction==0 || portrait.Length==0)))
                 throw new ArgumentException("Invalid technique "+name);
             for(int i=0;i<Beats.Length;i++)
                 if(MoveBook.Get(Beats[i]).Ender != (i==Beats.Length-1))
@@ -40,15 +41,13 @@ namespace Duel.Core
         public readonly Skill Light, Heavy, Special;
         public readonly Technique Ultimate, Evasion;
         public readonly Technique[] Routes;
-        readonly Skill markFrom, markEnd;
         public FighterKit(Role id, string name, int rig, string voices, string hint,
             Skill light, Skill heavy, Skill special, Technique[] routes, int frames=10,
-            bool future=false, bool barrier=false, Skill markFrom=0, Skill markEnd=0)
+            bool future=false, bool barrier=false)
         {
             Id=id; Name=name; Rig=rig; VoiceBank=voices; Hint=hint;
             Light=light; Heavy=heavy; Special=special; Routes=(Technique[])routes.Clone();
             IFrames=frames; Future=future; Barrier=barrier;
-            this.markFrom=markFrom; this.markEnd=markEnd;
             var commands=new HashSet<string>();
             foreach(var t in Routes)
             {
@@ -70,8 +69,6 @@ namespace Duel.Core
                 foreach(var t in Routes) if(t.Direction==dir && t.Button==key) return t.Id;
             return Route.None;
         }
-        public int Reward(Fighter f) => f.FullRoute ? Roster.RouteOf(f.Manual).Gain :
-            markFrom!=0 && f.Prior==markFrom && f.Skill==markEnd ? 1 : 0;
     }
 
     public static class Roster
@@ -98,12 +95,12 @@ namespace Duel.Core
             Register(new FighterKit(Role.Val,"瓦伦希娜",0,"val",
                 "L → L → L  解鹿     ·     L → K+L → L → L  解象     ·     K → J+K → K  子弹贯穿     ·     碎影后 J → J  解兔",
                 Skill.Cut,Skill.Point,Skill.Sweep,new[] {
-                    new Technique(Route.Elephant,"解象",Key.L,new[]{Skill.Sweep,Skill.Thrust,Skill.Volley,Skill.Elephant},chord:Key.K|Key.L,gain:2),
-                    new Technique(Route.Bullet,"子弹贯穿",Key.K,new[]{Skill.Point,Skill.Twin,Skill.Bullet},chord:Key.J|Key.K,gain:2),
-                    new Technique(Route.Rabbit,"解兔",Key.J,new[]{Skill.Hare,Skill.Rabbit},cost:5,gain:1),
+                    new Technique(Route.Elephant,"解象",Key.L,new[]{Skill.Sweep,Skill.Thrust,Skill.Volley,Skill.Elephant},chord:Key.K|Key.L),
+                    new Technique(Route.Bullet,"子弹贯穿",Key.K,new[]{Skill.Point,Skill.Twin,Skill.Bullet},chord:Key.J|Key.K),
+                    new Technique(Route.Rabbit,"解兔",Key.J,new[]{Skill.Hare,Skill.Rabbit},cost:5),
                     new Technique(Route.Execution,"处置",Key.J,new[]{Skill.Sentence,Skill.Turn,Skill.Pursuit,Skill.Impale,Skill.Execute},
-                        direction:-1,cost:20,marks:3,intro:42,portrait:"finish_back2")
-                },13,true,false,Skill.Return,Skill.Sever));
+                        direction:-1,cost:20,super:true,intro:42,portrait:"finish_back2")
+                },13,true,false));
             Register(new FighterKit(Role.Verg,"维吉里乌斯",1,"verg",
                 "后 + J  我将开拓道路     ·     后 + K  烧灼穿刺     ·     前 + L  追随流向     ·     J → K+L → L → L  闭嘴",
                 Skill.Scorch,Skill.Burn,Skill.Flow,new[] {

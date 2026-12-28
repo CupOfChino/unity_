@@ -11,7 +11,7 @@ namespace Duel.View
     public sealed class FighterPack
     {
         public int id, invulnerableFrames;
-        public string name, rig, voices, hint, light, heavy, special, markFrom, markEnd;
+        public string name, rig, voices, hint, light, heavy, special;
         public bool future, barrier;
         public Path[] routes;
         public Frame[] poses, walk, run;
@@ -22,7 +22,10 @@ namespace Duel.View
         }
         [Serializable] public sealed class Path
         {
-            public int id, direction, cost, gain, marks, intro;
+            public int id, direction, cost, intro;
+            public bool super;
+            // Read the v9 pack format without retaining per-character gauges.
+            public int marks;
             public string name, button, chord, portrait;
             public string[] beats;
         }
@@ -65,7 +68,7 @@ namespace Duel.View
             var commands=new List<Technique>();
             foreach(var route in routes ?? Array.Empty<Path>())
             {
-                if(route.id<100 || route.gain<0 || string.IsNullOrWhiteSpace(route.name))
+                if(route.id<100 || string.IsNullOrWhiteSpace(route.name))
                     throw new ArgumentException("Invalid route "+route.id);
                 Key chord=0;
                 if(!string.IsNullOrEmpty(route.chord))
@@ -76,11 +79,11 @@ namespace Duel.View
                 }
                 var steps=Array.ConvertAll(route.beats,Parse);
                 commands.Add(new Technique((Route)route.id,route.name,Button(route.button),steps,
-                    route.direction,chord,route.cost,route.gain,route.marks,route.intro,route.portrait??""));
+                    route.direction,chord,route.cost,
+                    route.super || route.marks>0,route.intro,route.portrait??""));
             }
             return new FighterKit((Role)id,name,style,voices,hint,Parse(light),Parse(heavy),Parse(special),
-                commands.ToArray(),invulnerableFrames,future,barrier,
-                string.IsNullOrEmpty(markFrom)?0:Parse(markFrom),string.IsNullOrEmpty(markEnd)?0:Parse(markEnd));
+                commands.ToArray(),invulnerableFrames,future,barrier);
         }
 
         public static void LoadAll()

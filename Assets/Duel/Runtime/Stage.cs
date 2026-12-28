@@ -128,6 +128,7 @@ namespace Duel.View
             UpdateMarks(m);
             contrast*=.86f;
             Winding(m.P1,1); Winding(m.P2,2);
+            Fuse(m.P1,m.P2,last1); Fuse(m.P2,m.P1,last2);
             bool touching=Math.Abs(m.P1.X-m.P2.X)<=Fight.Gap+2;
             bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
             BreakableEcho(0,m.P1,last1,(e.PerfectDodges&1)!=0,e.Kind==Contact.Escape && e.Source>0);
@@ -233,7 +234,7 @@ namespace Duel.View
                     source.FullRoute?MoveBook.Title(source.Manual)+"  ·  完整终结":null; break;
             }
             if(denied)
-                Notice=(blocked?"挡下":"打断")+MoveBook.Title(prior.Manual)+"  ·  猎印已消耗";
+                Notice=(blocked?"挡下":"打断")+MoveBook.Title(prior.Manual)+"  ·  大招条已清空";
             NoticeTime=denied?42:Notice==null?0:29;
         }
 

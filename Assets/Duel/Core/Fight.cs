@@ -29,10 +29,10 @@ namespace Duel.Core
         public Style Style;
         public int Stamina, RegenDelay, RegenAge, RegenFraction, Load, StunTicks, Protection;
         public Key RouteKey;
-        public int ChordTime, Marks;
+        public int ChordTime, Power;
         public Skill Prior;
         public FighterKit Kit => Roster.Get(Role);
-        public bool Charged => Kit.Ultimate != null && Marks >= Kit.Ultimate.Marks;
+        public bool Charged => Power >= Fight.MaxPower && Kit.Ultimate != null;
         public bool IsSuper => Manual != 0 && Roster.RouteOf(Manual).Super;
         public int LinkEnd => Move.Wind + (IsSuper ? 14 : 10);
         public int DodgeDirection, EvadeOrigin, GuardBuffer, LoadQuiet, LoadCarry;
@@ -92,6 +92,7 @@ namespace Duel.Core
 
     public static partial class Fight
     {
+        public const int MaxPower = 100, PowerPerHit = 1, HeavyPower = 2;
         public const int Rate = 60, Width = 3800, Left = 225, Right = Width - Left, Gap = 202;
         public const int WalkSpeed = 22, RunSpeed = 30, BackSpeed = 18, DashSpeed = 68;
         public const int RunAt = 11, RunClearance = 9 * RunSpeed;
@@ -148,6 +149,8 @@ namespace Duel.Core
             if (!a.Stunned) b.Combo = 0;
             Slide(ref a); Slide(ref b);
             // Only confirmed follow-ups chase. Both targets have already moved this tick.
+            bool through = CrossBeforeStrike(ref a, ref b) || CrossBeforeStrike(ref b, ref a);
+            if (through) facing = -facing;
             Chase(ref a, b);
             Chase(ref b, a);
             if (NarrowEscape(ref a, b, facing)) eventData.PerfectDodges |= 1;
@@ -250,7 +253,7 @@ namespace Duel.Core
             if (!follow && key == Key.J && (route == 0 || Roster.RouteOf(route).Dodge)) cost = Math.Min(cost, f.Stamina);
             if (!Pay(ref f, cost)) { f.Buffer = 0; return false; }
             f.Prior = follow ? f.Skill : 0;
-            if (!follow && route != 0 && Roster.RouteOf(route).Super) f.Marks -= Roster.RouteOf(route).Marks;
+            if (!follow && route != 0 && Roster.RouteOf(route).Super) f.Power = 0;
             f.RouteKey = key;
             f.Protection = 0;
             Enter(ref f, Motion.Attack, MoveBook.Get(skill).Total);
@@ -398,6 +401,36 @@ namespace Duel.Core
             f.X = Math.Max(Left, Math.Min(Right, f.X + f.Drift.Next()));
         }
 
+        // A confirmed through-dash has a reserved exit even at the wall. Close
+        // the gap, then move both feet atomically to keep hurtboxes separated.
+        // The turn is non-damaging. The thrust still has to connect on its own.
+        static bool CrossBeforeStrike(ref Fighter f, ref Fighter target)
+        {
+            if (!f.Chasing || !target.CanBeChained || f.Crossed) return false;
+            int frame = f.Move.CrossAt;
+            if (frame == 0 || f.Age > frame) return false;
+            int dir = f.Face;
+            int exit = Math.Min(f.Move.Reach - 22, Gap + 82);
+            int landing = Math.Max(Left, Math.Min(Right, target.X + dir * exit));
+            if (f.Age < frame)
+            {
+                int left = frame - f.Age;
+                if (left > 6) return false;
+                int room = Math.Max(0, (target.X - f.X) * dir - Gap);
+                f.X += dir * ((room + left - 1) / left);
+                return false;
+            }
+            f.Direction = dir;
+            f.X = landing;
+            target.X = landing - dir * exit;
+            f.Face = -dir;
+            target.Face = dir;
+            f.Crossed = true;
+            f.Drift = default;
+            target.Drift = new Impulse(0, f.Move.Wind - frame, 18, target.Drift.Height);
+            return true;
+        }
+
         static void Chase(ref Fighter f, Fighter target)
         {
             if (!f.Chasing || !target.Stunned) return;
@@ -465,6 +498,11 @@ namespace Duel.Core
         static bool Ready(Fighter f, int distance) => f.Attacking && !f.Spent &&
             f.Age >= f.Move.Wind - 3 && f.Age < f.Move.Wind + f.Move.Active && distance <= f.Move.Reach + 45;
 
+        static void GainPower(ref Fighter f, int amount = PowerPerHit)
+        {
+            f.Power = Math.Min(MaxPower, f.Power + amount);
+        }
+
         static void Charge(ref Fighter f)
         {
             if (!f.Kit.Future) return;
@@ -475,6 +513,7 @@ namespace Duel.Core
         static void Rebound(ref Fighter f, int advantage)
         {
             Charge(ref f);
+            GainPower(ref f);
             f.Stamina = Math.Min(100, f.Stamina + 6);
             f.Style.Earn(advantage > 0 ? 42 : 22);
             Enter(ref f, Motion.Recoil, advantage > 0 ? 4 : advantage < 0 ? 16 : 8);
@@ -499,6 +538,7 @@ namespace Duel.Core
                 if (dst.Perfect && dst.Age < 5)
                 {
                     data.Kind = Contact.Parry;
+                    GainPower(ref dst);
                     Enter(ref src, Motion.Recoil, 24);
                     src.Drift = new Impulse(-src.Face * 268, 8);
                     dst.Riposte = 17;
@@ -518,6 +558,7 @@ namespace Duel.Core
                 if (dst.Posture > 0)
                 {
                     data.Kind = Contact.Block;
+                    GainPower(ref dst);
                     Enter(ref dst, Motion.Block, 10);
                     dst.Drift = new Impulse(src.Face * 158, 8);
                     src.Drift = new Impulse(-src.Face * 98, 6);
@@ -541,12 +582,12 @@ namespace Duel.Core
             if (move.Ender) src.Stamina = Math.Min(100, src.Stamina + 5);
             src.Style.Hit(src);
             if (src.FullRoute) src.Style.Earn(src.IsSuper ? 100 : 48);
-            var super = src.Kit.Ultimate;
-            if (super != null && !src.IsSuper && !data.StaggerHit)
-                src.Marks = Math.Min(super.Marks, src.Marks + src.Kit.Reward(src));
+            // One confirmed damage event, one increment. A super cannot fund itself.
+            if (!src.IsSuper) GainPower(ref src, src.RouteKey == Key.K ? HeavyPower : PowerPerHit);
             dst.Style.Hurt();
             int scale = Math.Max(60, 110 - src.Combo * 10);
-            int damage = move.Damage * scale * (data.StaggerHit ? 125 : src.FullRoute ? 110 : 100) / 10000;
+            int bonus = data.StaggerHit ? 125 : src.FullRoute ? 110 : 100;
+            int damage = (int)((long)move.Damage * scale * bonus * DamagePercent / 1000000);
             int absorbed = Math.Min(dst.Shield, damage);
             dst.Shield -= absorbed;
             dst.Hp = Math.Max(0, dst.Hp - (damage - absorbed));

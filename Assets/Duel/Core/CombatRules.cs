@@ -81,7 +81,9 @@ namespace Duel.Core
 
     public static partial class Fight
     {
-        public const int MaxHp = 1600, LoadLimit = 240, LoadDelay = 60, LoadDecay = 8;
+        public const int MaxHp = 3000, StaggerPercent = 20;
+        public const int LoadLimit = MaxHp * StaggerPercent / 100, LoadDelay = 60, LoadDecay = 8;
+        public const int DamagePercent = 50;
         public const int DashCost = 8, EvadeCost = 20, StunLimit = 120;
         public const int ActionBuffer = 11, GuardWindow = 5;
         public const int StaggerTime = 52, StaggerDistance = 1020, SafeTime = 18;
@@ -147,6 +149,7 @@ namespace Duel.Core
             int toEcho = (f.EvadeOrigin - other.X) * other.Face;
             if (!blade && (toEcho < 0 || toEcho > reach)) return false;
             f.Perfect = true;
+            GainPower(ref f);
             f.Stamina = Math.Min(100, f.Stamina + 8);
             f.Style.Earn(f.CancelledAttack ? 90 : 32);
             f.Riposte = 34 - f.Age;

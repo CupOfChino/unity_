@@ -30,12 +30,16 @@ public static class PaceReport
     {
         var periods = new[]{new Period(), new Period()};
         var replay = new List<Tick>();
+        int valReady=0, vergReady=0, attempts=0, repeats=0, staggers=0, timeouts=0;
+        long frames=0;
         for (uint seed = 1; seed <= rounds; seed++)
         {
             var a = new Sparring(1663 + seed * 13);
             var b = new Sparring(743 + seed * 17);
             var m = Match.New(seed % 2 == 1);
             replay.Clear();
+            bool ready=false, otherReady=false;
+            int casts=0;
             while (!m.Over && !m.Knockout)
             {
                 // Sparring reads the world from P2. Feed both bots the same pre-tick state.
@@ -44,16 +48,31 @@ public static class PaceReport
                 reverse.P1 = m.P2;
                 var e = Fight.Step(ref m, a.Next(reverse), b.Next(m));
                 if (m.Knockout) break;
+                var val=seed%2==1?m.P2:m.P1;
+                var verg=seed%2==1?m.P1:m.P2;
+                ready |= val.Power==Fight.MaxPower;
+                otherReady |= verg.Power==Fight.MaxPower;
+                if (m.Intro>0 && m.Intro==val.Kit.Ultimate.Intro) casts++;
+                if ((e.Kind==Contact.Hit || e.Kind==Contact.Break) && (e.Source>0?m.P2:m.P1).Staggered)
+                    staggers++;
                 replay.Add(new Tick {
                     Low = (m.P1.Stamina < Fight.EvadeCost ? 1 : 0) + (m.P2.Stamina < Fight.EvadeCost ? 1 : 0),
                     Stamina = m.P1.Stamina + m.P2.Stamina,
                     Kind = e.Kind
                 });
             }
+            if(ready) valReady++;
+            if(otherReady) vergReady++;
+            if(casts>0) attempts++;
+            if(casts>1) repeats++;
+            if(!m.Knockout) timeouts++;
+            frames+=m.Frame;
             for (int i = 0; i < replay.Count; i++)
                 periods[i < replay.Count / 2 ? 0 : 1].Record(i, replay);
         }
         Console.WriteLine($"{rounds} CPU rounds including hit-stop, excluding KO");
+        Console.WriteLine($"Mean length {frames/(double)rounds/Fight.Rate:F2}s, timeouts {timeouts}, staggers {staggers/(double)rounds:F2} per match");
+        Console.WriteLine($"Full before KO: Val {valReady}, Verg {vergReady}, matches with super {attempts}, multiple {repeats}");
         Console.WriteLine("First half  " + periods[0]);
         Console.WriteLine("Second half " + periods[1]);
     }
