@@ -32,17 +32,16 @@ namespace Duel.View
 
     public sealed partial class DuelHud
     {
-        static string Command(Technique t) => (t.Direction<0?"后": "前")+" + "+t.Button;
-        static string Chord(Key keys) => keys.ToString().Replace(", "," + ");
-        void SuperBar(Fighter f,bool left)
+        string Command(Technique t) => (t.Direction<0?"后": "前")+" + "+Layout.Buttons(t.Button);
+        void PowerBar(Fighter f,bool left)
         {
             var ult=f.Kit.Ultimate;
             bool full=f.Power>=Fight.MaxPower;
             var tone=full?Hex(0xffce70):Hex(0xc09afb);
             float x=left?127:965, width=508;
-            float filled=width*f.Power/Fight.MaxPower;
-            Label(left?62:1483,193,55,"大招",17,full?gold:pale,bold:true);
-            Label(left?642:882,193,76,f.Power+"%",17,tone,left?TextAnchor.MiddleLeft:TextAnchor.MiddleRight,true);
+            float filled=width*(f.Power+f.PowerFraction/(float)Fight.PowerScale)/Fight.MaxPower;
+            Label(left?62:1483,193,55,"气力",17,full?gold:pale,bold:true);
+            Label(left?642:882,193,76,PowerLabel(f),17,tone,left?TextAnchor.MiddleLeft:TextAnchor.MiddleRight,true);
             Box(x-2,185,width+4,16,Hex(0x0d0915,.96f));
             Box(x,188,width,10,full?brass:Hex(0x392f48));
             if(filled>0)
@@ -52,13 +51,19 @@ namespace Duel.View
                 Box(start,188,filled,3,Hex(0xfff5e7,.65f));
                 Gem(start+(left?filled:0),193,9,ivory);
             }
+            float mark=width*Fight.EscapeCost/Fight.MaxPower;
+            float gate=x+(left?mark:width-mark);
+            Color gateColor=f.EscapeReady?mint:gold;
+            Box(gate-1,184,2,6,gateColor);
+            Box(gate-1,196,2,6,gateColor);
             if(!f.Charged)return;
             bool ready=f.Stamina>=ult.Cost;
             var tint=ready?gold:pale;
             float box=left?65:1210;
             Box(box,315,325,38,Hex(0x240e16,.9f));
             Box(box,315,4,38,red);
-            Label(box+4,334,317,ult.Name+"    "+Command(ult)+"    /    "+ult.Cost+" 体力",19,tint,bold:true);
+            string hint=ult.Name+"    "+Command(ult)+"    /    "+ult.Cost+" 体力";
+            Label(box+4,334,317,hint,Fit(hint,19,312),tint,bold:true);
         }
         void Title(Match m,Fighter f)
         {
@@ -89,28 +94,32 @@ namespace Duel.View
         {
             var super=f.Kit.Ultimate;
             int n=f.RouteLength;
-            bool queued=f.Buffer==f.RouteKey && f.BufferTime>0;
+            bool queued=Queued(f);
             bool linked=f.Confirm && !f.FullRoute && f.Age<=f.LinkEnd && (owner?m.P2:m.P1).CanBeChained;
-            string message=!owner ? (f.ManualStep==1 && !f.Spent?"按住 U 格挡首击":"对手  ·  "+super.Name) :
+            string input=Layout.Buttons(f.RouteKey);
+            string message=strategies.Active?.Spectating==true ?
+                (owner?"P1":"P2")+"   "+f.ManualStep+" / "+n+(f.FullRoute?"   终结":"") :
+                !owner ? (f.ManualStep==1 && !f.Spent?"按住 "+Button(DuelAction.Guard)+" 格挡首击":"对手  ·  "+super.Name) :
                 f.FullRoute ? (f.Confirm?"完整终结":"终结") :
-                linked ? (queued?"已预输入":"再按 "+f.RouteKey) :
-                f.Spent ? "收招" : m.Intro>0 ? "命中后逐次按 "+f.RouteKey : "等待命中";
+                linked ? (queued?"已预输入":"再按 "+input) :
+                f.Spent ? "收招" : m.Intro>0 ? "命中后逐次按 "+input : "等待命中";
             float y=m.Intro>0?812:763;
-            float w=298+55*n,left=800-w/2;
+            float keyWidth=input.Length<=1?43:Mathf.Min(91,24+input.Length*14);
+            float w=336+(keyWidth+12)*n,left=800-w/2;
             Box(left,y-32,w,64,Hex(0x10090d,.94f));
             Border(left,y-32,w,64,brass);
             Label(left+8,y,90,super.Name,22,gold,bold:true);
             for(int j=0;j<n;j++)
             {
-                float x=left+100+55*j;
+                float x=left+100+(keyWidth+12)*j;
                 bool played=j<f.ManualStep, next=linked && j==f.ManualStep;
                 Color key=next?(queued?mint:gold):played?red:pale;
-                Box(x,y-21,43,43,played||next?key:coal);
-                Border(x,y-21,43,43,key,next?3:1);
-                Label(x,y,43,f.RouteKey.ToString(),next?30:23,next?coal:ivory,bold:true);
-                if(next) Gem(x+21,y-27,8,key);
+                Box(x,y-21,keyWidth,43,played||next?key:coal);
+                Border(x,y-21,keyWidth,43,key,next?3:1);
+                Label(x,y,keyWidth,input,Fit(input,next?30:23,keyWidth-5),next?coal:ivory,bold:true);
+                if(next) Gem(x+keyWidth*.5f,y-27,8,key);
             }
-            Label(left+w-200,y,188,message,21,linked?queued?mint:gold:ivory,bold:true);
+            Label(left+w-236,y,222,message,Fit(message,21,222),linked?queued?mint:gold:ivory,bold:true);
         }
 
         void Subtitle(VoiceDirector speech)

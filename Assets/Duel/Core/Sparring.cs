@@ -3,7 +3,7 @@ using System;
 namespace Duel.Core
 {
     // Reads the previous completed frame and only emits the same buttons as a player.
-    public struct Sparring
+    public struct Sparring : IDuelStrategy
     {
         uint random;
         int ticks, dashTicks;
@@ -26,10 +26,12 @@ namespace Duel.Core
             return held = 0;
         }
 
-        public Key Next(Match m)
+        public Key Next(Match m) => Next(new StrategyFrame(m,false));
+
+        public Key Next(StrategyFrame m)
         {
             if (m.Training || m.Over || m.Knockout) return 0;
-            Fighter self = m.P2, other = m.P1;
+            Fighter self = m.Self, other = m.Opponent;
             if (m.Intro > 0)
             {
                 if (m.Intro == 1 && self.Free && other.IsSuper)
@@ -39,7 +41,7 @@ namespace Duel.Core
                 }
                 return held = 0;
             }
-            if (self.CanEscape(other) && self.Hp <= Fight.MaxHp * 7 / 10 && other.Chasing && !other.Spent)
+            if (self.CanEscape(other) && self.Hp <= self.MaxHp * 7 / 10 && other.Chasing && !other.Spent)
                 return held = Key.Guard;
             if (self.Stunned || self.Mode == Motion.Escape || self.Mode == Motion.Recoil || self.Mode == Motion.Block)
             {
@@ -64,6 +66,13 @@ namespace Duel.Core
             {
                 if (self.Confirm) ticks = 0;
                 return held;
+            }
+            if (self.Free && self.CanResupply && !other.Staggered &&
+                (self.Shield == 0 && self.Kit.BloodShield || self.Kit.Weapon == Weapon.Palermo && self.Ammo <= 2) &&
+                (self.ResupplyTicks > 0 || Math.Abs(self.X - other.X) > 1400))
+            {
+                dashTicks = ticks = 0;
+                return held = Key.Guard;
             }
             if (other.Staggered && dashTicks == 0 && self.Stamina >= 15)
             {
@@ -111,9 +120,13 @@ namespace Duel.Core
             if (self.Free && d <= 355 && self.Stamina >= 15 && roll >= 70 && roll < 79)
             {
                 if (self.RabbitTime > 0) return held = self.Kit.Evasion.Button;
-                foreach (var route in self.Kit.Routes)
+                var routes = self.Kit.Routes;
+                for (int i = 0; i < routes.Count; i++)
+                {
+                    var route = routes[i];
                     if (route.Direction != 0 && !route.Super && Roll(3) == 0)
                         return held = (route.Direction < 0 ? away : forward) | route.Button;
+                }
             }
             if (self.Crossed && self.Age < 8) { ticks = 2; return held = 0; }
             if (self.Riposte > 0 && d < 805)

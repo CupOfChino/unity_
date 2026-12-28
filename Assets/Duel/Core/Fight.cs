@@ -26,10 +26,24 @@ namespace Duel.Core
 
     public partial struct Fighter
     {
+        public int Ammo, ShotAmmo, ShieldLock, ResupplyTicks, HeatCooldown;
+        public int Burn, BurnTime, Tremor, TremorTime;
+        public TimedLevels OffenseUp, DefenseDown;
+        internal int BurnPulse, HealCarry;
         public Style Style;
         public int Stamina, RegenDelay, RegenAge, RegenFraction, Load, StunTicks, Protection;
         public Key RouteKey;
-        public int ChordTime, Power;
+        public int ChordTime, EscapeCooldown;
+        // Stored in hundredths of one percentage point. Setting a whole percentage starts clean.
+        internal int PowerUnits, HurtPowerCarry, SpeedCarry;
+        public int Power
+        {
+            get => PowerUnits / Fight.PowerScale;
+            set { PowerUnits = Math.Min(Fight.MaxPower, Math.Max(0, value)) * Fight.PowerScale; HurtPowerCarry = 0; }
+        }
+        public int PowerFraction => PowerUnits % Fight.PowerScale;
+        public int MaxHp => Kit.Stats.MaxHp;
+        public int LoadLimit => Math.Max(1, MaxHp * Fight.StaggerPercent / 100);
         public Skill Prior;
         public FighterKit Kit => Roster.Get(Role);
         public bool Charged => Power >= Fight.MaxPower && Kit.Ultimate != null;
@@ -42,7 +56,7 @@ namespace Duel.Core
         public int RouteLength => MoveBook.Length(Manual);
         public int ManualStep;
         public bool FullRoute => ManualStep > 0 && ManualStep == RouteLength;
-        public bool EscapeReady, EscapeQueued;
+        public bool EscapeQueued;
         public Role Role;
         public Motion Mode;
         public Skill Skill;
@@ -51,18 +65,23 @@ namespace Duel.Core
         public int Riposte, Stride;
         public bool Running;
         public bool Chasing, Lunging, Crossed;
-        public int Hp, Posture, Quiet, Combo, Future, AdvantageTime;
+        public int Hp, Combo, Future, AdvantageTime;
         public int ParryLock, DodgeLock, Tap, TapTime, BufferTime;
         public bool Confirm, Spent, Perfect;
         public Key Previous, Buffer;
-        public Move Move => MoveBook.Get(Skill);
+        public Move Move => Kit.GetMove(Skill);
         public bool Attacking => Mode == Motion.Attack;
         public bool Active => Attacking && !Spent && Age >= Move.Wind && Age < Move.Wind + Move.Active;
         public bool Invincible => Protected || Dodging;
         public bool Free => Mode == Motion.Idle || Mode == Motion.Walk || Mode == Motion.Guard;
         public bool Stunned => Mode == Motion.Stun || Mode == Motion.Broken || Staggered;
-        public static Fighter New(Role role, int x, int face) =>
-            new Fighter {Role = role, X = x, Face = face, Hp = Fight.MaxHp, Posture = 100, Stamina = 100, EscapeReady = true};
+        public static Fighter New(Role role, int x, int face)
+        {
+            var kit = Roster.Get(role);
+            return new Fighter {Role = role, X = x, Face = face, Hp = kit.Stats.MaxHp, Stamina = 100,
+                Ammo = kit.Weapon == Weapon.Palermo ? PlatformEffects.Magazine : 0,
+                Shield = kit.BloodShield ? PlatformEffects.ShieldMax : 0};
+        }
     }
 
     // A complete snapshot has value semantics. Rendering, sound and device polling live outside it.
@@ -88,11 +107,14 @@ namespace Duel.Core
         public bool Swing1, Swing2, StaggerHit;
         public Skill Move1, Move2;
         public int Source, X, Direction, Pass, Cancels, PerfectDodges, GuardDelta;
+        public int HeatDamage, BurstLoad, Bursts;
     }
 
     public static partial class Fight
     {
-        public const int MaxPower = 100, PowerPerHit = 1, HeavyPower = 2;
+        public const int MaxPower = 100, PowerScale = 100, PowerPerHit = 2, HeavyPower = 3;
+        public const int DefensePower = 1, PerfectPower = 3, FinisherPower = 2;
+        public const int GuardCost = 8, GuardBreakFrames = 40;
         public const int Rate = 60, Width = 3800, Left = 225, Right = Width - Left, Gap = 202;
         public const int WalkSpeed = 22, RunSpeed = 30, BackSpeed = 18, DashSpeed = 68;
         public const int RunAt = 11, RunClearance = 9 * RunSpeed;
@@ -116,9 +138,11 @@ namespace Duel.Core
             {
                 m.Intro--;
                 a.Previous = one; b.Previous = two;
+                if ((one & Key.Guard) == 0) a.ResupplyTicks = 0;
+                if ((two & Key.Guard) == 0) b.ResupplyTicks = 0;
                 return eventData;
             }
-            // Only a fresh guard press inside a live window may spend the match charge.
+            // Only a fresh guard press inside a live window may queue an escape.
             // Queue it through impact freeze, including a tap released before the thaw.
             if ((one & ~a.Previous & Key.Guard) != 0 && a.CanEscape(b)) a.EscapeQueued = true;
             if ((two & ~b.Previous & Key.Guard) != 0 && b.CanEscape(a)) b.EscapeQueued = true;
@@ -127,12 +151,17 @@ namespace Duel.Core
             if (m.Stop > 0) { m.Stop--; return eventData; }
             if (a.EscapeQueued || b.EscapeQueued) return Escape(ref m, a.EscapeQueued);
             if (!m.Training) m.Remaining--;
+            bool lockedA = a.ShieldLock > 0, lockedB = b.ShieldLock > 0;
+            // Resolve both sides before checking KO, including simultaneous lethal pulses.
+            PlatformEffects.Tick(ref a);
+            PlatformEffects.Tick(ref b);
+            if (m.Knockout) return eventData;
             int startA = a.X, startB = b.X;
             int facing = startA < startB ? 1 : -1;
             // Sample the same pre-step positions for both players. If both are approaching,
             // allow for the other player's stride before switching to a running pose.
             int room = Math.Abs(startA - startB) - Gap;
-            bool runwayA = HasRunway(room, b), runwayB = HasRunway(room, a);
+            bool runwayA = HasRunway(room, a, b), runwayB = HasRunway(room, b, a);
             bool followA = b.CanBeChained, followB = a.CanBeChained;
             if (Advance(ref a, one, facing, runwayA, followA)) eventData.Cancels |= 1;
             if (Advance(ref b, two, -facing, runwayB, followB)) eventData.Cancels |= 2;
@@ -145,6 +174,8 @@ namespace Duel.Core
                 a.Buffer = b.Buffer = 0;
                 a.TapTime = b.TapTime = 0;
             }
+            // Extend stun for slow custom links only after the next attack actually starts.
+            CoverFollowUp(a, ref b); CoverFollowUp(b, ref a);
             if (!b.Stunned) a.Combo = 0;
             if (!a.Stunned) b.Combo = 0;
             Slide(ref a); Slide(ref b);
@@ -164,6 +195,8 @@ namespace Duel.Core
             RecordStride(ref b, startB);
             eventData.Swing1 = a.Attacking && a.Age == a.Move.Wind;
             eventData.Swing2 = b.Attacking && b.Age == b.Move.Wind;
+            if (eventData.Swing1) WeaponEffects.Swing(ref a);
+            if (eventData.Swing2) WeaponEffects.Swing(ref b);
             eventData.Move1 = a.Skill;
             eventData.Move2 = b.Skill;
             int dist = Math.Abs(a.X - b.X);
@@ -175,8 +208,9 @@ namespace Duel.Core
                 eventData.X = (a.X + b.X) / 2;
                 int delta = a.Move.Force + a.Future - b.Move.Force - b.Future;
                 eventData.Source = Math.Sign(delta);
-                Rebound(ref a, delta);
-                Rebound(ref b, -delta);
+                int levels = (a.AttackLevel - b.AttackLevel) / 3;
+                Rebound(ref a, delta, Math.Max(0, levels));
+                Rebound(ref b, -delta, Math.Max(0, -levels));
                 m.Stop = 7;
             }
             else if (hit1 || hit2)
@@ -187,8 +221,16 @@ namespace Duel.Core
                 eventData.Swing1 &= a.Attacking;
                 eventData.Swing2 &= b.Attacking;
             }
-            if (m.Training && !b.Stunned) b.Hp = MaxHp;
+            PlatformEffects.Resupply(ref a, one, lockedA);
+            PlatformEffects.Resupply(ref b, two, lockedB);
+            if (m.Training && !b.Stunned) b.Hp = b.MaxHp;
             return eventData;
+        }
+
+        static void CoverFollowUp(in Fighter attacker, ref Fighter target)
+        {
+            if (attacker.Chasing && attacker.Age == 0 && target.Mode == Motion.Stun)
+                target.Length = Math.Max(target.Length, target.Age + attacker.Move.Wind + 1);
         }
 
         static void Read(ref Fighter f, Key held)
@@ -196,6 +238,7 @@ namespace Duel.Core
             var down = held & ~f.Previous;
             if (f.ChordTime > 0) f.ChordTime--;
             f.Previous = held;
+            if ((held & Key.Guard) == 0) f.ResupplyTicks = 0;
             f.GuardPressed = (down & Key.Guard) != 0 && f.Free;
             if (f.Staggered || f.Mode == Motion.Escape) return;
             var action = down & (Key.Attacks | Key.Dodge);
@@ -237,6 +280,8 @@ namespace Duel.Core
         static void Enter(ref Fighter f, Motion mode, int duration = 0)
         {
             f.Mode = mode; f.Length = duration; f.Age = 0;
+            f.ShotAmmo = 0;
+            f.ResupplyTicks = 0;
             f.CancelledAttack = false;
             f.ManualStep = 0;
             f.Manual = Route.None;
@@ -252,11 +297,12 @@ namespace Duel.Core
             if (route != 0 && (!follow || f.ManualStep == 0)) cost = Roster.RouteOf(route).Cost;
             if (!follow && key == Key.J && (route == 0 || Roster.RouteOf(route).Dodge)) cost = Math.Min(cost, f.Stamina);
             if (!Pay(ref f, cost)) { f.Buffer = 0; return false; }
+            if (!follow) PlatformEffects.OnOpener(ref f);
             f.Prior = follow ? f.Skill : 0;
             if (!follow && route != 0 && Roster.RouteOf(route).Super) f.Power = 0;
             f.RouteKey = key;
             f.Protection = 0;
-            Enter(ref f, Motion.Attack, MoveBook.Get(skill).Total);
+            Enter(ref f, Motion.Attack, f.Kit.GetMove(skill).Total);
             f.Skill = skill; f.Buffer = 0;
             f.Manual = route;
             f.ManualStep = manualStep;
@@ -267,10 +313,20 @@ namespace Duel.Core
             return true;
         }
 
-        static bool HasRunway(int room, Fighter other)
+        static int Distance(Fighter f, int units) => units * (100 + f.Kit.Stats.Speed) / 100;
+
+        // Carry sub-pixel travel in the snapshot. +1% must survive even at 22 units/tick.
+        static int StrideStep(ref Fighter f, int units)
+        {
+            int scaled = units * (100 + f.Kit.Stats.Speed) + f.SpeedCarry;
+            f.SpeedCarry = scaled % 100;
+            return scaled / 100;
+        }
+
+        static bool HasRunway(int room, Fighter self, Fighter other)
         {
             bool closing = other.Mode == Motion.Walk && other.Direction == other.Face;
-            return room >= (closing ? 2 * RunClearance : RunClearance);
+            return room >= Distance(self, RunClearance) + (closing ? Distance(other, RunClearance) : 0);
         }
 
         // Stride is actual ground covered in the current gait. It never advances during
@@ -280,7 +336,7 @@ namespace Duel.Core
             if (f.Mode != Motion.Walk && f.Mode != Motion.Dash) return;
             int step = (f.X - start) * f.Direction;
             if (step <= 0) { f.Stride = 0; f.Running = false; return; }
-            if (f.Running && step < RunSpeed)
+            if (f.Running && step < Distance(f, RunSpeed))
             {
                 f.Running = false;
                 f.Stride = 0;
@@ -303,9 +359,6 @@ namespace Duel.Core
             if (f.RabbitTime > 0) f.RabbitTime--;
             if (f.ParryLock > 0) f.ParryLock--;
             if (f.DodgeLock > 0) f.DodgeLock--;
-            if (f.AdvantageTime > 0 && --f.AdvantageTime == 0) f.Future = 0;
-            if (f.Quiet > 0) f.Quiet--;
-            else if (f.Posture < 100 && f.Age % 2 == 0) f.Posture++;
             if (f.BufferTime == 0) f.Buffer = 0;
             else f.BufferTime--;
             int dir = ((held & Key.Right) != 0 ? 1 : 0) - ((held & Key.Left) != 0 ? 1 : 0);
@@ -373,15 +426,15 @@ namespace Duel.Core
                     var mode = dir == 0 ? Motion.Idle : Motion.Walk;
                     if (mode != f.Mode || dir != f.Direction || turned) Enter(ref f, mode);
                     f.Direction = dir;
-                    if (dir == facing && !f.Running && runway && f.Age >= RunAt && f.Stride >= RunAt * WalkSpeed)
+                    if (dir == facing && !f.Running && runway && f.Age >= RunAt && f.Stride >= Distance(f, RunAt * WalkSpeed))
                     {
                         f.Running = true;
                         f.Stride = 0;
                     }
-                    f.X += dir * (dir != facing ? BackSpeed : f.Running ? RunSpeed : WalkSpeed);
+                    if (dir != 0) f.X += dir * StrideStep(ref f, dir != facing ? BackSpeed : f.Running ? RunSpeed : WalkSpeed);
                 }
             }
-            if (f.Mode == Motion.Dash) f.X += f.Direction * DashSpeed;
+            if (f.Mode == Motion.Dash) f.X += f.Direction * StrideStep(ref f, DashSpeed);
             if (f.Mode == Motion.Evade && !f.Crossed && f.Age < 12)
                 f.X += f.Direction * (f.Direction == f.Face ? 62 : 38);
             if (f.Attacking && !f.Chasing)
@@ -498,22 +551,33 @@ namespace Duel.Core
         static bool Ready(Fighter f, int distance) => f.Attacking && !f.Spent &&
             f.Age >= f.Move.Wind - 3 && f.Age < f.Move.Wind + f.Move.Active && distance <= f.Move.Reach + 45;
 
-        static void GainPower(ref Fighter f, int amount = PowerPerHit)
+        static void CreditPower(ref Fighter f, int units)
         {
-            f.Power = Math.Min(MaxPower, f.Power + amount);
+            f.PowerUnits = Math.Min(MaxPower * PowerScale, f.PowerUnits + units);
+            if (f.PowerUnits == MaxPower * PowerScale) f.HurtPowerCarry = 0;
         }
 
-        static void Charge(ref Fighter f)
+        // Sample rank before the contact changes the score. Combine bonuses before rounding.
+        static void GainPower(ref Fighter f, int amount, int bonusPercent = 0)
         {
-            if (!f.Kit.Future) return;
-            f.Future = Math.Min(f.Future + 1, 3);
-            f.AdvantageTime = 150;
+            int units = amount * PowerScale * (100 + bonusPercent) * f.Style.PowerEfficiency;
+            CreditPower(ref f, (units + 5000) / 10000);
         }
 
-        static void Rebound(ref Fighter f, int advantage)
+        // Losing 2% of max HP to direct attacks gives 1% at rank D. Retain sub-cent carry
+        // between attacks so splitting damage over several hits gives the same base credit.
+        static void GainHurtPower(ref Fighter f, int lost)
         {
-            Charge(ref f);
-            GainPower(ref f);
+            if (lost <= 0) return;
+            long scaled = f.HurtPowerCarry + (long)lost * 50 * f.Style.PowerEfficiency;
+            f.HurtPowerCarry = (int)(scaled % f.MaxHp);
+            CreditPower(ref f, (int)(scaled / f.MaxHp));
+        }
+
+        static void Rebound(ref Fighter f, int advantage, int bonusPercent)
+        {
+            PlatformEffects.Charge(ref f);
+            GainPower(ref f, DefensePower, bonusPercent);
             f.Stamina = Math.Min(100, f.Stamina + 6);
             f.Style.Earn(advantage > 0 ? 42 : 22);
             Enter(ref f, Motion.Recoil, advantage > 0 ? 4 : advantage < 0 ? 16 : 8);
@@ -538,60 +602,67 @@ namespace Duel.Core
                 if (dst.Perfect && dst.Age < 5)
                 {
                     data.Kind = Contact.Parry;
-                    GainPower(ref dst);
+                    GainPower(ref dst, PerfectPower);
                     Enter(ref src, Motion.Recoil, 24);
                     src.Drift = new Impulse(-src.Face * 268, 8);
                     dst.Riposte = 17;
-                    Charge(ref dst);
                     dst.Style.Earn(52);
-                    GrantShield(ref dst, 40);
+                    PlatformEffects.OnParry(ref dst);
                     data.GuardDelta = Math.Min(10, 100 - dst.Stamina);
                     dst.Stamina += data.GuardDelta;
                     Enter(ref dst, Motion.Block, 3);
                     return 8;
                 }
-                data.GuardDelta = -Math.Min(8, dst.Stamina);
+                bool held = dst.Stamina >= GuardCost;
+                data.GuardDelta = -Math.Min(GuardCost, dst.Stamina);
                 dst.Stamina += data.GuardDelta;
                 RestAfterSpend(ref dst);
-                dst.Posture = Math.Max(0, dst.Posture - move.Pressure);
-                dst.Quiet = 80;
-                if (dst.Posture > 0)
+                if (held)
                 {
+                    // Guard damage can break a shield, but never confirms a hit or procs a weapon.
+                    int direct = Damage(src, dst, move, Math.Max(60, 100 - src.Combo * 10), src.FullRoute ? 110 : 100);
+                    int chip = direct > 0 ? Math.Max(1, direct / 5) : 0;
+                    dst.Hp = Math.Max(0, dst.Hp - PlatformEffects.Absorb(ref dst, chip));
                     data.Kind = Contact.Block;
-                    GainPower(ref dst);
+                    GainPower(ref dst, DefensePower);
                     Enter(ref dst, Motion.Block, 10);
                     dst.Drift = new Impulse(src.Face * 158, 8);
                     src.Drift = new Impulse(-src.Face * 98, 6);
                     return 4;
                 }
                 data.Kind = Contact.Break;
-                dst.Posture = 48;
-                Enter(ref dst, Motion.Broken, 40);
+                Enter(ref dst, Motion.Broken, GuardBreakFrames);
             }
             else
             {
                 data.Kind = Contact.Hit;
                 // Leave time for both non-damaging turns and for the last legal tap.
                 int nextWind = src.ManualStep > 0 && !src.FullRoute
-                    ? MoveBook.Get(MoveBook.Manual(src.Manual, src.ManualStep)).Wind : 0;
+                    ? src.Kit.GetMove(MoveBook.Manual(src.Manual, src.ManualStep)).Wind : 0;
                 Enter(ref dst, Motion.Stun, move.Ender ? 21 : Math.Max(24, nextWind + (src.IsSuper ? 15 : 11)));
             }
             dst.Face = -src.Face;
             src.Confirm = true;
             src.Combo++;
             if (move.Ender) src.Stamina = Math.Min(100, src.Stamina + 5);
+            if (!src.IsSuper)
+            {
+                int gain = src.RouteKey == Key.K ? HeavyPower : PowerPerHit;
+                if (move.Ender && src.Combo >= 3) gain += FinisherPower;
+                GainPower(ref src, gain);
+            }
             src.Style.Hit(src);
             if (src.FullRoute) src.Style.Earn(src.IsSuper ? 100 : 48);
-            // One confirmed damage event, one increment. A super cannot fund itself.
-            if (!src.IsSuper) GainPower(ref src, src.RouteKey == Key.K ? HeavyPower : PowerPerHit);
-            dst.Style.Hurt();
             int scale = Math.Max(60, 110 - src.Combo * 10);
             int bonus = data.StaggerHit ? 125 : src.FullRoute ? 110 : 100;
-            int damage = (int)((long)move.Damage * scale * bonus * DamagePercent / 1000000);
-            int absorbed = Math.Min(dst.Shield, damage);
-            dst.Shield -= absorbed;
-            dst.Hp = Math.Max(0, dst.Hp - (damage - absorbed));
-            dst.Load = Math.Min(LoadLimit, dst.Load + Impact(src.Skill));
+            int before = dst.Hp;
+            int damage = Damage(src, dst, move, scale, bonus);
+            dst.Hp = Math.Max(0, dst.Hp - PlatformEffects.Absorb(ref dst, damage));
+            GainHurtPower(ref dst, before - dst.Hp);
+            dst.Style.Hurt();
+            WeaponEffects.OnHit(ref src, ref dst, ref data);
+            PlatformEffects.RecoverBlood(ref src, before - dst.Hp);
+            dst.Load = Math.Min(dst.LoadLimit, dst.Load + Impact(src) + data.BurstLoad);
             dst.LoadQuiet = LoadDelay;
             if (data.StaggerHit)
             {
@@ -604,7 +675,7 @@ namespace Duel.Core
             }
             // Carry pressure across exchanges. Only a finisher can spend a full
             // gauge, so a light poke cannot interrupt a route or start a stagger.
-            else if (dst.Load >= LoadLimit && move.Ender && dst.Hp > 0)
+            else if (dst.Load >= dst.LoadLimit && move.Ender && dst.Hp > 0)
             {
                 Enter(ref dst, Motion.Stagger, StaggerTime);
                 dst.TapTime = 0;

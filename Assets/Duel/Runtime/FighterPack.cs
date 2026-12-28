@@ -12,9 +12,22 @@ namespace Duel.View
     {
         public int id, invulnerableFrames;
         public string name, rig, voices, hint, light, heavy, special;
-        public bool future, barrier;
+        public bool future, barrier, bloodShield, bloodTears;
+        public string weapon;
+        public Card stats;
+        public ActionSpec[] skills;
         public Path[] routes;
         public Frame[] poses, walk, run;
+        [Serializable] public sealed class Card
+        {
+            public int maxHp, attackLevel, defenseLevel, speed;
+            public int attackPower=FighterStats.DefaultAttackPower;
+        }
+        [Serializable] public sealed class ActionSpec
+        {
+            public string skill, light, heavy, special;
+            public double multiplier;
+        }
         [Serializable] public sealed class Frame
         {
             public string key, image;
@@ -48,28 +61,38 @@ namespace Duel.View
             if(id<100 || string.IsNullOrWhiteSpace(name) || invulnerableFrames<1 || invulnerableFrames>19)
                 throw new ArgumentException("Invalid fighter "+id);
             int style=rig=="A"?0:rig=="B"?1:throw new ArgumentException("Unknown rig "+rig);
-            var template=Roster.Get(style==0?Role.Val:Role.Verg);
-            var valid=new HashSet<Skill>();
-            void Include(Skill skill)
-            {
-                if(skill==0 || !valid.Add(skill))return;
-                var move=MoveBook.Get(skill);
-                Include(move.Light); Include(move.Heavy); Include(move.Special);
-            }
-            Include(template.Light); Include(template.Heavy); Include(template.Special);
-            foreach(var technique in template.Routes) foreach(var skill in technique.Beats) Include(skill);
             Skill Parse(string key)
             {
-                if(!Enum.TryParse(key,out Skill skill) || !valid.Contains(skill))
+                if(!Enum.TryParse(key,out Skill skill) || skill==Skill.None || skill.ToString()!=key)
                     throw new ArgumentException("Unknown "+rig+" beat "+key);
                 return skill;
+            }
+            Skill? Link(string key)
+            {
+                if(string.IsNullOrEmpty(key)) return null;
+                return key=="None" ? Skill.None : Parse(key);
+            }
+
+            // Convert content once. No floating point arithmetic enters the fight loop.
+            var values=stats==null?null:new FighterStats(stats.maxHp,stats.attackLevel,stats.defenseLevel,
+                stats.speed,stats.attackPower);
+            var equipment=string.IsNullOrEmpty(weapon) || weapon=="None" ? Weapon.None :
+                weapon=="Palermo" ? Weapon.Palermo : weapon=="Gladius" ? Weapon.Gladius :
+                throw new ArgumentException("Unknown weapon "+weapon);
+            var overrides=new List<SkillOverride>();
+            foreach(var spec in skills ?? Array.Empty<ActionSpec>())
+            {
+                if(spec==null || !(spec.multiplier>=1d/Move.MultiplierScale && spec.multiplier<=100))
+                    throw new ArgumentException("Invalid multiplier for "+name+" / "+spec?.skill);
+                int factor=(int)Math.Round(spec.multiplier*Move.MultiplierScale,MidpointRounding.AwayFromZero);
+                overrides.Add(new SkillOverride(Parse(spec.skill),factor,Link(spec.light),Link(spec.heavy),Link(spec.special)));
             }
 
             var commands=new List<Technique>();
             foreach(var route in routes ?? Array.Empty<Path>())
             {
-                if(route.id<100 || string.IsNullOrWhiteSpace(route.name))
-                    throw new ArgumentException("Invalid route "+route.id);
+                if(route==null || route.id<100 || string.IsNullOrWhiteSpace(route.name) || route.beats==null)
+                    throw new ArgumentException("Invalid route "+name+" / "+route?.id);
                 Key chord=0;
                 if(!string.IsNullOrEmpty(route.chord))
                 {
@@ -83,7 +106,7 @@ namespace Duel.View
                     route.super || route.marks>0,route.intro,route.portrait??""));
             }
             return new FighterKit((Role)id,name,style,voices,hint,Parse(light),Parse(heavy),Parse(special),
-                commands.ToArray(),invulnerableFrames,future,barrier);
+                commands.ToArray(),invulnerableFrames,future,barrier,values,overrides.ToArray(),equipment,bloodShield,bloodTears);
         }
 
         public static void LoadAll()
@@ -97,9 +120,20 @@ namespace Duel.View
             }
             loaded=true;
         }
+        public static FighterPack Parse(string json)
+        {
+            // Unity creates an empty inline Card even if a legacy file omitted the field.
+            // Match the field token only, so explicit zero HP still fails validation.
+            var pack=JsonUtility.FromJson<FighterPack>(json);
+            if(pack==null) throw new ArgumentException("Empty fighter pack");
+            if(!System.Text.RegularExpressions.Regex.IsMatch(json, @"""stats""\s*:")) pack.stats=null;
+            else if(pack.stats!=null && !System.Text.RegularExpressions.Regex.IsMatch(json, @"""attackPower""\s*:"))
+                pack.stats.attackPower=FighterStats.DefaultAttackPower;
+            return pack;
+        }
         public static void Install(string json)
         {
-            var pack=JsonUtility.FromJson<FighterPack>(json);
+            var pack=Parse(json);
             Roster.Register(pack.Compile());
             installed.Add(pack);
         }

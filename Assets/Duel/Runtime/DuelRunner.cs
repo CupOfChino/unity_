@@ -12,7 +12,8 @@ namespace Duel.View
         readonly List<ushort> tape = new List<ushort>(7200);
         Stage stage;
         DuelHud hud;
-        Sparring bot;
+        readonly StrategyMenu strategies=new StrategyMenu();
+        IDuelStrategy leftBot, rightBot;
         Match match;
         Role first=Role.Val, second=Role.Verg;
         bool stock, training, pause, replay, debug, started, smoke, dummyAttack;
@@ -23,7 +24,10 @@ namespace Duel.View
         float clock;
         RenderTexture target;
         const double Tick = 1.0/Fight.Rate;
-        static readonly KeyCode[] Keyboard = { KeyCode.A, KeyCode.D, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.U, KeyCode.I };
+        BindingMenu bindings;
+        static readonly Func<KeyCode,bool> IsHeld=Input.GetKey, WasPressed=Input.GetKeyDown;
+        Key waitForRelease;
+        bool waitForDummy;
 
         void Start()
         {
@@ -39,7 +43,8 @@ namespace Duel.View
 #endif
             Application.targetFrameRate=120;
             stage=new Stage(Camera.main,transform);
-            hud=new DuelHud();
+            bindings=new BindingMenu(DuelBindings.Load());
+            hud=new DuelHud(bindings,strategies);
             Begin(false);
 #if !UNITY_EDITOR
             string[] args=Environment.GetCommandLineArgs();
@@ -57,12 +62,18 @@ namespace Duel.View
         void Begin(bool fromTape)
         {
             if(!fromTape) tape.Clear();
-            match=Match.New(first,second,training);
+            var plan=strategies.Active;
+            match=Match.New(plan?.First ?? first,plan?.Second ?? second,training);
             if(training && stock) match.P1.Power=Fight.MaxPower;
-            bot=new Sparring(731);
-            stage.Reset(); hud.Reset();
-            pause=false; started=replay=fromTape; cursor=0;
-            accumulator=0; pending=held=0; dummyAttack=guideHeld=false;
+            leftBot=rightBot=null;
+            if(!fromTape && !training)
+            {
+                if(plan?.Left!=null) leftBot=plan.Left.Create();
+                rightBot=(plan?.Right ?? Strategies.Computer).Create();
+            }
+            stage.Reset(); hud.Reset(match);
+            pause=false; replay=fromTape; started=replay || leftBot!=null; cursor=0;
+            accumulator=0; ClearInput();
         }
 
         void Update()
@@ -94,35 +105,97 @@ namespace Duel.View
             stage.Draw(match,clock);
         }
 
+        void ClearInput()
+        {
+            pending=held=0;
+            dummyAttack=guideHeld=false;
+        }
+
+        void BeginSelected()
+        {
+            training=stock=false;
+            Begin(false);
+        }
+
+        void SuppressMenuKeys()
+        {
+            waitForRelease=bindings.Active.Combat(IsHeld);
+            waitForDummy=IsHeld(bindings.Active[DuelAction.Dummy]);
+        }
+
         void Controls()
         {
-            if(Input.GetKeyDown(KeyCode.F1)) debug=!debug;
-            if(Input.GetKeyDown(KeyCode.Tab)) { (first,second)=(second,first); Begin(false); }
-            if(Input.GetKeyDown(KeyCode.F4)) { first=Roster.Next(first); Begin(false); }
-            if(Input.GetKeyDown(KeyCode.F5)) { second=Roster.Next(second); Begin(false); }
-            if(training && Input.GetKeyDown(KeyCode.F6)) { stock=true; Begin(false); }
-            if(Input.GetKeyDown(KeyCode.F2)) { training=!training; stock=false; Begin(false); }
-            if(Input.GetKeyDown(KeyCode.R)) Begin(false);
-            if(Input.GetKeyDown(KeyCode.F3) && tape.Count>0) Begin(!replay);
-            if(Input.GetKeyDown(KeyCode.Escape)) { pause=!pause; pending=0; }
-            if(pause || replay || match.Over) return;
-            held=0;
-            for(int i=0;i<Keyboard.Length;i++)
+            if(strategies.Visible)
             {
-                if(Input.GetKey(Keyboard[i])) held|=(Key)(1<<i);
-                if(Input.GetKeyDown(Keyboard[i])) pending|=(Key)(1<<i);
+                if(strategies.Poll(hud.Pointer)) BeginSelected();
+                if(!strategies.Visible) SuppressMenuKeys();
+                return;
             }
-            guideHeld=training && Input.GetKey(KeyCode.Space);
-            if(training && Input.GetKeyDown(KeyCode.Space)) dummyAttack=true;
+            if(bindings.Visible)
+            {
+                bindings.Poll(hud.Pointer);
+                if(!bindings.Visible) SuppressMenuKeys();
+                return;
+            }
+            if(WasPressed(KeyCode.Escape))
+            {
+                pause=!pause;
+                ClearInput();
+                return;
+            }
+            if((pause || match.Over) && ((pause && WasPressed(KeyCode.RightArrow)) ||
+                (Input.GetMouseButtonDown(0) && StrategyMenu.Entry.Contains(hud.Pointer))))
+            {
+                pause=true;
+                ClearInput();
+                strategies.Open(hud.Pointer);
+                return;
+            }
+            if((pause || match.Over) && ((pause && (WasPressed(KeyCode.Return) || WasPressed(KeyCode.KeypadEnter))) ||
+                (Input.GetMouseButtonDown(0) && BindingMenu.Entry.Contains(hud.Pointer))))
+            {
+                ClearInput();
+                pause=true;
+                bindings.Open(hud.Pointer);
+                return;
+            }
+
+            var layout=bindings.Active;
+            if(WasPressed(layout[DuelAction.Debug])) debug=!debug;
+            // A role-specific strategy must never inherit the ordinary role rotation.
+            if(strategies.Active==null)
+            {
+                if(WasPressed(layout[DuelAction.Swap])) { (first,second)=(second,first); Begin(false); }
+                if(WasPressed(layout[DuelAction.Player])) { first=Roster.Next(first); Begin(false); }
+                if(WasPressed(layout[DuelAction.Opponent])) { second=Roster.Next(second); Begin(false); }
+                if(training && WasPressed(layout[DuelAction.Charge])) { stock=true; Begin(false); }
+            }
+            if(WasPressed(layout[DuelAction.Training]))
+            {
+                strategies.Leave();
+                training=!training; stock=false; Begin(false);
+            }
+            if(WasPressed(layout[DuelAction.Restart])) Begin(false);
+            if(WasPressed(layout[DuelAction.Replay]) && tape.Count>0) Begin(!replay);
+            if(pause || replay || match.Over || leftBot!=null) return;
+
+            var down=layout.Combat(WasPressed);
+            held=layout.Combat(IsHeld);
+            waitForRelease&=held & ~down;
+            held&=~waitForRelease;
+            pending|=down;
+            var dummy=layout[DuelAction.Dummy];
+            waitForDummy=waitForDummy && IsHeld(dummy) && !WasPressed(dummy);
+            guideHeld=training && !waitForDummy && IsHeld(dummy);
+            if(training && WasPressed(dummy)) dummyAttack=true;
             if((held|pending)!=0 || dummyAttack) started=true;
         }
 
-        // Tapping Space still sends one light. Holding it follows a six-hit route;
+        // Tapping the dummy key sends one light. Holding it follows a six-hit route;
         // record every actual dummy input so that replay needs no special cases.
         static readonly Key[] Drill={Key.J,Key.K,Key.J,Key.L,Key.J,Key.K};
-        Key OpponentKey()
+        Key DummyKey()
         {
-            if(!training) return bot.Next(match);
             if(dummyAttack) return Key.J;
             var f=match.P2;
             if(!guideHeld || !f.Attacking || f.Move.Ender || f.Combo>=Drill.Length) return 0;
@@ -141,7 +214,9 @@ namespace Duel.View
             }
             else
             {
-                cpu=OpponentKey();
+                // Read both decisions before advancing either fighter.
+                if(leftBot!=null) key=leftBot.Next(new StrategyFrame(match,true));
+                cpu=training?DummyKey():rightBot.Next(new StrategyFrame(match,false));
                 dummyAttack=false;
                 tape.Add((ushort)((int)key|((int)cpu<<8)));
             }
@@ -152,12 +227,14 @@ namespace Duel.View
         {
             var e=Fight.Step(ref match,one,two);
             stage.Tick(match,e);
-            hud.Tick(match);
+            hud.Tick(match,one,two,e);
         }
 
         void OnApplicationFocus(bool active)
         {
-            if(!active && started && !smoke) { pause=true; pending=0; }
+            if(active || smoke || bindings==null) return;
+            bindings.StopRecording();
+            if(started || bindings.Visible) { pause=true; ClearInput(); }
         }
 
         void LateUpdate()
@@ -174,7 +251,8 @@ namespace Duel.View
             {
                 started=true;
                 match=Match.New(Roster.Next(Role.Verg),Role.Val,true);
-                match.P1.Power=Fight.MaxPower-Fight.PowerPerHit-2*Fight.HeavyPower;
+                hud.Reset(match);
+                match.P1.Power=Fight.MaxPower-Fight.PowerPerHit-2*Fight.HeavyPower-Fight.FinisherPower;
                 match.P1.X=1620; match.P2.X=1840;
                 match.P1.Face=1; match.P2.Face=-1;
                 Step(Key.J,0);
@@ -231,7 +309,7 @@ namespace Duel.View
             for(int n=0;n<5;n++) Step(Key.Right,0);
             yield return Capture(directory,"approach");
             for(int n=0;n<12;n++) Step(Key.Right|Key.Dodge,Key.K);
-            if(!match.P1.Crossed || match.P1.X<=match.P2.X || match.P1.Hp!=Fight.MaxHp || match.P2.Spent)
+            if(!match.P1.Crossed || match.P1.X<=match.P2.X || match.P1.Hp!=match.P1.MaxHp || match.P2.Spent)
                 { Debug.LogError("No evade through attack"); Application.Quit(16); yield break; }
             yield return Capture(directory,"evade");
             while(match.Stop>0) Step(0,0);
@@ -277,7 +355,7 @@ namespace Duel.View
             {
                 if(route.Dodge) continue;
                 Begin(false); started=true;
-                match=Match.New(id==Role.Verg,true);
+                match=Match.New(id==Role.Verg,true); hud.Reset(match);
                 match.P1.X=1620; match.P2.X=1840;
                 match.P1.Power=route.Super?Fight.MaxPower:0;
                 if(route.Super) { match.P2.X=Fight.Right; match.P1.X=Fight.Right-230; }
@@ -300,9 +378,9 @@ namespace Duel.View
                 yield return Capture(directory,match.P1.Manual.ToString().ToLowerInvariant());
             }
             Begin(false); started=true;
-            match=Match.New(true,true); match.P1.X=1620; match.P2.X=1840;
+            match=Match.New(true,true); hud.Reset(match); match.P1.X=1620; match.P2.X=1840;
             for(int j=0;j<14;j++) Step(j>=4?Key.Guard:0,Key.J);
-            if(match.P1.Shield!=40){ Debug.LogError("Shield not granted"); Application.Quit(34); yield break; }
+            if(match.P1.Shield!=PlatformEffects.ShieldMax){ Debug.LogError("Parry must retain starting shield"); Application.Quit(34); yield break; }
             yield return Capture(directory,"shield");
             Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
@@ -332,7 +410,7 @@ namespace Duel.View
             first=Role.Verg; second=Role.Val; training=true; Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
             // Seed late-match pressure for the timeout and pursuit smoke cases only.
-            match.P2.Load=Fight.LoadLimit-65; match.P2.LoadQuiet=Fight.LoadDelay;
+            match.P2.Load=match.P2.LoadLimit-65; match.P2.LoadQuiet=Fight.LoadDelay;
             for(int n=0;n<80 && match.Stop!=14;n++) Advance(Key.K);
             if(match.Stop!=14) { Debug.LogError("No kick"); Application.Quit(6); yield break; }
             for(int n=0;n<5;n++) Advance(0);
@@ -354,6 +432,7 @@ namespace Duel.View
             if(match.P1.Mode!=Motion.Evade || match.P1.Stamina!=60)
                 { Debug.LogError("No hit cancel"); Application.Quit(23); yield break; }
             yield return Capture(directory,"cancel");
+            stock=true;
             Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
             dummyAttack=guideHeld=true;
@@ -361,7 +440,7 @@ namespace Duel.View
             if(!match.P1.CanEscape(match.P2)) { Debug.LogError("No window"); Application.Quit(24); yield break; }
             yield return Capture(directory,"window");
             for(int n=0;n<14;n++) Advance(n==0?Key.Guard:0);
-            if(match.P1.EscapeReady || match.P2.Mode!=Motion.Escape) { Debug.LogError("No escape"); Application.Quit(25); yield break; }
+            if(match.P1.EscapeReady || match.P1.Power!=Fight.MaxPower-Fight.EscapeCost || match.P2.Mode!=Motion.Escape) { Debug.LogError("No escape"); Application.Quit(25); yield break; }
             yield return Capture(directory,"escape");
             for(int n=0;n<5;n++) Advance(0);
             yield return Capture(directory,"escapeFade");
@@ -369,9 +448,10 @@ namespace Duel.View
             Begin(true);
             while(cursor<tape.Count) Advance(0);
             if(!original.Equals(match)) { Debug.LogError("Escape replay mismatch"); Application.Quit(26); yield break; }
+            stock=false;
             Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
-            match.P2.Load=Fight.LoadLimit-100; match.P2.LoadQuiet=Fight.LoadDelay;
+            match.P2.Load=match.P2.LoadLimit-100; match.P2.LoadQuiet=Fight.LoadDelay;
             for(int n=0;n<160 && !match.P2.Staggered;n++)
                 Advance(Drill[Math.Min(5,match.P1.Combo)]);
             if(!match.P2.Staggered || match.P1.Style.Rank<4) { Debug.LogError("No graded finish"); Application.Quit(27); yield break; }

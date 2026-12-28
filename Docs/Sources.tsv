@@ -398,3 +398,14 @@ mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-02-3.ogg	Vo
 mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-04-2.ogg	Voice/g-04-2.ogg	a0ff173fcdd49bb2dcdd017c679321ebacf38c25
 mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-BR1-1.ogg	Voice/g-BR1-1.ogg	c0368e49b157c0a637cd6657e81677a89c491c51
 mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-BR5-1.ogg	Voice/g-BR5-1.ogg	53bd517d5c1350bfec03f38f31d1a53f07864135
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_barrier.png	buff_barrier.png	0c6d405f91b006786879c65214b61e2416e6dc5d
+mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/BuffIcon/valenna_accelerated_future_icon.png	buff_future.png	b6c9623d29f5b216e0dd834ed399774b54c7875b
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_tremor.png	buff_tremor.png	712529e930afef231530de7e9159fce6bf163a50
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_tremorburst.png	buff_burst.png	2c4f46eb00dcf3d9d18021773d5f96ec3411b7b0
+mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/BuffIcon/valenna_burn_icon.png	buff_burn.png	b2ab114a9c585e7b5b8ad6a320cb9bc7b1e527dd
+mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/BuffIcon/valenna_accel_bullet_icon.png	buff_ammo.png	fe0f029b5df0b6a5c9ddfdb6eb166c65eb5592c9
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_attacklevel.png	buff_attacklevel.png	c6002388f3b09e90b9c358be1a861377b5bfdcf5
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_defensedown.png	buff_defensedown.png	c3da13b93013a1b791559f61eaf3db6dbc07b113
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_heat.png	buff_heat.png	a850812af57907b9228227763d7f9fbb29c61ddb
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_bloodshield.png	buff_bloodshield.png	b727fb6810bda99c153da8a8e6f37ee28f700a0d
+mods/boss战 瓦伦希娜/resource/sound/震颤引爆.ogg	tremor_burst.ogg	00ab63ea75c15ba1e2aa9783d1865acd4d739c3a

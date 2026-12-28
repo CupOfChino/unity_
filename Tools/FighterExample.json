@@ -5,6 +5,11 @@
   "voices": "example",
   "hint": "J → J+K → K   追刺     ·     蓄满后按 后 + L → L → L   破阵",
   "invulnerableFrames": 11,
+  "stats": { "maxHp": 3200, "attackPower": 100, "attackLevel": 85, "defenseLevel": 82, "speed": 1 },
+  "skills": [
+    { "skill": "Point", "multiplier": 0.8, "light": "Sever" },
+    { "skill": "Cut", "multiplier": 1.1, "heavy": "Pierce" }
+  ],
   "light": "Point",
   "heavy": "Cut",
   "special": "Sweep",

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 
 namespace Duel.Core
 {
@@ -10,7 +11,7 @@ namespace Duel.Core
         public readonly string Name;
         public readonly Key Button, Chord;
         public readonly int Direction, Cost, Intro;
-        public readonly Skill[] Beats;
+        public readonly ReadOnlyCollection<Skill> Beats;
         public readonly string Portrait;
         public readonly bool Super;
         public bool Dodge => Chord == 0 && Direction == 0;
@@ -20,53 +21,108 @@ namespace Duel.Core
             Id=id; Name=name; Button=button; Chord=chord; Direction=direction;
             Cost=cost; Super=super;
             Intro=intro; Portrait=portrait;
-            Beats=(Skill[])beats.Clone();
-            if (id==0 || Beats.Length<2 || Beats.Length>8 || cost<0 || cost>100 ||
-                (button!=Key.J && button!=Key.K && button!=Key.L) || Math.Abs(direction)>1 ||
+            Beats=Array.AsReadOnly((Skill[])beats.Clone());
+            if (id==0 || Beats.Count<2 || Beats.Count>8 || cost<0 || cost>100 ||
+                (button!=Key.J && button!=Key.K && button!=Key.L) || direction< -1 || direction>1 ||
                 (chord!=0 && (direction!=0 || (chord!=(Key.J|Key.K) && chord!=(Key.K|Key.L) && chord!=(Key.J|Key.L)))) ||
                 (Super && (intro<=0 || direction==0 || portrait.Length==0)))
                 throw new ArgumentException("Invalid technique "+name);
-            for(int i=0;i<Beats.Length;i++)
-                if(MoveBook.Get(Beats[i]).Ender != (i==Beats.Length-1))
-                    throw new ArgumentException("Bad ender "+name);
         }
     }
+
+    public enum Weapon { None, Palermo, Gladius }
 
     public sealed class FighterKit
     {
         public readonly Role Id;
         public readonly string Name, Hint, VoiceBank;
         public readonly int Rig, IFrames;
-        public readonly bool Future, Barrier;
+        public readonly bool Future, Barrier, BloodShield, BloodTears;
+        public readonly Weapon Weapon;
         public readonly Skill Light, Heavy, Special;
         public readonly Technique Ultimate, Evasion;
-        public readonly Technique[] Routes;
+        public readonly ReadOnlyCollection<Technique> Routes;
+        public readonly FighterStats Stats;
+        readonly Move[] moves;
         public FighterKit(Role id, string name, int rig, string voices, string hint,
             Skill light, Skill heavy, Skill special, Technique[] routes, int frames=10,
-            bool future=false, bool barrier=false)
+            bool future=false, bool barrier=false, FighterStats stats=null, SkillOverride[] skills=null,
+            Weapon weapon=Weapon.None, bool bloodShield=false, bool bloodTears=false)
         {
             Id=id; Name=name; Rig=rig; VoiceBank=voices; Hint=hint;
-            Light=light; Heavy=heavy; Special=special; Routes=(Technique[])routes.Clone();
+            Light=light; Heavy=heavy; Special=special; Routes=Array.AsReadOnly((Technique[])routes.Clone());
             IFrames=frames; Future=future; Barrier=barrier;
+            if((weapon==Weapon.Palermo && rig!=0) || (weapon==Weapon.Gladius && rig!=1) || (barrier && bloodShield))
+                throw new ArgumentException("Incompatible equipment "+name);
+            Weapon=weapon; BloodShield=bloodShield; BloodTears=bloodTears;
+            Stats=stats ?? (rig==0 ? FighterStats.Valencina : FighterStats.Vergilius);
+
+            // Resolve once when the card is loaded. Shared Move instances are immutable.
+            moves=new Move[MoveBook.Count];
+            foreach(var change in skills ?? Array.Empty<SkillOverride>())
+            {
+                CheckRig(change.Skill);
+                if(moves[(int)change.Skill]!=null) throw new ArgumentException("Duplicate skill "+change.Skill);
+                moves[(int)change.Skill]=change.Move;
+            }
+            for(int i=1;i<moves.Length;i++) moves[i]=moves[i] ?? MoveBook.Get((Skill)i);
+            var visiting=new HashSet<Skill>();
+            var visited=new HashSet<Skill>();
+            void Visit(Skill skill)
+            {
+                if(skill==Skill.None || visited.Contains(skill)) return;
+                CheckRig(skill);
+                if(!visiting.Add(skill)) throw new ArgumentException("Cyclic combo "+name+" / "+skill);
+                var move=GetMove(skill);
+                Visit(move.Light); Visit(move.Heavy); Visit(move.Special);
+                visiting.Remove(skill);
+                visited.Add(skill);
+            }
+            CheckRig(light); CheckRig(heavy); CheckRig(special);
+            Visit(light); Visit(heavy); Visit(special);
             var commands=new HashSet<string>();
             foreach(var t in Routes)
             {
+                if(t.Chord!=0 && !visited.Contains(t.Beats[0]))
+                    throw new ArgumentException("Unreachable branch "+t.Name);
+                for(int i=0;i<t.Beats.Count;i++)
+                {
+                    CheckRig(t.Beats[i]);
+                    if(GetMove(t.Beats[i]).Ender != (i==t.Beats.Count-1))
+                        throw new ArgumentException("Bad ender "+t.Name);
+                }
                 if(t.Super) { if(Ultimate!=null) throw new ArgumentException(name); Ultimate=t; }
                 if(t.Dodge) { if(Evasion!=null) throw new ArgumentException(name); Evasion=t; }
                 if(!commands.Add(t.Chord!=0?"c"+(int)t.Beats[0]:t.Direction+"/"+t.Button))
                     throw new ArgumentException("Duplicate command "+name);
             }
+            // Also reject a bad edge or cycle in an equipped but currently unused skill.
+            if(skills!=null) foreach(var change in skills) Visit(change.Skill);
         }
+
+        void CheckRig(Skill skill)
+        {
+            bool valid=Rig==0 ? skill>=Skill.Cut && skill<=Skill.Sever || skill>=Skill.Tusk && skill<=Skill.Execute :
+                Rig==1 && (skill>=Skill.Scorch && skill<=Skill.Gouge || skill>=Skill.Road && skill<=Skill.Crush);
+            if(!valid) throw new ArgumentException("Incompatible skill "+Name+" / "+skill);
+        }
+
+        public Move GetMove(Skill skill) => moves[(int)skill];
         public Skill First(Key k) => (k&Key.L)!=0 ? Special : (k&Key.K)!=0 ? Heavy : (k&Key.J)!=0 ? Light : 0;
         public Technique Branch(Skill first)
         {
-            foreach(var t in Routes) if(t.Chord!=0 && t.Beats[0]==first) return t;
+            for(int i=0;i<Routes.Count;i++)
+            {
+                var t=Routes[i];
+                if(t.Chord!=0 && t.Beats[0]==first) return t;
+            }
             return null;
         }
         public Route Select(int dir, Key key)
         {
             if(dir!=0 && key!=0)
-                foreach(var t in Routes) if(t.Direction==dir && t.Button==key) return t.Id;
+                for(int i=0;i<Routes.Count;i++)
+                    if(Routes[i].Direction==dir && Routes[i].Button==key) return Routes[i].Id;
             return Route.None;
         }
     }
@@ -90,6 +146,18 @@ namespace Duel.Core
             kits.Add(kit.Id,kit); order.Add(kit.Id);
         }
 
+        // Scale only this card, once at registration. Shared B moves stay available to other packs.
+        static SkillOverride[] VergiliusMoves()
+        {
+            var skills = new[] {
+                Skill.Scorch, Skill.Reverse, Skill.Burn, Skill.Flow, Skill.Silence, Skill.Dive, Skill.Gouge,
+                Skill.Road, Skill.Backcut, Skill.Barrage, Skill.Sear, Skill.Slice, Skill.Brand,
+                Skill.Rush, Skill.Heel, Skill.Plunge, Skill.Rebuke, Skill.Reprise, Skill.Crush
+            };
+            return Array.ConvertAll(skills, skill =>
+                new SkillOverride(skill, (MoveBook.Get(skill).Multiplier * 105 + 50) / 100));
+        }
+
         static Roster()
         {
             Register(new FighterKit(Role.Val,"瓦伦希娜",0,"val",
@@ -100,7 +168,7 @@ namespace Duel.Core
                     new Technique(Route.Rabbit,"解兔",Key.J,new[]{Skill.Hare,Skill.Rabbit},cost:5),
                     new Technique(Route.Execution,"处置",Key.J,new[]{Skill.Sentence,Skill.Turn,Skill.Pursuit,Skill.Impale,Skill.Execute},
                         direction:-1,cost:20,super:true,intro:42,portrait:"finish_back2")
-                },13,true,false));
+                },13,true,false,stats:FighterStats.Valencina,weapon:Weapon.Palermo));
             Register(new FighterKit(Role.Verg,"维吉里乌斯",1,"verg",
                 "后 + J  我将开拓道路     ·     后 + K  烧灼穿刺     ·     前 + L  追随流向     ·     J → K+L → L → L  闭嘴",
                 Skill.Scorch,Skill.Burn,Skill.Flow,new[] {
@@ -108,7 +176,7 @@ namespace Duel.Core
                     new Technique(Route.Road,"我将开拓道路",Key.J,new[]{Skill.Road,Skill.Backcut,Skill.Barrage},-1,cost:5),
                     new Technique(Route.Burn,"烧灼穿刺",Key.K,new[]{Skill.Sear,Skill.Slice,Skill.Brand},-1),
                     new Technique(Route.Flow,"追随流向",Key.L,new[]{Skill.Rush,Skill.Heel,Skill.Plunge},1,cost:15)
-                },barrier:true));
+                },stats:FighterStats.Vergilius,skills:VergiliusMoves(),weapon:Weapon.Gladius,bloodShield:true,bloodTears:true));
         }
     }
 }

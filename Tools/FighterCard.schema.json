@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProjectDuel 角色卡",
+  "description": "用于新卡编写。每个 JSON 文件定义一个角色。可用动作受 rig 限制。此文件放在 Tools，不随角色卡加载。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "rig", "invulnerableFrames", "light", "heavy", "special"],
+  "properties": {
+    "id": { "$ref": "#/$defs/id", "description": "全局唯一的角色编号。" },
+    "name": { "$ref": "#/$defs/name", "description": "血条及选人界面使用的名称。" },
+    "rig": { "enum": ["A", "B"], "description": "A 复用瓦伦希娜动作，B 复用维吉里乌斯动作。" },
+    "invulnerableFrames": { "type": "integer", "minimum": 1, "maximum": 19 },
+    "light": { "type": "string", "description": "轻击 J 的起手动作。" },
+    "heavy": { "type": "string", "description": "重击 K 的起手动作。" },
+    "special": { "type": "string", "description": "技能 L 的起手动作。" },
+    "hint": { "type": "string", "description": "操作提示，用 J、K、L 等逻辑键名自动适配改键。" },
+    "voices": { "type": "string", "description": "语音库标识，留空可使用无语音的角色。" },
+    "stats": { "$ref": "#/$defs/stats" },
+    "weapon": { "enum": ["None", "Palermo", "Gladius"], "default": "None" },
+    "future": { "type": "boolean", "default": false, "description": "加速的未来。" },
+    "bloodShield": { "type": "boolean", "default": false, "description": "鲜血护盾。" },
+    "bloodTears": { "type": "boolean", "default": false, "description": "血泪。" },
+    "barrier": { "type": "boolean", "default": false, "description": "旧屏障，与鲜血护盾互斥。" },
+    "skills": { "type": "array", "items": { "$ref": "#/$defs/override" } },
+    "routes": { "type": "array", "items": { "$ref": "#/$defs/route" } },
+    "poses": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/frame" }, { "required": ["key"] }] } },
+    "walk": { "type": "array", "items": { "$ref": "#/$defs/frame" } },
+    "run": { "type": "array", "items": { "$ref": "#/$defs/frame" } }
+  },
+  "not": {
+    "required": ["barrier", "bloodShield"],
+    "properties": { "barrier": { "const": true }, "bloodShield": { "const": true } }
+  },
+  "if": { "properties": { "rig": { "const": "A" } } },
+  "then": {
+    "properties": {
+      "weapon": { "enum": ["None", "Palermo"] },
+      "light": { "$ref": "#/$defs/actionA" },
+      "heavy": { "$ref": "#/$defs/actionA" },
+      "special": { "$ref": "#/$defs/actionA" },
+      "skills": {
+        "items": {
+          "properties": {
+            "skill": { "$ref": "#/$defs/actionA" },
+            "light": { "$ref": "#/$defs/linkA" },
+            "heavy": { "$ref": "#/$defs/linkA" },
+            "special": { "$ref": "#/$defs/linkA" }
+          }
+        }
+      },
+      "routes": { "items": { "properties": { "beats": { "items": { "$ref": "#/$defs/actionA" } } } } }
+    }
+  },
+  "else": {
+    "properties": {
+      "weapon": { "enum": ["None", "Gladius"] },
+      "light": { "$ref": "#/$defs/actionB" },
+      "heavy": { "$ref": "#/$defs/actionB" },
+      "special": { "$ref": "#/$defs/actionB" },
+      "skills": {
+        "items": {
+          "properties": {
+            "skill": { "$ref": "#/$defs/actionB" },
+            "light": { "$ref": "#/$defs/linkB" },
+            "heavy": { "$ref": "#/$defs/linkB" },
+            "special": { "$ref": "#/$defs/linkB" }
+          }
+        }
+      },
+      "routes": { "items": { "properties": { "beats": { "items": { "$ref": "#/$defs/actionB" } } } } }
+    }
+  },
+  "$defs": {
+    "id": { "type": "integer", "minimum": 100, "maximum": 2147483647 },
+    "name": { "type": "string", "pattern": "\\S" },
+    "actionA": {
+      "enum": [
+        "Cut", "Rise", "Point", "Pierce", "Sweep", "Return", "Sever",
+        "Tusk", "Thrust", "Volley", "Elephant", "Hare", "Rabbit", "Round",
+        "Twin", "Bullet", "Sentence", "Turn", "Pursuit", "Impale", "Execute"
+      ]
+    },
+    "actionB": {
+      "enum": [
+        "Scorch", "Reverse", "Burn", "Flow", "Silence", "Dive", "Gouge",
+        "Road", "Backcut", "Barrage", "Sear", "Slice", "Brand", "Rush",
+        "Heel", "Plunge", "Rebuke", "Reprise", "Crush"
+      ]
+    },
+    "linkA": { "anyOf": [{ "$ref": "#/$defs/actionA" }, { "const": "None" }] },
+    "linkB": { "anyOf": [{ "$ref": "#/$defs/actionB" }, { "const": "None" }] },
+    "stats": {
+      "type": "object",
+      "description": "省略整个 stats 时沿用模板。新卡显式配置时写齐生命、攻防等级和速度，攻击力默认 75。",
+      "additionalProperties": false,
+      "required": ["maxHp", "attackLevel", "defenseLevel", "speed"],
+      "properties": {
+        "maxHp": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "attackPower": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 75 },
+        "attackLevel": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "defenseLevel": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "speed": { "type": "integer", "minimum": -90, "maximum": 300 }
+      }
+    },
+    "override": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skill", "multiplier"],
+      "properties": {
+        "skill": { "type": "string" },
+        "multiplier": { "type": "number", "minimum": 0.0001, "maximum": 100 },
+        "light": { "type": "string", "description": "J 续段，省略继承，None 关闭。" },
+        "heavy": { "type": "string", "description": "K 续段，省略继承，None 关闭。" },
+        "special": { "type": "string", "description": "L 续段，省略继承，None 关闭。" }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "button", "beats"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "所有卡的路线共用一组编号，不能重复。" },
+        "name": { "$ref": "#/$defs/name" },
+        "button": { "enum": ["J", "K", "L"] },
+        "cost": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
+        "direction": { "enum": [-1, 0, 1], "description": "相对朝向，后为 -1，前为 1。" },
+        "chord": { "enum": ["J+K", "K+J", "J+L", "L+J", "K+L", "L+K"] },
+        "super": { "type": "boolean", "default": false },
+        "marks": { "type": "integer", "minimum": 0, "maximum": 2147483647, "description": "旧卡兼容字段，正数视为大招。" },
+        "intro": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        "portrait": { "type": "string" },
+        "beats": { "type": "array", "minItems": 2, "maxItems": 8 }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["chord"] },
+          "then": { "properties": { "direction": { "const": 0 } } }
+        },
+        {
+          "if": {
+            "anyOf": [
+              { "required": ["super"], "properties": { "super": { "const": true } } },
+              { "required": ["marks"], "properties": { "marks": { "minimum": 1 } } }
+            ]
+          },
+          "then": {
+            "required": ["direction", "intro", "portrait"],
+            "properties": {
+              "direction": { "enum": [-1, 1] },
+              "intro": { "minimum": 1 },
+              "portrait": { "$ref": "#/$defs/name" }
+            }
+          }
+        }
+      ]
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image", "x", "y"],
+      "properties": {
+        "key": { "$ref": "#/$defs/name" },
+        "image": { "$ref": "#/$defs/name", "description": "相对 Resources/Duel 的贴图路径，使用正斜杠并省略扩展名。" },
+        "x": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "y": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
+      }
+    }
+  }
+}

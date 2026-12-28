@@ -72,6 +72,7 @@ namespace Duel.View
             SetupCostumes();
             SetupEchoes();
             SetupMarks();
+            sounds.Add("tremor",Resources.Load<AudioClip>("Duel/tremor_burst"));
             foreach (var key in new[]{"lift","cut","thrust","kick","rush","counter","heavy","impact","launch"})
                 sounds.Add(key,Resources.Load<AudioClip>("Duel/Sound/"+key));
         }
@@ -116,6 +117,7 @@ namespace Duel.View
             bool denied=prior.IsSuper && !prior.Spent && (blocked || interrupted);
             if(denied) Voice.Interrupt();
             Voice.Tick(m,e);
+            if(e.Bursts>0) audio.PlayOneShot(sounds["tremor"],.65f*(1f+.125f*Math.Min(4,e.Bursts-1)));
             if(m.Intro>0)
             {
                 var actor=m.IntroSide>0?m.P1:m.P2;
@@ -169,7 +171,7 @@ namespace Duel.View
             {
                 var actor=e.Source>0?m.P1:m.P2;
                 int center=actor.Drift.Height+145;
-                Notice=e.Source>0?"解困  ·  震退":"对手  ·  解困";
+                Notice=e.Source>0?"解控  ·  震退":"对手  ·  解控";
                 NoticeTime=42;
                 contrast=.85f; shake=17; zoom=.072f;
                 Spawn("flare",e.X,center,1,260,-1,0,.6f,8);
@@ -234,7 +236,7 @@ namespace Duel.View
                     source.FullRoute?MoveBook.Title(source.Manual)+"  ·  完整终结":null; break;
             }
             if(denied)
-                Notice=(blocked?"挡下":"打断")+MoveBook.Title(prior.Manual)+"  ·  大招条已清空";
+                Notice=(blocked?"挡下":"打断")+MoveBook.Title(prior.Manual)+"  ·  气力已清空";
             NoticeTime=denied?42:Notice==null?0:29;
         }
 

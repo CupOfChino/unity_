@@ -2,7 +2,7 @@ using System;
 
 namespace Duel.Core
 {
-    // Score is presentation-only. No rank is read by damage, resources, input or AI.
+    // Rank only changes meter efficiency. Damage, contact and stamina are independent.
     public struct Style
     {
         public const int Step = 60, MaxRank = 6;
@@ -10,6 +10,7 @@ namespace Duel.Core
         Skill lastOpener;
         bool repeated;
         public int Rank => Points / Step;
+        public int PowerEfficiency => 100 + 3 * Rank;
 
         public void Tick()
         {
@@ -57,8 +58,10 @@ namespace Duel.Core
         public bool Protected => Protection > 0 || Mode == Motion.Escape;
         public bool CanBeChained => Stunned && !Staggered && !Protected && Hp > 0;
 
-        public bool CanEscape(Fighter attacker) =>
-            EscapeReady && Stunned && !Protected && !Staggered && Hp > 0 && attacker.Combo >= 3 &&
+        public bool EscapeReady => EscapeCooldown == 0 && Power >= Fight.EscapeCost;
+        public bool CanEscape(Fighter attacker) => EscapeReady && EscapeWindow(attacker);
+        public bool EscapeWindow(Fighter attacker) =>
+            Stunned && !Protected && !Staggered && Hp > 0 && attacker.Combo >= 3 &&
             attacker.Attacking && !attacker.IsSuper && ((attacker.Confirm && !attacker.Move.Ender &&
             attacker.Age <= attacker.LinkEnd) || (attacker.Chasing && !attacker.Spent));
 
@@ -81,9 +84,23 @@ namespace Duel.Core
 
     public static partial class Fight
     {
-        public const int MaxHp = 3000, StaggerPercent = 20;
-        public const int LoadLimit = MaxHp * StaggerPercent / 100, LoadDelay = 60, LoadDecay = 8;
-        public const int DamagePercent = 50;
+        public const int StaggerPercent = 20, LoadDelay = 60, LoadDecay = 8;
+        public const int EscapeCost = 30, EscapeCooldownFrames = 5 * Rate;
+
+        // Whole groups of three toward zero. Round once after all damage factors.
+        public static int Damage(FighterStats source, FighterStats target, Move move, int scale = 100, int bonus = 100) =>
+            Damage(source.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, false);
+
+        public static int Damage(in Fighter source, in Fighter target, Move move, int scale = 100, int bonus = 100) =>
+            Damage(source.Kit.Stats.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, source.ShotAmmo > 0);
+
+        static int Damage(int power, int gap, Move move, int scale, int bonus, bool fired)
+        {
+            int level = Math.Max(0, 100 + gap / 3);
+            return (int)((long)power * move.Multiplier * scale * bonus * level * (fired ? 11 : 10) /
+                (Move.MultiplierScale * 10000000L));
+        }
+
         public const int DashCost = 8, EvadeCost = 20, StunLimit = 120;
         public const int ActionBuffer = 11, GuardWindow = 5;
         public const int StaggerTime = 52, StaggerDistance = 1020, SafeTime = 18;
@@ -113,6 +130,7 @@ namespace Duel.Core
         static void Recover(ref Fighter f)
         {
             f.Style.Tick();
+            if (f.EscapeCooldown > 0) f.EscapeCooldown--;
             if (f.LoadQuiet > 0) f.LoadQuiet--;
             else if (f.Load > 0 && !f.Staggered)
             {
@@ -149,7 +167,7 @@ namespace Duel.Core
             int toEcho = (f.EvadeOrigin - other.X) * other.Face;
             if (!blade && (toEcho < 0 || toEcho > reach)) return false;
             f.Perfect = true;
-            GainPower(ref f);
+            GainPower(ref f, PerfectPower);
             f.Stamina = Math.Min(100, f.Stamina + 8);
             f.Style.Earn(f.CancelledAttack ? 90 : 32);
             f.Riposte = 34 - f.Age;
@@ -169,10 +187,11 @@ namespace Duel.Core
             f.Buffer = 0;
         }
 
-        static int Impact(Skill skill)
+        static int Impact(Fighter source)
         {
+            Skill skill = source.Skill;
             if (skill == Skill.Silence) return 55;
-            if (MoveBook.Get(skill).Ender) return 50;
+            if (source.Move.Ender) return 50;
             if (skill == Skill.Cut || skill == Skill.Scorch) return 10;
             if (skill == Skill.Point || skill == Skill.Burn) return 20;
             return 15;
@@ -201,11 +220,6 @@ namespace Duel.Core
             f.RabbitTime = f.TapTime = f.Riposte = f.Combo = f.StunTicks = f.GuardBuffer = 0;
         }
 
-        static void GrantShield(ref Fighter f, int value)
-        {
-            if (f.Kit.Barrier) f.Shield = Math.Max(f.Shield, value);
-        }
-
         static Feedback Escape(ref Match m, bool first)
         {
             ref Fighter a = ref m.P1;
@@ -215,8 +229,10 @@ namespace Duel.Core
             int roomB = side > 0 ? Right - b.X : b.X - Left;
             int pushA = Math.Min(roomA, 400 + Math.Max(0, 400 - roomB));
             int pushB = Math.Min(roomB, 800 - pushA);
-            if (first) { a.EscapeReady = false; GrantShield(ref a, 60); }
-            else { b.EscapeReady = false; GrantShield(ref b, 60); }
+            ref Fighter user = ref (first ? ref a : ref b);
+            user.PowerUnits -= EscapeCost * PowerScale;
+            user.EscapeCooldown = EscapeCooldownFrames;
+            PlatformEffects.OnEscape(ref user);
             PushAway(ref a, -side, pushA);
             PushAway(ref b, side, pushB);
             m.Stop = 6;

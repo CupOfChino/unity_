@@ -1,0 +1,34 @@
+{
+  "id": 902,
+  "name": "试作近卫",
+  "rig": "B",
+  "hint": "后 + J → J → J  折返     ·     L → K  突刺     ·     蓄满后按 前 + L → L → L  破晓",
+  "voices": "",
+  "invulnerableFrames": 10,
+  "stats": { "maxHp": 3000, "attackPower": 75, "attackLevel": 93, "defenseLevel": 89, "speed": 0 },
+  "weapon": "Gladius",
+  "bloodShield": true,
+  "bloodTears": true,
+  "future": false,
+  "light": "Scorch",
+  "heavy": "Burn",
+  "special": "Flow",
+  "skills": [
+    { "skill": "Flow", "multiplier": 0.55, "heavy": "Gouge", "special": "None" },
+    { "skill": "Plunge", "multiplier": 1.1 }
+  ],
+  "routes": [
+    {
+      "id": 9021, "name": "折返", "button": "J", "direction": -1, "cost": 5,
+      "beats": ["Road", "Backcut", "Barrage"]
+    },
+    {
+      "id": 9022, "name": "破晓", "button": "L", "direction": 1, "cost": 20,
+      "super": true, "intro": 36, "portrait": "dawn",
+      "beats": ["Rush", "Heel", "Plunge"]
+    }
+  ],
+  "poses": [
+    { "key": "dawn", "image": "B/raise", "x": 155, "y": 496 }
+  ]
+}

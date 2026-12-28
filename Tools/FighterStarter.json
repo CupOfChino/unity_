@@ -1,0 +1,9 @@
+{
+  "id": 903,
+  "name": "试作新兵",
+  "rig": "A",
+  "invulnerableFrames": 10,
+  "light": "Cut",
+  "heavy": "Point",
+  "special": "Sweep"
+}
