@@ -1,0 +1,53 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Duel.View;
+
+public static class DuelEditor
+{
+    const string Arena = "Assets/Scenes/Arena.unity";
+    [MenuItem("Duel/Run combat checks")]
+    public static void Check()
+    {
+        Debug.Log("[Duel] "+CombatChecks.Run());
+        var files = File.ReadAllLines("Docs/Sources.tsv");
+        for (int i=1; i<files.Length; i++)
+        {
+            string path="Assets/Duel/Resources/Duel/"+files[i].Split('\t')[1];
+            var asset=AssetDatabase.LoadMainAssetAtPath(path);
+            if(asset==null) throw new Exception("Missing resource "+path);
+        }
+        Debug.Log("[Duel] Imported assets verified: "+(files.Length-1));
+    }
+
+    public static void Prepare()
+    {
+        Check();
+        var scene=EditorSceneManager.OpenScene(Arena);
+        if(UnityEngine.Object.FindFirstObjectByType<DuelRunner>()==null)
+        {
+            new GameObject("Duel").AddComponent<DuelRunner>();
+            EditorSceneManager.SaveScene(scene);
+        }
+        PlayerSettings.defaultIsNativeResolution=false;
+        QualitySettings.vSyncCount=1;
+        AssetDatabase.SaveAssets();
+    }
+
+    [MenuItem("Duel/Build Windows")]
+    public static void Build()
+    {
+        Check();
+        var options = new BuildPlayerOptions {
+            scenes=new[]{Arena}, target=BuildTarget.StandaloneWindows64,
+            locationPathName="Builds/Windows/ProjectDuel.exe", options=BuildOptions.None
+        };
+        var summary=BuildPipeline.BuildPlayer(options).summary;
+        Debug.Log("[Duel] Player build: "+summary.result+" / "+summary.totalSize+" B");
+        if(summary.result!=BuildResult.Succeeded) throw new Exception("Player build failed");
+    }
+    public static void Bootstrap() { Prepare(); Build(); }
+}
