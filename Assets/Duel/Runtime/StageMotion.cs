@@ -105,7 +105,9 @@ namespace Duel.View
 
                 // One still per fighter per tick. Separate short pose transitions from
                 // the longer echo needed to see a branch after its wind-up.
-                if(passed) Echo(previous,prior,20,.66f,true);
+                if(now.Mode==Motion.Escape && previous.Mode!=Motion.Escape ||
+                    now.Mode==Motion.Evade && previous.Attacking) Echo(previous,prior,22,.74f,true);
+                else if(passed) Echo(previous,prior,20,.66f,true);
                 else if(branch) Echo(previous,prior,18,.61f);
                 else if(poseChange) Echo(previous,prior,8,.44f);
                 else if(quick && !now.Stunned && (now.Age%5==0 || chase && now.Age==now.Move.Wind-3))

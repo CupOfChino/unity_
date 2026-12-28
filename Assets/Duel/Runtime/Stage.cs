@@ -111,11 +111,26 @@ namespace Duel.View
             bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
             Movement(0,m.P1,ref last1,m.Frame,bind,touching);
             Movement(1,m.P2,ref last2,m.Frame,bind,touching);
+            if(e.Cancels!=0)
+            {
+                Notice=e.Cancels==1?"闪避取消":e.Cancels==2?"对手  ·  闪避取消":"双方  ·  闪避取消";
+                NoticeTime=30;
+                audio.PlayOneShot(sounds["rush"],.32f);
+                if((e.Cancels&1)!=0) Pulse(m.P1.X,125,540,1,.72f,0);
+                if((e.Cancels&2)!=0) Pulse(m.P2.X,125,540,1,.72f,0);
+            }
             if(e.Pass!=0)
             {
                 Notice=e.Pass==2?"交 错":e.Pass>0?"闪身  ·  绕背":"对手  ·  绕背";
                 NoticeTime=25;
                 audio.PlayOneShot(sounds["rush"],.34f);
+            }
+            if(e.PerfectDodges!=0)
+            {
+                bool first=(e.PerfectDodges&1)!=0;
+                Notice=first?"完美闪避  ·  体力 +8":"对手  ·  完美闪避";
+                NoticeTime=32;
+                Pulse(first?m.P1.X:m.P2.X,130,620,1,.9f,0);
             }
             shake*=.77f; zoom*=.86f;
             if(e.Kind!=Contact.Clash && e.Kind!=Contact.Parry)
@@ -125,6 +140,27 @@ namespace Duel.View
             }
             StepDust(m.P1); StepDust(m.P2);
             if(e.Kind==Contact.None) return;
+            if(e.Kind==Contact.Escape)
+            {
+                var actor=e.Source>0?m.P1:m.P2;
+                int center=actor.Drift.Height+145;
+                Notice=e.Source>0?"解困  ·  震退":"对手  ·  解困";
+                NoticeTime=42;
+                contrast=.85f; shake=17; zoom=.072f;
+                Pulse(e.X,center,1290,1,.95f,0);
+                Pulse(e.X,center,925,1,.82f,4);
+                Pulse(e.X,30,1670,.19f,.84f,5);
+                Spawn("flare",e.X,center,1,680,10,0,.94f,14);
+                for(int dir=-1;dir<=1;dir+=2)
+                {
+                    Spawn("spark",e.X,center,dir,890,6,dir*33,.83f,19);
+                    Spawn("streak",e.X+dir*210,center,dir,1180,7,dir*5,.91f,14);
+                    Spawn("dust",e.X+dir*370,38,dir,680,-1,0,.95f,23,6);
+                }
+                audio.PlayOneShot(sounds["heavy"],.52f);
+                audio.PlayOneShot(sounds["counter"],.36f);
+                return;
+            }
             bool steel=e.Kind==Contact.Clash || e.Kind==Contact.Parry;
             bool hard=m.Stop>=8;
             contrast=hard?.53f:steel?.42f:.25f;
@@ -134,6 +170,19 @@ namespace Duel.View
             int height=steel?176:(m.Stop==14?183:151)+lift/2;
             Spawn("spark",e.X,height,e.Direction,steel?530:300,9);
             if (steel || hard) Spawn("flare",e.X,height,1,steel?405:210,8);
+            Fighter source=e.Source>0?m.P1:m.P2;
+            var victim=e.Source>0?m.P2:m.P1;
+            if(victim.Staggered)
+            {
+                Spawn("spark",e.X,height,e.Direction,705,7,12,.92f,19);
+                Spawn("flare",e.X,height,1,535,8,0,.88f,12);
+            }
+            if(e.StaggerHit || (source.Confirm && source.Move.Ender && source.Style.Rank>=4))
+            {
+                zoom+=.024f;
+                Spawn("spark",e.X,height,-e.Direction,900,8,55,.83f,23);
+                Spawn("streak",e.X,height,e.Direction,1300,9,-15,.88f,12);
+            }
             if(steel)
             {
                 Spawn("streak",e.X,height,1,920,7,-12,.68f,12);
@@ -146,10 +195,14 @@ namespace Duel.View
             switch(e.Kind)
             {
                 case Contact.Clash: Notice = e.Source==0 ? "拼   刀" : e.Source>0 ? "拼刀  ·  我方占优" : "拼刀  ·  对手占优"; break;
-                case Contact.Parry: Notice="完美格挡"; break;
+                case Contact.Parry:
+                    Notice=e.Source>0?"对手  ·  完美格挡":e.GuardDelta>0?"完美格挡  ·  体力 +"+e.GuardDelta:"完美格挡";
+                    break;
                 case Contact.Break: Notice="破   防"; break;
-                case Contact.Block: Notice="格   挡"; break;
-                default: Notice=null; break;
+                case Contact.Block:
+                    Notice=e.Source>0?"对手  ·  格挡":e.GuardDelta<0?"格挡  ·  体力 "+e.GuardDelta:"格挡  ·  体力耗尽";
+                    break;
+                default: Notice=e.StaggerHit?"混乱追击  ·  伤害 +25%":null; break;
             }
             NoticeTime=Notice==null?0:29;
         }
@@ -196,7 +249,15 @@ namespace Duel.View
             r.transform.SetPositionAndRotation(new Vector3(f.X,900-Floor+lift,0),
                 Quaternion.Euler(0,0,Lean(f)));
             r.transform.localScale=new Vector3(1-breath*.4f,1+breath,1)*BodyScale;
-            r.color=f.Invincible?new Color(.8f,.85f,1,.52f):f.Stunned && f.Age<3?new Color(1,.63f,.58f):Color.white;
+            r.color=f.Mode==Motion.Escape ? new Color(.68f,.96f,1,.89f) :
+                f.Mode==Motion.Evade && f.Invincible?new Color(.8f,.85f,1,.52f):f.Stunned && f.Age<3?new Color(1,.63f,.58f):Color.white;
+            // Blink the authored sprite itself. Preserve its colours and never cover it in white.
+            if(f.Protection>0 && f.Hp>0)
+            {
+                float phase=(f.Protection-1)%9/8f;
+                float opacity=.55f+.45f*(1-Mathf.Cos(phase*Mathf.PI*2))*.5f;
+                r.color=new Color(1,1,1,opacity);
+            }
             shadow[i].transform.position=new Vector3(f.X,900-Floor-2,0);
             float size=1-Mathf.Min(.38f,lift*.002f);
             shadow[i].transform.localScale=new Vector3(2.55f*size,1.48f*size,1);

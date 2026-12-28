@@ -200,8 +200,210 @@ public static class CombatChecks
         Check(backHit.Kind==Contact.Hit && backHit.Source==-1, "no rear clash");
     }
 
+    static void Ticks(ref Match m, int n, Key a = 0, Key b = 0)
+    {
+        for (int i = 0; i < n; i++) Fight.Step(ref m, a, b);
+    }
+
+    static void Resources()
+    {
+        var m = Match.New();
+        m.P1.Stamina = m.P2.Stamina = 20;
+        Ticks(ref m, 60, 0, Key.Guard);
+        Check(m.P1.Stamina == 38 && m.P2.Stamina == 26, "rest and passive guard recovery");
+        m = Close();
+        Check(UntilContact(ref m, Key.K, Key.Guard).Kind == Contact.Block &&
+            m.P2.Stamina == 92 && m.P2.Posture == 72, "block spends both resources once");
+        Ticks(ref m, 14, 0, Key.Guard);
+        Check(m.P2.Stamina == 92, "block-stun lockout");
+        m = Close();
+        m.P2.Stamina = 3;
+        Check(UntilContact(ref m, Key.J, Key.Guard).Kind == Contact.Block &&
+            m.P2.Stamina == 0 && m.P2.Hp == 1000, "exhausted guard clamps");
+        m = Close();
+        m.P2.Stamina = 38;
+        m.P2.RegenDelay = 30;
+        Ticks(ref m, 4, Key.J);
+        Check(UntilContact(ref m, Key.J, Key.Guard).Kind == Contact.Parry &&
+            m.P2.Stamina == 48 && m.P2.Posture == 100 && m.P2.Style.Points > 0, "precise guard refund");
+        m = Close();
+        m.P2.X = Fight.Right;
+        m.P1.X = Fight.Right - 220;
+        Ticks(ref m, 11, Key.J, Key.Dodge);
+        Check(m.P2.Perfect && m.P2.Stamina == 88 && m.P2.Hp == 1000, "live blade refunds once");
+        m = Match.New();
+        Ticks(ref m, 11, Key.J, Key.Dodge);
+        Check(m.P2.Stamina == 80 && !m.P2.Perfect && m.P1.Style.Points == 0, "no reward for empty air");
+        m = Close();
+        UntilContact(ref m, Key.J, 0);
+        UntilContact(ref m, Key.J, 0);
+        Check(m.P1.Stamina == 95, "same key link free");
+        UntilContact(ref m, Key.K, 0);
+        Check(m.P1.Stamina == 85, "pay only for new button");
+        m = Close();
+        m.P1.Stamina = 0;
+        Fight.Step(ref m, Key.K, 0);
+        Check(!m.P1.Attacking, "no heavy at zero");
+        UntilContact(ref m, Key.J, 0);
+        Ticks(ref m, 15, Key.L);
+        Check(m.P1.Skill == Skill.Cut && m.P1.Stamina == 0, "free light, no unfunded switch");
+        m = Match.New();
+        Fight.Step(ref m, Key.Right, 0); Fight.Step(ref m, 0, 0); Fight.Step(ref m, Key.Right, 0);
+        Check(m.P1.Stamina == 92, "dash cost");
+        m = Match.New();
+        m.P1.Stamina = 19;
+        Ticks(ref m, 1, Key.Dodge);
+        Check(m.P1.Free, "dodge cost required");
+    }
+
+    static void Cancels()
+    {
+        var m = Close();
+        Fight.Step(ref m, Key.L, 0);
+        var e = Fight.Step(ref m, Key.Dodge, 0);
+        Check(e.Cancels == 1 && m.P1.Stamina == 60 && m.P1.Mode == Motion.Evade, "startup cancel");
+        m = Close();
+        Ticks(ref m, 6, Key.J);
+        e = Fight.Step(ref m, Key.Right | Key.Dodge, 0);
+        Check(e.Kind == Contact.Hit && e.Cancels == 0 && m.P1.Stamina == 95, "active blade committed");
+        Ticks(ref m, 8);
+        Check(m.P1.Attacking && m.P1.Age == 9, "cannot dodge active frames");
+        e = Fight.Step(ref m, 0, 0);
+        Check(e.Cancels == 1 && m.P1.Stamina == 65 && m.P1.Direction == 1, "buffered directional cancel");
+        m = Close();
+        UntilContact(ref m, Key.K, Key.Guard);
+        Ticks(ref m, 8, Key.Dodge, Key.Guard);
+        Check(m.P1.Stamina == 50 && m.P1.Mode == Motion.Evade, "blocked cancel");
+        m = Close();
+        m.P1.Stamina = 34;
+        UntilContact(ref m, Key.J, 0);
+        Ticks(ref m, 9, Key.Dodge);
+        Check(m.P1.Attacking && m.P1.Stamina == 29, "no partial payment");
+        m = Match.New();
+        Ticks(ref m, 9, Key.J);
+        Ticks(ref m, 14, Key.Dodge);
+        Check(m.P1.DodgeLock == 0 && m.P1.Free, "no whiff cancel");
+        m = Close();
+        UntilContact(ref m, Key.J, 0);
+        UntilContact(ref m, Key.J, 0);
+        Ticks(ref m, 9, Key.J);
+        Check(m.P1.Move.Ender, "entered ender");
+        Ticks(ref m, 2, Key.Dodge);
+        Check(m.P1.Attacking, "committed finish");
+        UntilContact(ref m, 0, 0);
+        Ticks(ref m, 16, Key.Dodge);
+        Check(m.P1.Attacking && m.P1.Stamina == 95, "no ender recovery cancel");
+    }
+
+    static Match ThreeHits(bool wall, bool holdEarly = false)
+    {
+        Match m = Close();
+        if (wall) { m.P1.X = Fight.Right - 220; m.P2.X = Fight.Right; }
+        UntilContact(ref m, Key.J, 0);
+        UntilContact(ref m, Key.K, Key.Guard);
+        Check(!m.P2.CanEscape(m.P1), "too soon");
+        UntilContact(ref m, Key.J, holdEarly ? Key.Guard : 0);
+        Check(m.P2.CanEscape(m.P1) && !m.P2.EscapeQueued, "third hit opens escape");
+        return m;
+    }
+
+    static void Protection()
+    {
+        var m = ThreeHits(false, true);
+        Ticks(ref m, 11, Key.L, Key.Guard);
+        Check(m.P2.EscapeReady && m.P1.Chasing, "holding guard never spends escape");
+        Fight.Step(ref m, Key.L, 0);
+        Check(Fight.Step(ref m, Key.L, Key.Guard).Kind == Contact.Escape, "fresh guard on pursuit");
+        foreach (bool corner in new[]{false,true})
+        {
+            m = ThreeHits(corner);
+            m.P2.Stamina = 0;
+            int hp = m.P2.Hp, score = m.P1.Style.Points;
+            Fight.Step(ref m, Key.L, Key.Guard);
+            Check(m.P2.EscapeQueued && m.P2.EscapeReady, "tap saved during freeze");
+            var copy = m;
+            Ticks(ref m, 5);
+            Check(!m.P2.EscapeReady && m.P1.EscapeReady && m.P1.Combo == 0 &&
+                m.P1.Style.Points == score && m.P2.Hp == hp && m.P2.Stamina == 0, "one escape with no damage");
+            Ticks(ref m, 22);
+            Check(m.P1.Free && m.P2.Free && m.P2.X - m.P1.X >= 1000, "space at wall after escape");
+            Ticks(ref copy, 27);
+            Check(copy.Equals(m), "escape rewind");
+            var again = ThreeHits(corner);
+            again.P2.EscapeReady = m.P2.EscapeReady;
+            Ticks(ref again, 12, Key.L, Key.Guard);
+            Check(again.P1.Chasing && !again.P2.EscapeQueued, "no second charge");
+        }
+        m = ThreeHits(false);
+        UntilContact(ref m, Key.J, 0);
+        Check(m.P1.Move.Ender && !m.P2.CanEscape(m.P1), "ender locks escape");
+        Ticks(ref m, 12, 0, Key.Guard);
+        Check(m.P2.EscapeReady, "late guard costs nothing");
+
+        foreach (bool swap in new[]{false,true})
+        foreach (int side in new[]{-1,0,1})
+        {
+            m = Close(swap);
+            if (side == 1) { m.P1.X = Fight.Right - 220; m.P2.X = Fight.Right; }
+            if (side == -1) { m.P1.X = Fight.Left + 220; m.P2.X = Fight.Left; }
+            m.P2.EscapeReady = false;
+            foreach (Key key in new[]{Key.J,Key.K,Key.J,Key.L,Key.J,Key.K})
+                UntilContact(ref m, key, m.P1.Combo == 0 ? Key.None : Key.Guard);
+            Check(m.P1.Combo == 6 && m.P2.Staggered && m.P1.Style.Rank >= 4 &&
+                m.P2.Hp == (swap ? 646 : 670), "full finish, unchanged damage");
+            Ticks(ref m, m.Stop + 22, 0, Key.J);
+            Check(m.P2.Staggered && m.P2.Drift.Height == 0 && !m.P2.Invincible &&
+                Math.Abs(m.P1.X - m.P2.X) >= Fight.StaggerDistance + Fight.Gap, "stagger flight and corner recoil");
+            var chase = m;
+            for (int i = 0; i < 8 && !chase.P1.Free; i++) Fight.Step(ref chase, 0, 0);
+            Key dir = chase.P1.X < chase.P2.X ? Key.Right : Key.Left;
+            Fight.Step(ref chase, dir, 0); Fight.Step(ref chase, 0, 0);
+            Ticks(ref chase, 9, dir);
+            int prior = chase.P2.Hp;
+            chase.P2.EscapeReady = true;
+            var bonus = UntilContact(ref chase, Key.L, 0);
+            Check(bonus.StaggerHit && chase.P1.Combo == 7 && chase.P2.Invincible &&
+                prior - chase.P2.Hp == chase.P1.Move.Damage * 60 * 125 / 10000, "one manual stagger bonus");
+            Check(!chase.P2.CanEscape(chase.P1), "cannot waste escape after stagger cashout");
+            Ticks(ref chase, 30, Key.L, Key.Guard);
+            Check(chase.P2.Free && chase.P2.Invincible && chase.P2.EscapeReady && !chase.P1.Chasing &&
+                chase.P2.Hp == prior - (swap ? 57 : 58), "no second bonus or follow");
+            Ticks(ref m, Fight.StaggerTime - 23, 0, Key.Guard);
+            Check(m.P2.Staggered && !m.P2.Free, "cannot act during stagger");
+            Fight.Step(ref m, 0, Key.Guard);
+            Check(m.P2.Mode == Motion.Guard && m.P2.Invincible && m.P1.Combo == 0, "guard on recovery");
+            m.P1.X = 680; m.P2.X = 900;
+            var protectedState = m;
+            Ticks(ref protectedState, 12, Key.J);
+            Check(protectedState.P2.Hp == m.P2.Hp, "no hit during white flash");
+            var attack = m;
+            Fight.Step(ref attack, 0, Key.J);
+            Check(attack.P2.Attacking && !attack.P2.Invincible, "offense ends protection");
+            Ticks(ref m, 18, 0, Key.Guard);
+            Check(!m.P2.Invincible && UntilContact(ref m, Key.J, Key.Guard).Kind == Contact.Block,
+                "actual guard after wakeup");
+        }
+        m = ThreeHits(false);
+        m.P2.StunTicks = Fight.StunLimit - 1;
+        Ticks(ref m, 30, Key.L);
+        Check(m.P2.Free, "continuous stun cap");
+        m = Close();
+        UntilContact(ref m, Key.J, 0);
+        int first = m.P1.Style.Points;
+        Ticks(ref m, 34);
+        m.P1.X = 680; m.P2.X = 900;
+        UntilContact(ref m, Key.J, 0);
+        Check(m.P1.Style.Points == first + first / 2, "repeated opener discount");
+        int scoreBefore = m.P1.Style.Points;
+        Ticks(ref m, m.Stop + 140);
+        Check(m.P1.Style.Points < scoreBefore, "inactivity decay");
+    }
+
     public static string Run()
     {
+        Resources();
+        Cancels();
+        Protection();
         Spacing();
         Footwork();
         var m = Close();
@@ -305,6 +507,6 @@ public static class CombatChecks
             test.P1.X=Fight.Left+220; test.P2.X=Fight.Left;
             Check(count==Routes(test,first,key,1), "left corner routes");
         }
-        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, tap, hold, stop, stride replay, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI and rewind";
+        return "OK: "+paths+" tap routes at center and both walls, launch, late cancel, aerial pursuit, wall recoil, clash, advantage, decay, parry, block, break, dodge, dash, tap, hold, stop, stride replay, pass, rear counter, 6 held routes, side switch, input buffer, manual route, kick timing, KO, timeout, AI, rewind, stamina, style, cancel gates, guard escape, wall reset, stagger chase and protected recovery";
     }
 }

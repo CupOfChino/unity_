@@ -41,6 +41,8 @@ namespace Duel.View
             {
                 case Motion.Walk: return val ? (f.Direction == f.Face ? "dash1" : "draw") : "run";
                 case Motion.Dash: return val ? "dash2" : "run";
+                case Motion.Stagger: return val ? "hurt" : "recoil";
+                case Motion.Escape:
                 case Motion.Guard:
                 case Motion.Block: return val ? "guard" : "brace";
                 case Motion.Evade: return val ? "dodge" : "sink";

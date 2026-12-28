@@ -24,8 +24,13 @@ namespace Duel.Core
         }
     }
 
-    public struct Fighter
+    public partial struct Fighter
     {
+        public Style Style;
+        public int Stamina, RegenDelay, RegenFraction, Load, StunTicks, Protection;
+        public Key RouteKey;
+        public int DodgeDirection;
+        public bool EscapeReady, EscapeQueued;
         public Role Role;
         public Motion Mode;
         public Skill Skill;
@@ -41,11 +46,11 @@ namespace Duel.Core
         public Move Move => MoveBook.Get(Skill);
         public bool Attacking => Mode == Motion.Attack;
         public bool Active => Attacking && !Spent && Age >= Move.Wind && Age < Move.Wind + Move.Active;
-        public bool Invincible => Mode == Motion.Evade && Age >= 1 && Age <= 10;
+        public bool Invincible => Protected || Dodging;
         public bool Free => Mode == Motion.Idle || Mode == Motion.Walk || Mode == Motion.Guard;
-        public bool Stunned => Mode == Motion.Stun || Mode == Motion.Broken;
+        public bool Stunned => Mode == Motion.Stun || Mode == Motion.Broken || Staggered;
         public static Fighter New(Role role, int x, int face) =>
-            new Fighter {Role = role, X = x, Face = face, Hp = 1000, Posture = 100};
+            new Fighter {Role = role, X = x, Face = face, Hp = 1000, Posture = 100, Stamina = 100, EscapeReady = true};
     }
 
     // A complete snapshot has value semantics. Rendering, sound and device polling live outside it.
@@ -66,12 +71,12 @@ namespace Duel.Core
     public struct Feedback
     {
         public Contact Kind;
-        public bool Swing1, Swing2;
+        public bool Swing1, Swing2, StaggerHit;
         public Skill Move1, Move2;
-        public int Source, X, Direction, Pass;
+        public int Source, X, Direction, Pass, Cancels, PerfectDodges, GuardDelta;
     }
 
-    public static class Fight
+    public static partial class Fight
     {
         public const int Rate = 60, Width = 3800, Left = 225, Right = Width - Left, Gap = 202;
         public const int WalkSpeed = 22, RunSpeed = 30, BackSpeed = 18, DashSpeed = 68;
@@ -91,9 +96,14 @@ namespace Duel.Core
                 else { Slide(ref a); Slide(ref b); }
                 return eventData;
             }
+            // Only a fresh guard press inside a live window may spend the match charge.
+            // Queue it through impact freeze, including a tap released before the thaw.
+            if ((one & ~a.Previous & Key.Guard) != 0 && a.CanEscape(b)) a.EscapeQueued = true;
+            if ((two & ~b.Previous & Key.Guard) != 0 && b.CanEscape(a)) b.EscapeQueued = true;
             Read(ref a, one);
             Read(ref b, two);
             if (m.Stop > 0) { m.Stop--; return eventData; }
+            if (a.EscapeQueued || b.EscapeQueued) return Escape(ref m, a.EscapeQueued);
             if (!m.Training) m.Remaining--;
             int startA = a.X, startB = b.X;
             int facing = startA < startB ? 1 : -1;
@@ -101,12 +111,17 @@ namespace Duel.Core
             // allow for the other player's stride before switching to a running pose.
             int room = Math.Abs(startA - startB) - Gap;
             bool runwayA = HasRunway(room, b), runwayB = HasRunway(room, a);
-            Advance(ref a, one, facing, runwayA);
-            Advance(ref b, two, -facing, runwayB);
+            bool followA = b.Stunned && !b.Staggered && !b.Protected, followB = a.Stunned && !a.Staggered && !a.Protected;
+            if (Advance(ref a, one, facing, runwayA, followA)) eventData.Cancels |= 1;
+            if (Advance(ref b, two, -facing, runwayB, followB)) eventData.Cancels |= 2;
+            if (!b.Stunned) a.Combo = 0;
+            if (!a.Stunned) b.Combo = 0;
             Slide(ref a); Slide(ref b);
             // Only confirmed follow-ups chase. Both targets have already moved this tick.
             Chase(ref a, b);
             Chase(ref b, a);
+            if (NarrowEscape(ref a, b, facing)) eventData.PerfectDodges |= 1;
+            if (NarrowEscape(ref b, a, -facing)) eventData.PerfectDodges |= 2;
             eventData.Pass = PassBehind(ref a, ref b, facing);
             if (eventData.Pass != 0) facing = -facing;
             if (facing > 0) Separate(ref a, ref b, startA, startB);
@@ -138,8 +153,6 @@ namespace Duel.Core
                 eventData.Swing1 &= a.Attacking;
                 eventData.Swing2 &= b.Attacking;
             }
-            if (!b.Stunned) a.Combo = 0;
-            if (!a.Stunned) b.Combo = 0;
             if (m.Training && !b.Stunned) b.Hp = 1000;
             return eventData;
         }
@@ -148,12 +161,18 @@ namespace Duel.Core
         {
             var down = held & ~f.Previous;
             f.Previous = held;
+            if (f.Staggered || f.Mode == Motion.Escape) return;
             var action = down & (Key.Attacks | Key.Dodge);
             if (action != 0) { f.Buffer = action; f.BufferTime = 11; }
             int tap = (down & Key.Left) != 0 ? -1 : (down & Key.Right) != 0 ? 1 : 0;
-            if ((action & Key.Dodge) != 0) { f.TapTime = 0; return; }
+            if ((action & Key.Dodge) != 0)
+            {
+                f.DodgeDirection = ((held & Key.Right) != 0 ? 1 : 0) - ((held & Key.Left) != 0 ? 1 : 0);
+                f.TapTime = 0;
+                return;
+            }
             if (tap == 0) return;
-            if (f.Tap == tap && f.TapTime > 0 && f.Free && f.Hp > 0)
+            if (f.Tap == tap && f.TapTime > 0 && f.Free && f.Hp > 0 && Pay(ref f, DashCost))
             {
                 f.TapTime = 0;
                 Enter(ref f, Motion.Dash, 10);
@@ -170,13 +189,19 @@ namespace Duel.Core
             f.Skill = Skill.None;
         }
 
-        static void Start(ref Fighter f, Skill skill, bool follow = false)
+        static bool Start(ref Fighter f, Skill skill, Key key, bool follow = false)
         {
+            int cost = follow && key == f.RouteKey ? 0 : key == Key.L ? 15 : key == Key.K ? 10 : 5;
+            if (key == Key.J && !follow) cost = Math.Min(cost, f.Stamina);
+            if (!Pay(ref f, cost)) { f.Buffer = 0; return false; }
+            f.RouteKey = key;
+            f.Protection = 0;
             Enter(ref f, Motion.Attack, MoveBook.Get(skill).Total);
             f.Skill = skill; f.Buffer = 0;
             f.Chasing = follow;
             f.Lunging = !follow && f.Riposte > 0;
             f.Riposte = 0;
+            return true;
         }
 
         static bool HasRunway(int room, Fighter other)
@@ -200,10 +225,14 @@ namespace Duel.Core
             f.Stride += step;
         }
 
-        static void Advance(ref Fighter f, Key held, int facing, bool runway)
+        static bool Advance(ref Fighter f, Key held, int facing, bool runway, bool canFollow)
         {
+            bool cancelled = false;
+            bool endingAttack = f.Attacking && f.Age + 1 >= f.Length;
+            if (endingAttack && (f.Buffer & Key.Dodge) != 0) f.Buffer = 0;
+            Recover(ref f);
             f.Age++;
-            if (f.Length > 0 && f.Age >= f.Length) Enter(ref f, Motion.Idle);
+            AdvanceRecovery(ref f);
             if (f.TapTime > 0) f.TapTime--;
             if (f.Riposte > 0) f.Riposte--;
             if (f.ParryLock > 0) f.ParryLock--;
@@ -214,10 +243,23 @@ namespace Duel.Core
             if (f.BufferTime == 0) f.Buffer = 0;
             else f.BufferTime--;
             int dir = ((held & Key.Right) != 0 ? 1 : 0) - ((held & Key.Left) != 0 ? 1 : 0);
-            if (f.Attacking && f.Confirm && f.Age >= f.Move.Wind + 4 && f.Age <= f.Move.Wind + 10)
+            if (f.Attacking && (f.Buffer & Key.Dodge) != 0)
             {
-                Skill branch = f.Move.Chain(f.Buffer != 0 ? f.Buffer : held);
-                if (branch != 0) Start(ref f, branch, true);
+                int cost = f.CancelCost;
+                if (cost > 0 && f.DodgeLock == 0 && Pay(ref f, cost))
+                {
+                    f.Face = facing;
+                    Evade(ref f, f.DodgeDirection);
+                    cancelled = true;
+                }
+                else if (f.Move.Ender || f.DodgeLock > 0 ||
+                         f.Age >= f.Move.Wind + f.Move.Active) f.Buffer = 0;
+            }
+            if (canFollow && f.Attacking && f.Confirm && f.Age >= f.Move.Wind + 4 && f.Age <= f.Move.Wind + 10)
+            {
+                Key link = Button(f.Buffer != 0 ? f.Buffer : held);
+                Skill branch = f.Move.Chain(link);
+                if (branch != 0) Start(ref f, branch, link, true);
             }
 
             bool counter = f.Crossed && f.Age >= 11 && (f.Buffer & Key.Attacks) != 0;
@@ -226,14 +268,10 @@ namespace Duel.Core
                 bool turned = f.Face != facing;
                 f.Face = facing;
                 Skill open = MoveBook.First(f.Role, f.Buffer);
-                if ((f.Buffer & Key.Dodge) != 0 && f.DodgeLock == 0)
-                {
-                    Enter(ref f, Motion.Evade, 20);
-                    f.Direction = dir == 0 ? -f.Face : dir;
-                    f.DodgeLock = 46; f.Buffer = 0;
-                }
-                else if (open != 0) Start(ref f, open);
-                else if ((held & Key.Guard) != 0)
+                bool dodged = (f.Buffer & Key.Dodge) != 0 && f.DodgeLock == 0 && Pay(ref f, EvadeCost);
+                if (dodged) Evade(ref f, f.DodgeDirection);
+                bool opened = !dodged && open != 0 && Start(ref f, open, Button(f.Buffer));
+                if (!dodged && !opened && (held & Key.Guard) != 0)
                 {
                     if (f.Mode != Motion.Guard)
                     {
@@ -242,7 +280,7 @@ namespace Duel.Core
                         f.ParryLock = 24;
                     }
                 }
-                else
+                else if (!dodged && !opened)
                 {
                     var mode = dir == 0 ? Motion.Idle : Motion.Walk;
                     if (mode != f.Mode || dir != f.Direction || turned) Enter(ref f, mode);
@@ -267,6 +305,7 @@ namespace Duel.Core
                 if (elapsed > 0 && elapsed <= steps)
                     f.X += f.Face * (travel * elapsed / steps - travel * (elapsed - 1) / steps);
             }
+            return cancelled;
         }
 
         static void Slide(ref Fighter f)
@@ -287,7 +326,7 @@ namespace Duel.Core
         // Keep an attack's original facing through recovery. Only a forward evade
         // may pass through a body. A backstep, dash or blocked exit preserves sides.
         static bool Passing(Fighter f, int facing) =>
-            f.Invincible && !f.Crossed && f.Direction == facing && f.Face == facing;
+            f.Dodging && !f.Crossed && f.Direction == facing && f.Face == facing;
 
         static int PassBehind(ref Fighter a, ref Fighter b, int facing)
         {
@@ -315,7 +354,10 @@ namespace Duel.Core
             f.Face = -direction;
             f.Crossed = true;
             if (other.Attacking && !other.Spent && other.Age < other.Move.Wind + other.Move.Active)
+            {
                 f.Riposte = 25 - f.Age;
+                f.Style.Earn(36);
+            }
             return true;
         }
 
@@ -348,6 +390,7 @@ namespace Duel.Core
         static void Rebound(ref Fighter f, int advantage)
         {
             Charge(ref f);
+            f.Style.Earn(advantage > 0 ? 42 : 22);
             Enter(ref f, Motion.Recoil, advantage > 0 ? 4 : advantage < 0 ? 16 : 8);
             int distance = advantage > 0 ? 112 : advantage < 0 ? 350 : 228;
             f.Drift = new Impulse(-f.Face * distance, Math.Min(10, f.Length - 1));
@@ -358,6 +401,7 @@ namespace Duel.Core
         static int Strike(ref Fighter src, ref Fighter dst, ref Feedback data)
         {
             var move = src.Move;
+            data.StaggerHit = dst.Staggered;
             data.X = dst.X - src.Face * 37;
             data.Direction = src.Face;
             src.Spent = true;
@@ -373,9 +417,15 @@ namespace Duel.Core
                     src.Drift = new Impulse(-src.Face * 268, 8);
                     dst.Riposte = 17;
                     Charge(ref dst);
+                    dst.Style.Earn(52);
+                    data.GuardDelta = Math.Min(10, 100 - dst.Stamina);
+                    dst.Stamina += data.GuardDelta;
                     Enter(ref dst, Motion.Block, 3);
                     return 8;
                 }
+                data.GuardDelta = -Math.Min(8, dst.Stamina);
+                dst.Stamina += data.GuardDelta;
+                dst.RegenDelay = 30;
                 dst.Posture = Math.Max(0, dst.Posture - move.Pressure);
                 dst.Quiet = 80;
                 if (dst.Posture > 0)
@@ -398,7 +448,26 @@ namespace Duel.Core
             dst.Face = -src.Face;
             src.Confirm = true;
             src.Combo++;
-            dst.Hp = Math.Max(0, dst.Hp - move.Damage * Math.Max(60, 110 - src.Combo * 10) / 100);
+            src.Style.Hit(src);
+            dst.Style.Hurt();
+            int scale = Math.Max(60, 110 - src.Combo * 10);
+            int damage = move.Damage * scale * (data.StaggerHit ? 125 : 100) / 10000;
+            dst.Hp = Math.Max(0, dst.Hp - damage);
+            dst.Load = Math.Min(LoadLimit, dst.Load + Impact(src.Skill));
+            if (data.StaggerHit)
+            {
+                // No new branch, hit-stun loop or second stagger off this opening.
+                // The victim is protected through the short recoil, then free to move.
+                dst.Protection = SafeTime + move.Flight + 1;
+                dst.Length = move.Flight + 1;
+                dst.Load = dst.StunTicks = 0;
+                src.Style.Earn(36);
+            }
+            else if (dst.Load >= LoadLimit && dst.Hp > 0)
+            {
+                Enter(ref dst, Motion.Stagger, StaggerTime);
+                dst.TapTime = 0;
+            }
             dst.Buffer = 0;
             if (src.Skill == Skill.Sweep)
             {
@@ -410,12 +479,14 @@ namespace Duel.Core
             }
             // Resolve after a side switch. At a wall the unused distance recoils onto
             // the attacker, leaving room to dash back in even on a corner combo.
-            int ticks = move.Flight;
+            int ticks = dst.Staggered ? 22 : move.Flight;
+            int distance = dst.Staggered ? StaggerDistance : move.Knockback;
+            int lift = dst.Staggered ? 196 : move.Lift;
             int room = src.Face > 0 ? Right - dst.X : dst.X - Left;
-            int knock = Math.Min(move.Knockback, room);
-            dst.Drift = new Impulse(src.Face * knock, ticks, move.Lift, previousHeight);
-            if (knock < move.Knockback)
-                src.Drift = new Impulse(-src.Face * (move.Knockback - knock), ticks);
+            int knock = Math.Min(distance, room);
+            dst.Drift = new Impulse(src.Face * knock, ticks, lift, previousHeight);
+            if (knock < distance)
+                src.Drift = new Impulse(-src.Face * (distance - knock), ticks);
             return src.Skill == Skill.Silence ? 14 : move.Ender ? 8 : 5;
         }
     }

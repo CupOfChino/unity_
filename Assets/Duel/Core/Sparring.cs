@@ -30,7 +30,9 @@ namespace Duel.Core
         {
             if (m.Training || m.Over || m.Knockout) return 0;
             Fighter self = m.P2, other = m.P1;
-            if (self.Stunned || self.Mode == Motion.Recoil || self.Mode == Motion.Block)
+            if (self.CanEscape(other) && self.Hp <= 700 && other.Chasing && !other.Spent)
+                return held = Key.Guard;
+            if (self.Stunned || self.Mode == Motion.Escape || self.Mode == Motion.Recoil || self.Mode == Motion.Block)
             {
                 // Release the previous attack so a fresh press after the bind can counter.
                 dashTicks = ticks = 0;
@@ -40,6 +42,17 @@ namespace Duel.Core
             {
                 if (self.Confirm) ticks = 0;
                 return held;
+            }
+            if (other.Staggered && dashTicks == 0 && self.Stamina >= 15)
+            {
+                // Chase through the same dash and reach checks as a human player.
+                if (self.Mode == Motion.Dash && self.Age >= 9)
+                {
+                    ticks = 8;
+                    return held = Key.L;
+                }
+                if (self.Free && self.Stamina >= Fight.DashCost + 15 && other.Age < 29)
+                    return DoubleTap(self.X < other.X ? Key.Right : Key.Left);
             }
             if (dashTicks > 0)
             {
@@ -56,9 +69,20 @@ namespace Duel.Core
             int roll = Roll(100);
             if (self.Attacking)
             {
+                if (self.Confirm && !self.Move.Ender && self.Stamina < 15)
+                    return held = self.RouteKey;
+                if (!self.Move.Ender && self.Spent && roll >= 91 && self.Stamina >= 40 && self.DodgeLock == 0)
+                    return held = Key.Dodge | away;
                 if (self.Confirm && !self.Move.Ender && roll < 82)
                     return held = roll < 29 ? Key.J : roll < 56 ? Key.K : Key.L;
                 return held = 0;
+            }
+            if (self.Free && self.Stamina < 15)
+            {
+                if (other.Attacking && d < 490 && roll < 65) return held = Key.Guard;
+                if (d > 650) return held = forward;
+                if (d < 355 && roll < 52) return held = Key.J;
+                return held = roll < 77 ? away : forward;
             }
             if (self.Crossed && self.Age < 8) { ticks = 2; return held = 0; }
             if (self.Riposte > 0 && d < 805)

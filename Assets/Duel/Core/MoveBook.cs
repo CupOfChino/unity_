@@ -10,8 +10,8 @@ namespace Duel.Core
     }
 
     public enum Role { Val, Verg }
-    public enum Motion { Idle, Walk, Dash, Evade, Guard, Attack, Recoil, Stun, Block, Broken }
-    public enum Contact { None, Clash, Parry, Block, Break, Hit }
+    public enum Motion { Idle, Walk, Dash, Evade, Guard, Attack, Recoil, Stun, Block, Broken, Stagger, Escape }
+    public enum Contact { None, Clash, Parry, Block, Break, Hit, Escape }
     public enum Skill
     {
         None, Cut, Rise, Point, Pierce, Sweep, Return, Sever,

@@ -16,6 +16,7 @@ namespace Duel.View
         Match match;
         bool swap, training, pause, replay, debug, started, smoke, dummyAttack;
         int cursor;
+        bool guideHeld;
         Key pending, held;
         double accumulator;
         float clock;
@@ -49,7 +50,7 @@ namespace Duel.View
             bot=new Sparring(731);
             stage.Reset(); hud.Reset();
             pause=false; started=replay=fromTape; cursor=0;
-            accumulator=0; pending=held=0; dummyAttack=false;
+            accumulator=0; pending=held=0; dummyAttack=guideHeld=false;
         }
 
         void Update()
@@ -90,8 +91,21 @@ namespace Duel.View
                 if(Input.GetKey(Keyboard[i])) held|=(Key)(1<<i);
                 if(Input.GetKeyDown(Keyboard[i])) pending|=(Key)(1<<i);
             }
+            guideHeld=training && Input.GetKey(KeyCode.Space);
             if(training && Input.GetKeyDown(KeyCode.Space)) dummyAttack=true;
             if((held|pending)!=0 || dummyAttack) started=true;
+        }
+
+        // Tapping Space still sends one light. Holding it follows a six-hit route;
+        // record every actual dummy input so that replay needs no special cases.
+        static readonly Key[] Drill={Key.J,Key.K,Key.J,Key.L,Key.J,Key.K};
+        Key OpponentKey()
+        {
+            if(!training) return bot.Next(match);
+            if(dummyAttack) return Key.J;
+            var f=match.P2;
+            if(!guideHeld || !f.Attacking || f.Move.Ender || f.Combo>=Drill.Length) return 0;
+            return Drill[f.Combo];
         }
 
         void Advance(Key key)
@@ -106,7 +120,7 @@ namespace Duel.View
             }
             else
             {
-                cpu=dummyAttack?Key.J:bot.Next(match);
+                cpu=OpponentKey();
                 dummyAttack=false;
                 tape.Add((ushort)((int)key|((int)cpu<<8)));
             }
@@ -212,6 +226,49 @@ namespace Duel.View
             yield return Capture(directory,"kick");
             for(int n=0;n<18;n++) Advance(0);
             yield return Capture(directory,"kickflight");
+            for(int n=0;n<17;n++) Advance(0);
+            if(!match.P2.Staggered) { Debug.LogError("No stagger"); Application.Quit(22); yield break; }
+            yield return Capture(directory,"stagger");
+            for(int n=0;n<60 && match.P2.Staggered;n++) Advance(0);
+            if(match.P2.Protection!=Fight.SafeTime) { Debug.LogError("No timeout"); Application.Quit(28); yield break; }
+            yield return Capture(directory,"protected");
+            for(int n=0;n<4;n++) Advance(0);
+            yield return Capture(directory,"visible");
+            swap=false; Begin(false); started=true;
+            while(match.P2.X-match.P1.X>235) Advance(Key.Right);
+            for(int n=0;n<12;n++) Advance(Key.K);
+            for(int n=0;n<12;n++) Advance(Key.Dodge);
+            if(match.P1.Mode!=Motion.Evade || match.P1.Stamina!=60)
+                { Debug.LogError("No hit cancel"); Application.Quit(23); yield break; }
+            yield return Capture(directory,"cancel");
+            Begin(false); started=true;
+            while(match.P2.X-match.P1.X>235) Advance(Key.Right);
+            dummyAttack=guideHeld=true;
+            for(int n=0;n<90 && !match.P1.CanEscape(match.P2);n++) Advance(0);
+            if(!match.P1.CanEscape(match.P2)) { Debug.LogError("No window"); Application.Quit(24); yield break; }
+            yield return Capture(directory,"window");
+            for(int n=0;n<14;n++) Advance(n==0?Key.Guard:0);
+            if(match.P1.EscapeReady || match.P2.Mode!=Motion.Escape) { Debug.LogError("No escape"); Application.Quit(25); yield break; }
+            yield return Capture(directory,"escape");
+            original=match;
+            Begin(true);
+            while(cursor<tape.Count) Advance(0);
+            if(!original.Equals(match)) { Debug.LogError("Escape replay mismatch"); Application.Quit(26); yield break; }
+            Begin(false); started=true;
+            while(match.P2.X-match.P1.X>235) Advance(Key.Right);
+            for(int n=0;n<160 && !match.P2.Staggered;n++)
+                Advance(Drill[Math.Min(5,match.P1.Combo)]);
+            if(!match.P2.Staggered || match.P1.Style.Rank<4) { Debug.LogError("No graded finish"); Application.Quit(27); yield break; }
+            for(int n=0;n<19;n++) Advance(0);
+            yield return Capture(directory,"finish");
+            for(int n=0;n<24 && !match.P1.Free;n++) Advance(0);
+            Key direction=match.P1.X<match.P2.X?Key.Right:Key.Left;
+            Advance(direction); Advance(0);
+            for(int n=0;n<9;n++) Advance(direction);
+            for(int n=0;n<16 && match.P2.Staggered;n++) Advance(Key.L);
+            if(!match.P2.Invincible || match.P1.Combo!=7) { Debug.LogError("No follow-up"); Application.Quit(29); yield break; }
+            for(int n=0;n<4;n++) Advance(0);
+            yield return Capture(directory,"bonus");
             Begin(false); started=true;
             for(int n=0;n<100;n++) Step(Key.Right,Key.Right);
             if(match.P2.X!=Fight.Right || match.P2.Stride!=0 || match.P1.Running)

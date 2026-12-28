@@ -25,7 +25,7 @@ namespace Duel.View
             public Sprite[] frames;
             public ValencinaLayers.Frame[] native;
             public int tick,duration,face,follow;
-            public float x,y,width,stretch,dx,dy,pivot;
+            public float x,y,width,growth,stretch,dx,dy,pivot;
             public Color tint;
             public bool flip,vertical,linearFade;
             public Sprite ghost;
@@ -39,6 +39,18 @@ namespace Duel.View
         {
             for(int i=0;i<particles.Length;i++)
                 particles[i]=new Particle {renderer=Renderer("Effects "+i,5)};
+            // Expanding shock front, drawn behind the combatants during a guard escape.
+            var ring=new Texture2D(256,256,TextureFormat.RGBA32,false);
+            for(int x=0;x<256;x++)
+            for(int y=0;y<256;y++)
+            {
+                float d=119-new Vector2(x-127.5f,y-127.5f).magnitude;
+                float edge=Mathf.Clamp01(1-Mathf.Abs(d)*.6f);
+                float tail=d<0?0:.4f*Mathf.Exp(-d*.085f);
+                ring.SetPixel(x,y,new Color(.55f+edge*.45f,.95f,1,Mathf.Clamp01(edge+tail)));
+            }
+            ring.Apply();
+            clips.Add("ring",new[]{Sprite.Create(ring,new Rect(0,0,256,256),new Vector2(.5f,.5f),1)});
             regular=particles[0].renderer.sharedMaterial;
             silhouette=new Material(Resources.Load<Shader>("Duel/PoseEcho"));
             Clip("arc",16); Clip("dust",17); Clip("flare",12); Clip("kick",12);
@@ -55,7 +67,7 @@ namespace Duel.View
             if(p.ghost!=null) p.renderer.sharedMaterial=regular;
             p.linearFade=false;
             p.frames=null; p.native=null; p.ghost=null; p.follow=windingBody;
-            p.face=face; p.x=x; p.y=y; p.dx=p.dy=p.angle=0;
+            p.face=face; p.x=x; p.y=y; p.growth=p.dx=p.dy=p.angle=0;
             p.duration=life; p.tick=-delay; p.stretch=1; p.tint=Color.white;
             p.flip=p.vertical=false;
             p.renderer.enabled=false;
@@ -71,6 +83,14 @@ namespace Duel.View
             p.tint.a=alpha;
             Show(p);
         }
+        void Pulse(float x,float height,float growth,float stretch,float alpha,int delay)
+        {
+            var p=New(x,height,1,-1,22,delay);
+            p.frames=clips["ring"];
+            p.width=160; p.growth=growth; p.stretch=stretch; p.tint.a=alpha;
+            Show(p);
+        }
+
         static void Show(Particle p)
         {
             var r=p.renderer;
@@ -97,7 +117,7 @@ namespace Duel.View
             else
             {
                 r.sprite=p.frames[Mathf.Min(p.frames.Length-1,(int)(t*p.frames.Length))];
-                sx=p.width/r.sprite.rect.width; sy=sx*p.stretch;
+                sx=(p.width+p.growth*(2-t)*t)/r.sprite.rect.width; sy=sx*p.stretch;
             }
             r.enabled=true;
             r.flipX=(p.face<0)!=p.flip; r.flipY=p.vertical;
