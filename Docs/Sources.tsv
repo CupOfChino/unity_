@@ -1,0 +1,165 @@
+source_path	target_relative_to_Duel_resources	git_blob
+mods/boss战 瓦伦希娜/resource/idle_#596.png	A/idle.png	e80493e6fcb978eef4d95aaed11bc45db75d8f93
+mods/boss战 瓦伦希娜/resource/mov.png	A/dash1.png	c22538f63638fb688a5234454bc41bb072c5f2bf
+mods/boss战 瓦伦希娜/resource/gud_#346.png	A/guard.png	7378ec65209e22c7ec69ebda35652c77aa4640fb
+mods/boss战 瓦伦希娜/resource/miss.png	A/dodge.png	65eb040d8364eb4fbda172e257f6642c8df63d14
+mods/boss战 瓦伦希娜/resource/dmg_#100.png	A/hurt.png	14979e8a639d21f31b98115ede6a123d4bddbec5
+mods/boss战 瓦伦希娜/resource/dead_#168.png	A/fallen.png	e52c3712d2099e9c39c5e79aa47f8eba23eafa74
+mods/boss战 瓦伦希娜/resource/skill1_2.png	A/draw.png	c133d57da81a0951596c0c2a2b3a6a87715f5225
+mods/boss战 瓦伦希娜/resource/skill1_3.png	A/dash2.png	5ad80764b9584b38bf2c05998b9fb0e7c67e20cb
+mods/boss战 瓦伦希娜/resource/skill1_4.png	A/rise.png	e88cec81af95ac7256714a1278260282d736a5ff
+mods/boss战 瓦伦希娜/resource/skill1_5_#471.png	A/rise_end.png	ce42425661539baea06302b68518f14fcc55de66
+mods/boss战 瓦伦希娜/resource/skill1_7.png	A/cut_lower.png	0aad4640fd25d22942e83b9316cdb46ee5f246bd
+mods/boss战 瓦伦希娜/resource/skill2_2.png	A/thrust_ready.png	4d90d5fa574642da5cc888fe9b00a61731f30479
+mods/boss战 瓦伦希娜/resource/skill2_3-5.png	A/aim.png	8615410949c87c404794ada9f21c00876f368452
+mods/boss战 瓦伦希娜/resource/skill2_4-6.png	A/aim_double.png	b7c76b5b49c5c0c3841b0102dda5f08643a5ad36
+mods/boss战 瓦伦希娜/resource/skill2_7.png	A/thrust_out1.png	fb1fa9de171dc6bfd54b2cc3425e8e293979f37e
+mods/boss战 瓦伦希娜/resource/skill2_8_#418.png	A/thrust_out2.png	c219c491d8425c709c5b8757e4302368a6a9876b
+mods/boss战 瓦伦希娜/resource/skill2_9.png	A/cross.png	6dfd69a5a670a62686a9adb69464f017d585b50a
+mods/boss战 瓦伦希娜/resource/skill2_10.png	A/cross_out1.png	32fbe05b869a70bbde13cc294de08bef790f5e0c
+mods/boss战 瓦伦希娜/resource/skill2_11.png	A/cross_out2.png	ebd8352a66c0cfd767400b0f2900ecc62a2eaebf
+mods/boss战 瓦伦希娜/resource/skill3_4.png	A/finish_cut.png	193c0ebf413682a74ed83eb3ce5700534f20b0c1
+mods/boss战 瓦伦希娜/resource/skill3_5_#190.png	A/finish_turn.png	82750859cd7cbe36623ce880187e082775df994d
+mods/boss战 瓦伦希娜/resource/skill3_9.png	A/finish_guard.png	31981b8351b3ce008e6cff36938a81817fd92e07
+mods/boss战 瓦伦希娜/resource/skill3_10.png	A/finish_dash.png	44b5be46b827461e79f9344a422e6740fa4d7941
+mods/boss战 瓦伦希娜/resource/skill3_11.png	A/finish_spin.png	bd4210481cfe74f6ca539495bc78ed606f9e6da3
+mods/boss战 瓦伦希娜/resource/skill3_12_#632.png	A/finish_low.png	241c1d8f993533b6d8751b079f5523ea2c147675
+mods/维吉尔/resource/vfx/vergilius/poses/idle.png	B/idle.png	002ca2b4083cc8917c45ce90477d8ac4aa04d646
+mods/维吉尔/resource/vfx/vergilius/poses/run.png	B/run.png	9e0c00c0573a5e80fd9a39a53b6c5c7613f4c62f
+mods/维吉尔/resource/vfx/vergilius/poses/set.png	B/set.png	76b3b66979ce03f66a7bbc7effdec01fad9a8eb7
+mods/维吉尔/resource/vfx/vergilius/poses/sting.png	B/sting.png	f9d21fd921d68c3b50fcc0ca88630f1776435319
+mods/维吉尔/resource/vfx/vergilius/poses/lunge.png	B/lunge.png	ae14b397b67d234fd25391553cfb7da802c2d4f3
+mods/维吉尔/resource/vfx/vergilius/poses/brace.png	B/brace.png	0814b434d08f233d1e019fd633bc93001ad07413
+mods/维吉尔/resource/vfx/vergilius/poses/wind.png	B/wind.png	c70a7e0ea4baa91a8583e3f7bc8c69b08edee4d8
+mods/维吉尔/resource/vfx/vergilius/poses/heel.png	B/heel.png	4c9c79ed7c42310e175336c965c94795912b1cb9
+mods/维吉尔/resource/vfx/vergilius/poses/boot.png	B/boot.png	2fab1b23b19eac8123fb45402f9fff2aacb2dc1c
+mods/维吉尔/resource/vfx/vergilius/poses/raise.png	B/raise.png	5ec3ac43b79634380a4d8e4b71cff03cdf6e40a3
+mods/维吉尔/resource/vfx/vergilius/poses/dive.png	B/dive.png	f0cea375326c8c6c925094616a73b14da25d6d8f
+mods/维吉尔/resource/vfx/vergilius/poses/sink.png	B/sink.png	bd0190a3f469a88f849ffcd6c7dce616d0d3273f
+mods/维吉尔/resource/vfx/vergilius/poses/draw.png	B/draw.png	6e9ebd258485fd5a775b0955f4b8b728211c3ffd
+mods/维吉尔/resource/vfx/vergilius/poses/edge.png	B/edge.png	ba38a733697fbc4b8e012afca1b72c92348d6ed7
+mods/维吉尔/resource/vfx/vergilius/poses/high.png	B/high.png	156f8cc247ca92f7ce931aa1fe72606d76299bce
+mods/维吉尔/resource/vfx/vergilius/poses/recoil.png	B/recoil.png	9e3a26a6f090fb0ccd92dcb24880882203b62d02
+mods/维吉尔/resource/vfx/vergilius/poses/reverse.png	B/reverse.png	98e9cfbab32a243d86dd4d95b56509301f2f69e9
+mods/维吉尔/resource/vfx/vergilius/poses/pull.png	B/pull.png	b5ec7ff1f8cbcf152ed6c085cc49fadea50a0a3c
+mods/维吉尔/resource/vfx/vergilius/poses/thrust.png	B/thrust.png	ddc415138767d5a466321ede48b7774b0d74acb9
+mods/维吉尔/resource/vfx/vergilius/poses/waist.png	B/waist.png	e873d801a1dee064468c9d0c97bc357642356b88
+mods/维吉尔/resource/vfx/vergilius/poses/break.png	B/break.png	d096a16041138f19a4de25fd1d45d083f78fcd24
+mods/维吉尔/resource/vfx/vergilius/poses/stab.png	B/stab.png	7826d083d699eee56e1c1c3b3ffb7537e9fd77b3
+mods/维吉尔/resource/vfx/vergilius/fx/arc-0.png	Fx/arc-0.png	e872dfb808d4c8b077ea71892b7ae7925e07f020
+mods/维吉尔/resource/vfx/vergilius/fx/arc-1.png	Fx/arc-1.png	048e1f2803d9f3cb8bffec380113dc80f435f2cd
+mods/维吉尔/resource/vfx/vergilius/fx/arc-10.png	Fx/arc-10.png	778525ca78108747916ebf6eb87db9974f036767
+mods/维吉尔/resource/vfx/vergilius/fx/arc-11.png	Fx/arc-11.png	3762f30a3b75d87a7657e46c2c5becc1d0d89c2e
+mods/维吉尔/resource/vfx/vergilius/fx/arc-12.png	Fx/arc-12.png	477525ee818dd1638a3c185afb50210c955c7420
+mods/维吉尔/resource/vfx/vergilius/fx/arc-13.png	Fx/arc-13.png	b149272adae2064a19d405343cd8c6d6853b3abb
+mods/维吉尔/resource/vfx/vergilius/fx/arc-14.png	Fx/arc-14.png	3ea7f9b87547049589f0e16b08b944215cff95c9
+mods/维吉尔/resource/vfx/vergilius/fx/arc-15.png	Fx/arc-15.png	44a2effe41161b3bf00e81ca3fd90ada89ca09ea
+mods/维吉尔/resource/vfx/vergilius/fx/arc-2.png	Fx/arc-2.png	31e119a8a8dcaefe76d275eb85bf5727d71fbc70
+mods/维吉尔/resource/vfx/vergilius/fx/arc-3.png	Fx/arc-3.png	0e25a7c8d85c18c432b8ecab3b8ff90d8257d7db
+mods/维吉尔/resource/vfx/vergilius/fx/arc-4.png	Fx/arc-4.png	ae42c37ec187571a46e42111e551eab14cfb5d91
+mods/维吉尔/resource/vfx/vergilius/fx/arc-5.png	Fx/arc-5.png	452894d2010870954ff0c41dd6eee2f6cfb397e9
+mods/维吉尔/resource/vfx/vergilius/fx/arc-6.png	Fx/arc-6.png	d074091b19a8b0f54ea3872812f8014e47747e3a
+mods/维吉尔/resource/vfx/vergilius/fx/arc-7.png	Fx/arc-7.png	41685b8b890995c1e01009d428d77fc7a4d8f863
+mods/维吉尔/resource/vfx/vergilius/fx/arc-8.png	Fx/arc-8.png	7df5b427e44134f4e7f82e9b5a907ddeb303ec76
+mods/维吉尔/resource/vfx/vergilius/fx/arc-9.png	Fx/arc-9.png	1dfad1314120804daabcecaab75e2c2a00463406
+mods/维吉尔/resource/vfx/vergilius/fx/dust-0.png	Fx/dust-0.png	e385c15b477430528ca57d07f16e330dfda4d283
+mods/维吉尔/resource/vfx/vergilius/fx/dust-1.png	Fx/dust-1.png	bec5892d17b59fd41e17b2a62600fc4fa64743a8
+mods/维吉尔/resource/vfx/vergilius/fx/dust-10.png	Fx/dust-10.png	7b6d30fdc25b87b0b9b77895c117ee403b84a380
+mods/维吉尔/resource/vfx/vergilius/fx/dust-11.png	Fx/dust-11.png	1f9f45a86b056d6874593992bdf0d23fe958efe4
+mods/维吉尔/resource/vfx/vergilius/fx/dust-12.png	Fx/dust-12.png	3dd7ec65e4cdaab604989537c5ba5ee26ab07651
+mods/维吉尔/resource/vfx/vergilius/fx/dust-13.png	Fx/dust-13.png	a21cbb29161b8bfae15a671e07e19bf25edddee8
+mods/维吉尔/resource/vfx/vergilius/fx/dust-14.png	Fx/dust-14.png	279e040fcf1ca2aaa91285f36b071ca31dada44e
+mods/维吉尔/resource/vfx/vergilius/fx/dust-15.png	Fx/dust-15.png	c18ea2374ef436ca4d2a6a845e322db5b9f66a4a
+mods/维吉尔/resource/vfx/vergilius/fx/dust-16.png	Fx/dust-16.png	11e31d38f7585555a8493d54804bd05892d9db5d
+mods/维吉尔/resource/vfx/vergilius/fx/dust-2.png	Fx/dust-2.png	a9f99e1ef8f2fc39a623eb6670f704c1ab297c8a
+mods/维吉尔/resource/vfx/vergilius/fx/dust-3.png	Fx/dust-3.png	ceb3bd6b48260a63c7719b152cc422933f595149
+mods/维吉尔/resource/vfx/vergilius/fx/dust-4.png	Fx/dust-4.png	f2da638023ea734f5018b398e68a2c7be6066554
+mods/维吉尔/resource/vfx/vergilius/fx/dust-5.png	Fx/dust-5.png	4b436e774153b72b1a19034d79b547be397cf1c9
+mods/维吉尔/resource/vfx/vergilius/fx/dust-6.png	Fx/dust-6.png	d3e7568f1d7b3604574f80f74fd29f82256e141e
+mods/维吉尔/resource/vfx/vergilius/fx/dust-7.png	Fx/dust-7.png	2160b6bbec2de4c5071e296de08e2e0c07fcb7d3
+mods/维吉尔/resource/vfx/vergilius/fx/dust-8.png	Fx/dust-8.png	7ac98806ca64cbdecd5c4eb2f46762cfdd55f609
+mods/维吉尔/resource/vfx/vergilius/fx/dust-9.png	Fx/dust-9.png	64b00692b1ac3f67e09eb9360956233c91bdb203
+mods/维吉尔/resource/vfx/vergilius/fx/flare-0.png	Fx/flare-0.png	b8aca5be330daf74ce65bf371bf601b296db9de3
+mods/维吉尔/resource/vfx/vergilius/fx/flare-1.png	Fx/flare-1.png	776096039d8235dbe50801b63f1adc577c6b1565
+mods/维吉尔/resource/vfx/vergilius/fx/flare-10.png	Fx/flare-10.png	2d0c37b0fab0c343d26d94494fddc60ace73b19b
+mods/维吉尔/resource/vfx/vergilius/fx/flare-11.png	Fx/flare-11.png	1e7540d8e9f6d0cf1d3d4763c86ae08159307296
+mods/维吉尔/resource/vfx/vergilius/fx/flare-2.png	Fx/flare-2.png	629071e56afd8f6073c3b92d9fb44435182bd2b5
+mods/维吉尔/resource/vfx/vergilius/fx/flare-3.png	Fx/flare-3.png	2813ace2205ba687229f491edde73701985b8f87
+mods/维吉尔/resource/vfx/vergilius/fx/flare-4.png	Fx/flare-4.png	cc6a326273107b9fb24ed716df2cb532457f3dc6
+mods/维吉尔/resource/vfx/vergilius/fx/flare-5.png	Fx/flare-5.png	ddb0af0c38c477f29e14e2d4b63b0803015dfeeb
+mods/维吉尔/resource/vfx/vergilius/fx/flare-6.png	Fx/flare-6.png	e1cd905f37e085a3a7393b0f684d01d339f391ab
+mods/维吉尔/resource/vfx/vergilius/fx/flare-7.png	Fx/flare-7.png	74f36347b08028f22e80abed457e6a8254b9494f
+mods/维吉尔/resource/vfx/vergilius/fx/flare-8.png	Fx/flare-8.png	9fc2ec5d83afbbdb4523891986af0d780e269170
+mods/维吉尔/resource/vfx/vergilius/fx/flare-9.png	Fx/flare-9.png	b40c87b8643b4a7d07b5eaddee317abcb1b58ac1
+mods/维吉尔/resource/vfx/vergilius/fx/kick-0.png	Fx/kick-0.png	b18a4061894e5dbbfe1b1b16183e257c7f1892ec
+mods/维吉尔/resource/vfx/vergilius/fx/kick-1.png	Fx/kick-1.png	36f8d9185fca5065996d94a7239d476efa69b8c2
+mods/维吉尔/resource/vfx/vergilius/fx/kick-10.png	Fx/kick-10.png	b0880572e29685bbdb94b668ddd2c866955c2ab8
+mods/维吉尔/resource/vfx/vergilius/fx/kick-11.png	Fx/kick-11.png	16e3ea8c24333a16b32894c1c9ba310c2285e530
+mods/维吉尔/resource/vfx/vergilius/fx/kick-2.png	Fx/kick-2.png	a102adf2da44324522bba1da2b305ee0e8a6909c
+mods/维吉尔/resource/vfx/vergilius/fx/kick-3.png	Fx/kick-3.png	b8cab1cd7ff36caec1d452141ed54f1a4790babe
+mods/维吉尔/resource/vfx/vergilius/fx/kick-4.png	Fx/kick-4.png	16643edc11550279775fc3fbc1f1ddd8b058f741
+mods/维吉尔/resource/vfx/vergilius/fx/kick-5.png	Fx/kick-5.png	5d76814acc88c7bd656ba58de70fa8a3ec2e0d06
+mods/维吉尔/resource/vfx/vergilius/fx/kick-6.png	Fx/kick-6.png	2a13fbe7b27e25e34b693fc93b332d4b62a007d0
+mods/维吉尔/resource/vfx/vergilius/fx/kick-7.png	Fx/kick-7.png	fdae43105442b9dc0a530ff45a01bf750d73aa0f
+mods/维吉尔/resource/vfx/vergilius/fx/kick-8.png	Fx/kick-8.png	85adc1ebf18d6c29da9eeaef3df1430c0e96ef81
+mods/维吉尔/resource/vfx/vergilius/fx/kick-9.png	Fx/kick-9.png	8e3f3b1ab9fc677d3f7c8320ac79ecdf6b181e6e
+mods/维吉尔/resource/vfx/vergilius/fx/lance-0.png	Fx/lance-0.png	d2111dfa054974264ff8656054f05aa05e229802
+mods/维吉尔/resource/vfx/vergilius/fx/lance-1.png	Fx/lance-1.png	b063bdff11aeb8b07acc4eaee6d94b4eb0c946fc
+mods/维吉尔/resource/vfx/vergilius/fx/lance-10.png	Fx/lance-10.png	1b4cfc941ae96bf95eb90b7a73fd7417cb882a9b
+mods/维吉尔/resource/vfx/vergilius/fx/lance-11.png	Fx/lance-11.png	e24ba7e6cfd230431e36be87868e7dfef0ddc6d8
+mods/维吉尔/resource/vfx/vergilius/fx/lance-12.png	Fx/lance-12.png	0e4e5c3358f9dc2825980e8f3d1592d2a622ac3a
+mods/维吉尔/resource/vfx/vergilius/fx/lance-2.png	Fx/lance-2.png	fb5183c4826e6534c344b80f0b413a386d4f0666
+mods/维吉尔/resource/vfx/vergilius/fx/lance-3.png	Fx/lance-3.png	5cd3fb26354bff804f36077e5807f1096c92f833
+mods/维吉尔/resource/vfx/vergilius/fx/lance-4.png	Fx/lance-4.png	bb968f3cfeaf2bd27afb1b9c316b3230055c73d0
+mods/维吉尔/resource/vfx/vergilius/fx/lance-5.png	Fx/lance-5.png	92dc0cc1d20c81b2e91ee912ba585f952aa4fce0
+mods/维吉尔/resource/vfx/vergilius/fx/lance-6.png	Fx/lance-6.png	a6660fdc1b282c4b759f53ed18cf1cc6d34bc988
+mods/维吉尔/resource/vfx/vergilius/fx/lance-7.png	Fx/lance-7.png	c98578cb71272d39921bad2cdef77d2a7a02c993
+mods/维吉尔/resource/vfx/vergilius/fx/lance-8.png	Fx/lance-8.png	6d19bc8eab331eb5c1d9c470065b4f4d275d5dd5
+mods/维吉尔/resource/vfx/vergilius/fx/lance-9.png	Fx/lance-9.png	0a46ce26b40b52794a068eba75d05d020231fa5f
+mods/维吉尔/resource/vfx/vergilius/fx/spark-0.png	Fx/spark-0.png	0de02eb6559f6208c4d1cd0eb80066fe79e69841
+mods/维吉尔/resource/vfx/vergilius/fx/spark-1.png	Fx/spark-1.png	6e3935554440ab945cdc695339e717802dd3895a
+mods/维吉尔/resource/vfx/vergilius/fx/spark-10.png	Fx/spark-10.png	938bd1aad7b6caa5828c219aa923f2831ef5294c
+mods/维吉尔/resource/vfx/vergilius/fx/spark-11.png	Fx/spark-11.png	50b9f57183f05d4344d8cac84a4c24384d60df75
+mods/维吉尔/resource/vfx/vergilius/fx/spark-12.png	Fx/spark-12.png	dcf374fa19e905dbbdbd4f05a660c3d48e23ea19
+mods/维吉尔/resource/vfx/vergilius/fx/spark-13.png	Fx/spark-13.png	8ae793f56e6af2bfc653d987c2cac9ad89197aef
+mods/维吉尔/resource/vfx/vergilius/fx/spark-14.png	Fx/spark-14.png	c89f253b2a166f0f07b546e5bf94a5f4a60c5796
+mods/维吉尔/resource/vfx/vergilius/fx/spark-2.png	Fx/spark-2.png	11526e764a8e825f86860633ce6438f007aac5a4
+mods/维吉尔/resource/vfx/vergilius/fx/spark-3.png	Fx/spark-3.png	4fc6e709a0a75d88c0737d195319443ed44a6492
+mods/维吉尔/resource/vfx/vergilius/fx/spark-4.png	Fx/spark-4.png	fb5db885b958b1694bd3d30161c2a58f6cf352b9
+mods/维吉尔/resource/vfx/vergilius/fx/spark-5.png	Fx/spark-5.png	ec170d4ce9e23c46364ef56ccf3e682b5e50e600
+mods/维吉尔/resource/vfx/vergilius/fx/spark-6.png	Fx/spark-6.png	f8039e69da0668f13be98b10cb0d0c4084899744
+mods/维吉尔/resource/vfx/vergilius/fx/spark-7.png	Fx/spark-7.png	3ab3a7fdaa1cd4b6b42296b76f4f195f4f1215fa
+mods/维吉尔/resource/vfx/vergilius/fx/spark-8.png	Fx/spark-8.png	51c4f02af965700927d265f98c2f7b6e3966441f
+mods/维吉尔/resource/vfx/vergilius/fx/spark-9.png	Fx/spark-9.png	87d5562c6374118a790b0a6a490cbce77a311cd1
+mods/维吉尔/resource/vfx/vergilius/fx/streak-0.png	Fx/streak-0.png	fae059289edff301195a2c7b450cf08d2942527b
+mods/维吉尔/resource/vfx/vergilius/fx/streak-1.png	Fx/streak-1.png	af11f466d7ddec75efef6a8ab95231c719b43bc6
+mods/维吉尔/resource/vfx/vergilius/fx/streak-10.png	Fx/streak-10.png	de3e91ade121329c6613f0c1f8bff54c0d27bb19
+mods/维吉尔/resource/vfx/vergilius/fx/streak-11.png	Fx/streak-11.png	8d8811d7f0f9f19ed7279f6917b1a5e53bb1bcce
+mods/维吉尔/resource/vfx/vergilius/fx/streak-2.png	Fx/streak-2.png	ed5ebfe74fb73a337485a96ad5bd998f3ec42825
+mods/维吉尔/resource/vfx/vergilius/fx/streak-3.png	Fx/streak-3.png	ed3eb1517cb36d18846a3ae6d9bd39985db1bf01
+mods/维吉尔/resource/vfx/vergilius/fx/streak-4.png	Fx/streak-4.png	be6f44fc1f7600d55dd63693f3316fee496e90ad
+mods/维吉尔/resource/vfx/vergilius/fx/streak-5.png	Fx/streak-5.png	73638c33d588a5d6374956434e509a3f3a00b992
+mods/维吉尔/resource/vfx/vergilius/fx/streak-6.png	Fx/streak-6.png	dab63fbc0819159acf458a1e91d745219aae48b2
+mods/维吉尔/resource/vfx/vergilius/fx/streak-7.png	Fx/streak-7.png	add0b07c7056acfe4391dac61ff0212f52e56fa1
+mods/维吉尔/resource/vfx/vergilius/fx/streak-8.png	Fx/streak-8.png	8b0ba8588652927ed484eb3960ade575a4daa3b6
+mods/维吉尔/resource/vfx/vergilius/fx/streak-9.png	Fx/streak-9.png	109cfb7bf54b1899e601c21874b8b3a174c997ad
+mods/维吉尔/resource/vfx/vergilius/fx/trail-0.png	Fx/trail-0.png	0a36c57963a3318c45d8ea49bd00dff5d6a4e03f
+mods/维吉尔/resource/vfx/vergilius/fx/trail-1.png	Fx/trail-1.png	1005c1abd1c758d49c3ea294109f55911fc2697b
+mods/维吉尔/resource/vfx/vergilius/fx/trail-2.png	Fx/trail-2.png	1187fd4d8c17d8c6844064c965d704e6759a60e8
+mods/维吉尔/resource/vfx/vergilius/fx/trail-3.png	Fx/trail-3.png	f914ce1d39b96ae118a8c2524ea73377c21b4fbb
+mods/维吉尔/resource/vfx/vergilius/fx/trail-4.png	Fx/trail-4.png	06637b236703679c731a161865a4c76f56748ab8
+mods/维吉尔/resource/vfx/vergilius/fx/trail-5.png	Fx/trail-5.png	c85d275b61932de32e17cf6b56e27b5f46c8d2af
+mods/维吉尔/resource/vfx/vergilius/fx/trail-6.png	Fx/trail-6.png	306ed9cb768bfe332bde16ae769f558d45ea6316
+mods/维吉尔/resource/vfx/vergilius/fx/trail-7.png	Fx/trail-7.png	debb619c43954b488cb1d9a510a58488f682bfe2
+mods/维吉尔/resource/vfx/vergilius/fx/trail-8.png	Fx/trail-8.png	50abbbbce35d44bdd0dd16abcb696135adc9826e
+mods/维吉尔/resource/vfx/vergilius/fx/trail-9.png	Fx/trail-9.png	c4b1a42b8eab13efba218c84c6ff3b29edc45a56
+mods/boss战 瓦伦希娜/resource/battle-scene/battle_thumb.png	Hall.png	936c7cddbdc00b4ea758187a22a3cd3e91b0716a
+mods/boss战 瓦伦希娜/resource/sound/维吉里乌斯/常态/01 上挑.ogg	Sound/lift.ogg	0348bff585118be057e3109de9828c24730d7aca
+mods/boss战 瓦伦希娜/resource/sound/维吉里乌斯/常态/02 回斩.ogg	Sound/cut.ogg	9c9bb0e0b9846300876a6d85b874bcc4f75ae2ba
+mods/boss战 瓦伦希娜/resource/sound/维吉里乌斯/常态/05 短剑贯入.ogg	Sound/thrust.ogg	c7a006a1175e9651a20e5a6764e6f08bf2f83154
+mods/boss战 瓦伦希娜/resource/sound/维吉里乌斯/常态/06 逆身踢击.ogg	Sound/kick.ogg	40f163940bf5068e9d10df83943bf524b8839c91
+mods/boss战 瓦伦希娜/resource/sound/维吉里乌斯/常态/08 掠身起斩.ogg	Sound/rush.ogg	b1853c6f44566126d2eda7d3d8fb63f6cc32e299
+mods/boss战 瓦伦希娜/resource/sound/维吉里乌斯/常态/10 直刺破空.ogg	Sound/counter.ogg	50502e863c9ae580311b4669fa0660d42a2229ac
+mods/boss战 瓦伦希娜/resource/sound/维吉里乌斯/常态/16 重劈与金属余响.ogg	Sound/heavy.ogg	e9110083ded194ebb0bcd8e075c7ac54571758f0
+mods/boss战 瓦伦希娜/resource/sound/维吉里乌斯/常态/17 飞踢命中-短停.ogg	Sound/impact.ogg	31daabcd2a7a24b3251135503c9c9c749f397c3b
+mods/boss战 瓦伦希娜/resource/sound/维吉里乌斯/常态/18 踢飞与冲击余波.ogg	Sound/launch.ogg	8264de5ad879f943fc1bc3779eccae481b2d3d72

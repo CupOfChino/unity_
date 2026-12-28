@@ -1,0 +1,5 @@
+{
+  "name": "Duel.Core",
+  "rootNamespace": "Duel.Core",
+  "noEngineReferences": true
+}
