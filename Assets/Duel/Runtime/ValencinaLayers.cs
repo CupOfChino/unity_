@@ -49,7 +49,7 @@ namespace Duel.View
             {
                 int id=r.ReadInt32();
                 var tracks=new Track[Count(r,256)];
-                bool include=id==885121 || id==885124 || id==885125;
+                bool include=id==885121 || id==885124 || id==885125 || id==885128;
                 for(int j=0;j<tracks.Length;j++)
                 {
                     tracks[j]=new Track { Layer=Count(r,layers.Length-1), Group=Count(r,2),
@@ -58,7 +58,7 @@ namespace Duel.View
                 }
                 if(include) skills.Add(id,tracks);
             }
-            // Preload the ten shared layers in these three moves before the first exchange.
+            // Preload the ten shared layers in these four moves before the first exchange.
             long start=stream.Position;
             foreach(int layer in used)
             {

@@ -49,7 +49,7 @@ namespace Duel.View
         }
         public void Reset()
         {
-            trail1=trail2=1000;
+            trail1=trail2=Fight.MaxHp;
             linger[0]=linger[1]=count[0]=count[1]=0;
         }
         void Track(int i,int combo)
@@ -146,13 +146,13 @@ namespace Duel.View
             Border(badge,29,96,29,accent);
             Label(badge,43,96,controller,17,accent,bold:true);
             Label(left?176:920,42,504,isVal?"瓦伦希娜":"维吉里乌斯",30,ivory,align,true);
-            Label(x,46,645,f.Hp+"  /  1000",18,pale,left?TextAnchor.MiddleRight:TextAnchor.MiddleLeft,serif:true);
+            Label(x,46,645,f.Hp+"  /  "+Fight.MaxHp,18,pale,left?TextAnchor.MiddleRight:TextAnchor.MiddleLeft,serif:true);
             Box(x-3,68,651,34,coal);
             Border(x-3,68,651,34,brass,2);
-            float value=637*f.Hp/1000f;
-            float ghost=637*trail/1000f;
+            float value=637f*f.Hp/Fight.MaxHp;
+            float ghost=637f*trail/Fight.MaxHp;
             Box(x+4+(left?637-ghost:0),74,ghost,22,Hex(0x92422d));
-            Box(x+4+(left?637-value:0),74,value,22,f.Hp<=250?red:accent);
+            Box(x+4+(left?637-value:0),74,value,22,f.Hp<=Fight.MaxHp/4?red:accent);
             Box(x+4+(left?637-value:0),74,value,4,Hex(0xfff6d8,.56f));
             for(int i=1;i<10;i++)Box(x+4+63.7f*i,74,2,22,Hex(0x221a1a,.42f));
             float guard=637*f.Posture/100f;
@@ -172,6 +172,7 @@ namespace Duel.View
             if(isVal)
             {
                 Label(x,161,645,"加速的未来",16,pale,align);
+                Label(left?251:1249,161,100,"预知眼",16,f.Dodging?red:pale,align);
                 for(int i=0;i<3;i++)
                 {
                     float px=left?173+i*22:1427-i*22;
@@ -181,6 +182,13 @@ namespace Duel.View
             }
             else Label(x,161,645,"常 态    /    红色视线",16,pale,align);
 
+            float mx=left?519:921;
+            float charge=160f*f.Load/Fight.LoadLimit;
+            var tone=f.Load==Fight.LoadLimit?red:gold;
+            Label(left?455:1089,161,56,"混乱",15,tone,align);
+            Box(mx,157,160,8,Hex(0x41302a));
+            if(charge>0) Box(mx+(left?160-charge:0),157,charge,8,tone);
+            Gem(left?693:907,161,9,tone);
             int side=left?0:1, rank=f.Style.Rank;
             Color ink=colors[rank];
             float rx=left?64:1410;
@@ -196,6 +204,7 @@ namespace Duel.View
             string status=f.Staggered?"易伤  +25%":f.Protection>0?"无敌保护":
                 f.Mode==Motion.Escape?"震退":f.Mode==Motion.Guard?"防御":
                 f.Mode==Motion.Evade?(f.Perfect?"完美闪避":"闪避"):
+                f.ManualStep>0?f.Move.Name+"   "+f.ManualStep+" / 4":
                 f.Attacking?(f.Chasing?"追击  ·  ":f.Lunging?"反冲  ·  ":"")+f.Move.Name:"";
             if(status!="") Label(tx,211,400,status,24,f.Protected?mint:accent,align,true);
             if(linger[side]>0)
@@ -255,7 +264,7 @@ namespace Duel.View
                 Label(px,722,530,$"{gait}    持续 {f.Age+1} 帧    本段距离 {f.Stride}    X {f.X}",18,ivory);
             }
             else Label(px,722,530,$"{f.Mode}  {f.Skill}   {f.Age} / {f.Length}    X {f.X}   Y {f.Drift.Height}",18,ivory);
-            Label(px,752,530,$"防御 {f.Posture}    混乱值 {f.Load}    缓冲 {f.Buffer}    闪避 {f.DodgeLock}    评分 {f.Style.Points}",17,mint);
+            Label(px,752,530,$"防御 {f.Posture}    混乱值 {f.Load}    缓冲 {f.Buffer}/{f.GuardBuffer}    闪避 {f.DodgeLock}    评分 {f.Style.Points}",17,mint);
         }
 
         public void Paint(Match m,Stage stage,bool started,bool paused,bool replay,bool debug,Key held)
@@ -288,7 +297,17 @@ namespace Duel.View
                 Box(546,715,150,1.5f,brass); Box(904,715,150,1.5f,brass);
                 Gem(534,715,7,gold); Gem(1066,715,7,gold);
                 Label(540,714,520,m.Training?"自由练习":"移动或出招开始",21,ivory,bold:true);
-                Label(320,765,960,m.Training?"空格让木桩出刀     ·     近身同时按 J 和空格试拼刀":"轻点走，长按前进跑     ·     双击疾冲     ·     朝对手方向 + I 绕背",19,pale);
+                Label(320,765,960,m.Training?"空格让木桩出刀     ·     近身同时按 J 和空格试拼刀":"长按前进跑     ·     前方向 + I 绕背     ·     后方向 + L 起手，命中再点三次 L",19,pale);
+            }
+            else if(m.P1.ManualStep>0 && !m.P1.FullRoute)
+            {
+                string route=m.P1.Role==Role.Val?"解象":"闭嘴";
+                bool ready=m.P1.Confirm && !m.P2.Protected && m.P1.Age<=m.P1.Move.Wind+10;
+                bool queued=(m.P1.Buffer&Key.L)!=0;
+                string prompt=ready?(queued?"L 已预输入":"再点 L 续招"):m.P1.Spent?"收招":"命中后点 L";
+                Label(460,736,680,route+"    "+m.P1.ManualStep+" / 4     ·     "+prompt,23,
+                    queued?mint:ready?gold:ivory,bold:true);
+                for(int i=0;i<4;i++) Box(645+i*79,771,72,5,i<m.P1.ManualStep?gold:brass);
             }
             else if(escape)
             {
@@ -300,10 +319,10 @@ namespace Duel.View
             else
             {
                 string hint=m.P2.Staggered?"对手混乱    ·    双击方向疾冲，接 L 追击一刀":
-                    m.P1.Staggered?"混乱中无法行动    ·    白闪时可安全移动或防御":
+                    m.P1.Staggered?"混乱中无法行动    ·    角色闪烁时可移动或防御":
                     m.P1.Stamina<20?"体力不足    ·    松开防御，走位回体    ·    仍可用 J 起手":
-                    m.Training?"贴近长按空格练解困      ·      命中后按 I 闪避取消      ·      F1 查看判定":
-                    "命中后按 I 闪避取消      ·      被连击时看提示按 U 解困      ·      F1 查看判定";
+                    m.Training?"后方向 + L 手搓      ·      近身长按空格练解困      ·      F1 查看判定":
+                    "后方向 + L 起手，命中再点 L      ·      I 闪避取消      ·      受击看提示按 U 解困";
                 Label(245,763,1110,hint,18,m.P1.Stamina<20?gold:pale);
             }
             if(paused || m.Over)

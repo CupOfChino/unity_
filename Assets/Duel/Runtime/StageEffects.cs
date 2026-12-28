@@ -187,6 +187,30 @@ namespace Duel.View
         }
         void ValStrike(Skill id,Fighter f,int target,int dir,bool connected)
         {
+            if(id>=Skill.Tusk && id<=Skill.Elephant)
+            {
+                // Split the original 885128 tracks at the player-controlled beats.
+                var elephant=val.Tracks(885128);
+                int fromTrack=id==Skill.Tusk?2:id==Skill.Volley?4:id==Skill.Orbit?13:16;
+                int endTrack=id==Skill.Tusk?4:id==Skill.Volley?13:id==Skill.Orbit?16:19;
+                for(int i=fromTrack;i<endTrack;i++)
+                {
+                    var tr=elephant[i];
+                    bool hit=tr.Group==2;
+                    if(hit && !connected)continue;
+                    int delay=Mathf.RoundToInt((tr.Start-elephant[fromTrack].Start)*27);
+                    Native(tr,hit?target:f.X,hit?149:0,dir,hit?.8f:.87f,delay,.93f);
+                }
+                if(id==Skill.Volley)
+                    for(int n=0;n<3;n++)Spawn("streak",f.X+dir*180,143+n*18,dir,850,8,n*2-2,.8f,8,n*3);
+                if(id==Skill.Elephant)
+                {
+                    if(connected) Native(elephant[8],target,140,dir,1.2f,1,1);
+                    Spawn("arc",f.X+dir*174,162,dir,960,7,-dir*19,.89f,22);
+                    Spawn("streak",f.X+dir*260,161,dir,1230,9,dir*13,.84f,12);
+                }
+                return;
+            }
             int code=id==Skill.Point || id==Skill.Pierce ?885124:
                      id==Skill.Sweep || id==Skill.Return || id==Skill.Sever ?885125:885121;
             var tracks=val.Tracks(code);

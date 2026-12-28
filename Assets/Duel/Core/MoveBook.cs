@@ -15,7 +15,8 @@ namespace Duel.Core
     public enum Skill
     {
         None, Cut, Rise, Point, Pierce, Sweep, Return, Sever,
-        Scorch, Reverse, Burn, Flow, Silence, Dive, Gouge
+        Scorch, Reverse, Burn, Flow, Silence, Dive, Gouge,
+        Tusk, Volley, Orbit, Elephant
     }
 
     // All times are simulation ticks. Active starts at Wind and ends before Wind + Active.
@@ -55,8 +56,15 @@ namespace Duel.Core
             new Move("追随流向",          9,  4, 26, 235, 426,  76, 24, 2, 442, 122, 16, Skill.Dive, Skill.Silence,Skill.Silence),
             new Move("闭嘴",             11,  4, 36, 238, 300, 136, 42, 3, 990, 171, 19),
             new Move("下劈",              8,  4, 27, 258, 235,  62, 18, 2, 360,  58, 12, Skill.Gouge,Skill.Silence,Skill.Silence),
-            new Move("刺入",              8,  4, 29, 270, 248, 118, 36, 3, 814, 106, 19)
+            new Move("刺入",              8,  4, 29, 270, 248, 118, 36, 3, 814, 106, 19),
+            new Move("解象 · 蓄刺",      11,  4, 29, 332, 322,  70, 22, 2, 476,  85, 15, l:Skill.Volley),
+            new Move("解象 · 连闪",       8,  4, 25, 352, 258,  66, 20, 2, 526,  96, 16, l:Skill.Orbit),
+            new Move("解象 · 回旋",      10,  4, 29, 295, 291,  63, 20, 2, 445, 151, 16, l:Skill.Elephant),
+            new Move("解象 · 终斩",      12,  4, 34, 344, 331, 142, 42, 3, 916, 147, 19)
         };
+        static readonly Skill[] ValRoute = { Skill.Tusk, Skill.Volley, Skill.Orbit, Skill.Elephant };
+        static readonly Skill[] VergRoute = { Skill.Scorch, Skill.Burn, Skill.Flow, Skill.Silence };
+        public static Skill Manual(Role role, int index) => (role == Role.Val ? ValRoute : VergRoute)[index];
         public static Move Get(Skill skill) => Table[(int)skill];
         public static Skill First(Role role, Key key)
         {

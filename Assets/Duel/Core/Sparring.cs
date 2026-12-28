@@ -30,12 +30,17 @@ namespace Duel.Core
         {
             if (m.Training || m.Over || m.Knockout) return 0;
             Fighter self = m.P2, other = m.P1;
-            if (self.CanEscape(other) && self.Hp <= 700 && other.Chasing && !other.Spent)
+            if (self.CanEscape(other) && self.Hp <= Fight.MaxHp * 7 / 10 && other.Chasing && !other.Spent)
                 return held = Key.Guard;
             if (self.Stunned || self.Mode == Motion.Escape || self.Mode == Motion.Recoil || self.Mode == Motion.Block)
             {
                 // Release the previous attack so a fresh press after the bind can counter.
                 dashTicks = ticks = 0;
+                return held = 0;
+            }
+            if (self.ManualStep > 0)
+            {
+                if (self.Confirm && !self.FullRoute && m.Stop == 3) return held = Key.L;
                 return held = 0;
             }
             if (m.Stop > 0)
@@ -84,6 +89,8 @@ namespace Duel.Core
                 if (d < 355 && roll < 52) return held = Key.J;
                 return held = roll < 77 ? away : forward;
             }
+            if (self.Free && d <= 355 && self.Stamina >= 15 && roll >= 70 && roll < 79)
+                return held = away | Key.L;
             if (self.Crossed && self.Age < 8) { ticks = 2; return held = 0; }
             if (self.Riposte > 0 && d < 805)
             {

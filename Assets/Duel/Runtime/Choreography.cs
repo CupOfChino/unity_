@@ -23,6 +23,10 @@ namespace Duel.View
                 case Skill.Sweep:   return new Beat("dash2","cross","cross_out1","cross_out2","rush");
                 case Skill.Return:  return new Beat("finish_turn","finish_dash","finish_spin","finish_guard","cut");
                 case Skill.Sever:   return new Beat("finish_guard","finish_spin","finish_cut","finish_low","heavy");
+                case Skill.Tusk:     return new Beat("thrust_ready","aim","thrust_out1","aim_double","thrust");
+                case Skill.Volley:   return new Beat("aim","aim_double","thrust_out2","cross","counter");
+                case Skill.Orbit:    return new Beat("cross_out1","finish_turn","finish_spin","finish_guard","lift");
+                case Skill.Elephant: return new Beat("finish_guard","finish_dash","finish_cut","finish_low","heavy");
                 case Skill.Scorch:  return new Beat("set","draw","edge","waist","cut");
                 case Skill.Reverse: return new Beat("waist","reverse","high","pull","lift");
                 case Skill.Burn:    return new Beat("pull","sting","lunge","thrust","thrust");

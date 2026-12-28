@@ -67,6 +67,7 @@ namespace Duel.View
             }
             SetupEffects();
             SetupMotion();
+            SetupEchoes();
             foreach (var key in new[]{"lift","cut","thrust","kick","rush","counter","heavy","impact","launch"})
                 sounds.Add(key,Resources.Load<AudioClip>("Duel/Sound/"+key));
         }
@@ -97,6 +98,7 @@ namespace Duel.View
             last1=last2=default;
             snapshots[0]=snapshots[1]=default;
             foreach(var p in particles) { p.duration=0; p.renderer.enabled=false; }
+            doubles[0].Reset(); doubles[1].Reset();
             audio.Stop();
         }
 
@@ -109,6 +111,8 @@ namespace Duel.View
             Winding(m.P1,1); Winding(m.P2,2);
             bool touching=Math.Abs(m.P1.X-m.P2.X)<=Fight.Gap+2;
             bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
+            DodgeEcho(0,m.P1,last1,(e.PerfectDodges&1)!=0);
+            DodgeEcho(1,m.P2,last2,(e.PerfectDodges&2)!=0);
             Movement(0,m.P1,ref last1,m.Frame,bind,touching);
             Movement(1,m.P2,ref last2,m.Frame,bind,touching);
             if(e.Cancels!=0)
@@ -128,9 +132,12 @@ namespace Duel.View
             if(e.PerfectDodges!=0)
             {
                 bool first=(e.PerfectDodges&1)!=0;
-                Notice=first?"完美闪避  ·  体力 +8":"对手  ·  完美闪避";
-                NoticeTime=32;
-                Pulse(first?m.P1.X:m.P2.X,130,620,1,.9f,0);
+                var dodger=first?m.P1:m.P2;
+                Notice=(first?"":"对手  ·  ")+(dodger.CancelledAttack?"完美取消  ·  碎影":"完美闪避  ·  碎影");
+                NoticeTime=36;
+                contrast=.86f; shake=8; zoom=.068f;
+                audio.PlayOneShot(sounds["counter"],.46f);
+                audio.PlayOneShot(sounds["cut"],.29f);
             }
             shake*=.77f; zoom*=.86f;
             if(e.Kind!=Contact.Clash && e.Kind!=Contact.Parry)
@@ -202,7 +209,8 @@ namespace Duel.View
                 case Contact.Block:
                     Notice=e.Source>0?"对手  ·  格挡":e.GuardDelta<0?"格挡  ·  体力 "+e.GuardDelta:"格挡  ·  体力耗尽";
                     break;
-                default: Notice=e.StaggerHit?"混乱追击  ·  伤害 +25%":null; break;
+                default: Notice=e.StaggerHit?"混乱追击  ·  伤害 +25%":
+                    source.FullRoute?(source.Role==Role.Val?"解象  ·  完整终斩":"闭嘴  ·  完整终结"):null; break;
             }
             NoticeTime=Notice==null?0:29;
         }

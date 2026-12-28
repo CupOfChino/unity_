@@ -187,12 +187,37 @@ namespace Duel.View
             for(int n=0;n<5;n++) Step(Key.Right,0);
             yield return Capture(directory,"approach");
             for(int n=0;n<12;n++) Step(Key.Right|Key.Dodge,Key.K);
-            if(!match.P1.Crossed || match.P1.X<=match.P2.X || match.P1.Hp!=1000 || match.P2.Spent)
+            if(!match.P1.Crossed || match.P1.X<=match.P2.X || match.P1.Hp!=Fight.MaxHp || match.P2.Spent)
                 { Debug.LogError("No evade through attack"); Application.Quit(16); yield break; }
             yield return Capture(directory,"evade");
+            while(match.Stop>0) Step(0,0);
             for(int n=0;n<7;n++) Step(Key.J,0);
             if(!match.P1.Confirm) { Debug.LogError("No back counter"); Application.Quit(17); yield break; }
             yield return Capture(directory,"counter");
+            Begin(false); started=true;
+            for(int n=0;n<14;n++) Step(Key.Right,0);
+            for(int n=0;n<3;n++) Step(Key.K,Key.J);
+            yield return Capture(directory,"feint");
+            for(int n=0;n<4;n++) Step(Key.Right|Key.Dodge,0);
+            if(!match.P1.Perfect || !match.P1.CancelledAttack || !match.P1.Crossed)
+                { Debug.LogError("No shatter"); Application.Quit(30); yield break; }
+            yield return Capture(directory,"echo");
+            for(int n=0;n<7;n++) Step(0,0);
+            yield return Capture(directory,"shatter");
+            for(int n=0;n<8;n++) Step(n==1?Key.Right|Key.L:0,0);
+            yield return Capture(directory,"shards");
+            Begin(false); started=true;
+            while(match.P2.X-match.P1.X>375) Advance(Key.Right);
+            Advance(Key.Left|Key.L);
+            for(int n=1;n<=4;n++)
+            {
+                for(int j=0;j<42 && match.P1.Combo<n;j++) Advance(0);
+                if(match.P1.Combo!=n || match.P1.ManualStep!=n)
+                    { Debug.LogError("Manual route lost"); Application.Quit(31); yield break; }
+                for(int j=0;j<3;j++) Advance(0);
+                yield return Capture(directory,"manual"+n);
+                if(n<4) Advance(Key.L);
+            }
             Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
             for(int n=0;n<25;n++) Advance(Key.J);
@@ -220,6 +245,8 @@ namespace Duel.View
             debug=false;
             swap=true; training=true; Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
+            // Seed late-match pressure for the timeout and pursuit smoke cases only.
+            match.P2.Load=Fight.LoadLimit-65; match.P2.LoadQuiet=Fight.LoadDelay;
             for(int n=0;n<80 && match.Stop!=14;n++) Advance(Key.K);
             if(match.Stop!=14) { Debug.LogError("No kick"); Application.Quit(6); yield break; }
             for(int n=0;n<5;n++) Advance(0);
@@ -256,6 +283,7 @@ namespace Duel.View
             if(!original.Equals(match)) { Debug.LogError("Escape replay mismatch"); Application.Quit(26); yield break; }
             Begin(false); started=true;
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
+            match.P2.Load=Fight.LoadLimit-100; match.P2.LoadQuiet=Fight.LoadDelay;
             for(int n=0;n<160 && !match.P2.Staggered;n++)
                 Advance(Drill[Math.Min(5,match.P1.Combo)]);
             if(!match.P2.Staggered || match.P1.Style.Rank<4) { Debug.LogError("No graded finish"); Application.Quit(27); yield break; }

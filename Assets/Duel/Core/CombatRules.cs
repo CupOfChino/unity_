@@ -49,7 +49,10 @@ namespace Duel.Core
 
     public partial struct Fighter
     {
-        public bool Dodging => Mode == Motion.Evade && Age >= 1 && Age <= 10;
+        public int InvulnerableFrames => Role == Role.Val ? 13 : 10;
+        public bool Dodging => Mode == Motion.Evade && Age >= 1 && Age <= InvulnerableFrames;
+        public bool EarlyCounter => Mode == Motion.Evade && Age >= 11 &&
+            (Perfect || (Crossed && !CancelledAttack));
         public bool Staggered => Mode == Motion.Stagger;
         public bool Protected => Protection > 0 || Mode == Motion.Escape;
 
@@ -63,7 +66,12 @@ namespace Duel.Core
             get
             {
                 if (!Attacking || Move.Ender) return 0;
-                if (Age < Move.Wind) return 25;
+                if (Age < Move.Wind)
+                {
+                    // The first half of a heavy wind-up is a feint. Commit before travel.
+                    if (RouteKey == Key.K && Age > Move.Wind / 2) return 0;
+                    return 25;
+                }
                 if (Age < Move.Wind + Move.Active || !Spent) return 0;
                 return Confirm ? 30 : 40;
             }
@@ -72,7 +80,9 @@ namespace Duel.Core
 
     public static partial class Fight
     {
-        public const int DashCost = 8, EvadeCost = 20, LoadLimit = 100, StunLimit = 120;
+        public const int MaxHp = 1600, LoadLimit = 240, LoadDelay = 60, LoadDecay = 8;
+        public const int DashCost = 8, EvadeCost = 20, StunLimit = 120;
+        public const int ActionBuffer = 11, GuardWindow = 5;
         public const int StaggerTime = 52, StaggerDistance = 1020, SafeTime = 18;
         const int EscapeTime = 16;
 
@@ -93,6 +103,13 @@ namespace Duel.Core
         static void Recover(ref Fighter f)
         {
             f.Style.Tick();
+            if (f.LoadQuiet > 0) f.LoadQuiet--;
+            else if (f.Load > 0 && !f.Staggered)
+            {
+                f.LoadCarry += LoadDecay;
+                f.Load -= f.LoadCarry / Rate;
+                f.LoadCarry %= Rate;
+            }
             if (f.Protection > 0) f.Protection--;
             if (f.RegenDelay > 0) f.RegenDelay--;
             if (f.Stamina >= 100) return;
@@ -108,17 +125,26 @@ namespace Duel.Core
         // One refund per dodge, including when the blade remains active for several ticks.
         static bool NarrowEscape(ref Fighter f, Fighter other, int facing)
         {
-            if (!f.Dodging || f.Protection > 0 || f.Perfect || !other.Active ||
-                other.Face != -facing || Math.Abs(other.X - f.X) > other.Move.Reach) return false;
+            if (!f.Dodging || f.Protection > 0 || f.Perfect || !other.Active) return false;
+            int reach = other.Move.Reach;
+            bool blade = other.Face == -facing && Math.Abs(other.X - f.X) <= reach;
+            // An actual swing must intersect the body or the exact place it just vacated.
+            // Cancel into empty space and crossing a mere wind-up give no perfect reward.
+            int toEcho = (f.EvadeOrigin - other.X) * other.Face;
+            if (!blade && (toEcho < 0 || toEcho > reach)) return false;
             f.Perfect = true;
             f.Stamina = Math.Min(100, f.Stamina + 8);
-            f.Style.Earn(32);
+            f.Style.Earn(f.CancelledAttack ? 90 : 32);
+            f.Riposte = 34 - f.Age;
             return true;
         }
 
         static void Evade(ref Fighter f, int dir)
         {
+            bool cancel = f.Attacking;
             Enter(ref f, Motion.Evade, 20);
+            f.CancelledAttack = cancel;
+            f.EvadeOrigin = f.X;
             f.Direction = dir == 0 ? -f.Face : dir;
             f.DodgeLock = 46;
             f.Buffer = 0;
@@ -126,7 +152,7 @@ namespace Duel.Core
 
         static int Impact(Skill skill)
         {
-            if (skill == Skill.Silence) return LoadLimit;
+            if (skill == Skill.Silence) return 55;
             if (MoveBook.Get(skill).Ender) return 50;
             if (skill == Skill.Cut || skill == Skill.Scorch) return 10;
             if (skill == Skill.Point || skill == Skill.Burn) return 20;
@@ -140,9 +166,10 @@ namespace Duel.Core
             if (limit || (f.Length > 0 && f.Age >= f.Length))
             {
                 if (limit || f.Staggered) f.Protection = SafeTime;
+                if (f.Staggered) f.Load = f.LoadCarry = 0;
                 Enter(ref f, Motion.Idle);
             }
-            if (!f.Stunned) f.Load = f.StunTicks = 0;
+            if (!f.Stunned) f.StunTicks = 0;
         }
 
         static void PushAway(ref Fighter f, int direction, int distance)
@@ -152,7 +179,7 @@ namespace Duel.Core
             f.Face = -direction;
             f.EscapeQueued = false;
             f.Buffer = 0;
-            f.TapTime = f.Riposte = f.Combo = f.Load = f.StunTicks = 0;
+            f.TapTime = f.Riposte = f.Combo = f.StunTicks = f.GuardBuffer = 0;
         }
 
         static Feedback Escape(ref Match m, bool first)
