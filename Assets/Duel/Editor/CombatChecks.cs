@@ -1035,6 +1035,8 @@ public static partial class CombatChecks
     {
         EyeAndHeart();
         AcceleratorRounds();
+        StarterArmor();
+        ShieldAtLowHealth();
         BloodAndHeat();
         MeterAndGuard();
         StatusTimers();

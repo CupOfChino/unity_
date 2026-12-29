@@ -60,8 +60,8 @@ namespace Duel.View
         public void Reset(Match match)
         {
             flash1=flash2=default;
-            trail1=match.P1.MaxHp;
-            trail2=match.P2.MaxHp;
+            trail1=match.P1.Hp;
+            trail2=match.P2.Hp;
             linger[0]=linger[1]=count[0]=count[1]=0;
             ReadStatus(first,match.P1,match.Frame,true);
             ReadStatus(second,match.P2,match.Frame,true);
@@ -357,7 +357,7 @@ namespace Duel.View
                 case StatusKind.EyeHot: return "暂时失去预知眼的闪避加成。每 5 秒恢复 10 层，回满 30 层解除过热。";
                 case StatusKind.Future: return "拼刀 +1 层，每层速度 +1%。3 / 5 层减少普通起手 1 / 2 帧，每 5 秒减 1 层。";
                 case StatusKind.Ammo: return Layout.Hint("W + 攻击消耗 1 发，加快出刀并提高伤害。站立或移动时长按 W 0.5 秒装满 5 发。");
-                case StatusKind.BloodShield: return Layout.Hint("优先抵扣伤害，破盾后禁盾 8 秒。禁盾结束后站立或移动时长按 W 1 秒开盾。");
+                case StatusKind.BloodShield: return Layout.Hint("蓝条为剩余护盾，最多 600 点，不超过生命上限。破盾 8 秒后长按 W 1 秒开盾。");
                 case StatusKind.ShieldLock: return Layout.Hint("禁盾结束前无法恢复鲜血护盾。倒计时结束后长按 W 1 秒开盾。");
                 case StatusKind.BloodBarrier: return "完美格挡或主动解控时获得屏障，优先抵扣受到的伤害。";
                 case StatusKind.AttackLevelUp: return "提高攻击等级，等级差每 3 级影响 1% 伤害。";
@@ -448,6 +448,31 @@ namespace Duel.View
             Label(x,246,248,hint,Fit(hint,18,248),gold,TextAnchor.MiddleLeft);
         }
 
+        void HealthBar(Fighter f,bool left,float x,int trail,Color accent)
+        {
+            const float span=637;
+            float perPoint=span/f.MaxHp;
+            float value=perPoint*f.Hp, ghost=perPoint*trail;
+            float start=x+(left?span-value:0);
+            Box(x+(left?span-ghost:0),74,ghost,22,Hex(0x92422d));
+            Box(start,74,value,22,f.Hp<=f.MaxHp/4?red:accent);
+            Box(start,74,value,4,Hex(0xfff6d8,.56f));
+            if(f.Shield>0 && f.Hp>0)
+            {
+                // Align to the exposed end of HP. At low health the surplus extends
+                // over the empty track. The lower stripe still shows the real HP.
+                float width=perPoint*f.Shield;
+                float edge=left?Mathf.Min(start,x+span-width):Mathf.Max(x,start+value-width);
+                Box(edge,74,width,18,Hex(0x143f78));
+                Box(edge,74,width,16,Hex(0x278bee));
+                Box(edge,74,width,8,Hex(0x50baff));
+                Box(edge,74,width,3,Hex(0xb4efff));
+                float line=Mathf.Min(2,width*.2f);
+                Box(edge+(left?width-line:0),74,line,16,Hex(0xd6f8ff));
+            }
+            for(int i=1;i<10;i++)Box(x+span*i/10,74,2,22,Hex(0x221a1a,.42f));
+        }
+
         void Panel(Fighter f,bool left,int trail,string controller,bool showHelp=false)
         {
             float x=left?64:891;
@@ -470,12 +495,7 @@ namespace Duel.View
             Label(left?418:891,46,291,hp,Fit(hp,18,291),pale,left?TextAnchor.MiddleRight:TextAnchor.MiddleLeft,serif:true);
             Box(x-3,68,651,34,coal);
             Border(x-3,68,651,34,brass,2);
-            float value=637f*f.Hp/f.MaxHp;
-            float ghost=637f*trail/f.MaxHp;
-            Box(x+4+(left?637-ghost:0),74,ghost,22,Hex(0x92422d));
-            Box(x+4+(left?637-value:0),74,value,22,f.Hp<=f.MaxHp/4?red:accent);
-            Box(x+4+(left?637-value:0),74,value,4,Hex(0xfff6d8,.56f));
-            for(int i=1;i<10;i++)Box(x+4+63.7f*i,74,2,22,Hex(0x221a1a,.42f));
+            HealthBar(f,left,x+4,trail,accent);
             Gem(left?50:1550,85,11,brass);
             var panel=left?first:second;
             bool magazine=f.Kit.Weapon==Weapon.Palermo;

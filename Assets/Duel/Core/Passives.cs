@@ -21,7 +21,7 @@ namespace Duel.Core
                 var move = new Move(template.Name, wind, template.Active, template.Total - template.Wind + wind,
                     template.Reach, template.Travel, multiplier, template.Force, template.Knockback,
                     template.Lift, template.Flight, template.Light, template.Heavy, template.Special,
-                    Math.Min(template.CrossAt, wind - 1));
+                    Math.Min(template.CrossAt, wind - 1), template.LightArmor);
                 variants.Add(key, move);
                 return move;
             }
@@ -64,10 +64,11 @@ namespace Duel.Core
             target.BleedTime = Duration;
         }
 
-        internal static void TriggerBleed(ref Fighter f)
+        internal static void TriggerBleed(ref Fighter f, ref Feedback fx, int victim)
         {
-            if (!f.Transformed)
-                f.Hp = Math.Max(0, f.Hp - (f.Blind > 0 ? 3 * f.Blind : 2 * f.Bleed));
+            if (f.Transformed || f.Hp<=0) return;
+            if (f.Blind>0) fx.BlindHits |= victim;
+            f.Hp = Math.Max(0, f.Hp - (f.Blind > 0 ? 3 * f.Blind : 2 * f.Bleed));
         }
     }
 }

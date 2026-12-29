@@ -62,7 +62,7 @@ namespace Duel.Core
         internal int CrossCount, SpecialAge;
         public bool Supplying => !SpecialUsed && CanResupply && (Previous & Key.Special)!=0 &&
             (Mode==Motion.Idle || Mode==Motion.Walk);
-        public int CommandDirection, RabbitTime, Shield;
+        public int CommandDirection, RabbitTime;
         public Route Manual;
         public int RouteLength => MoveBook.Length(Manual);
         public int ManualStep;
@@ -76,9 +76,17 @@ namespace Duel.Core
         public int Riposte, Stride;
         public bool Running;
         public bool Chasing, Lunging, Crossed;
+        // A shield uses the fighter's maximum health as its scale. A wounded
+        // fighter can still earn more shield than their remaining life.
+        int shield;
+        public int Shield
+        {
+            get => shield;
+            set => shield = Math.Max(0, Math.Min(MaxHp, value));
+        }
         public int Hp, Combo, Future, AdvantageTime;
         public int ParryLock, DodgeLock, Tap, TapTime, BufferTime;
-        public bool Confirm, Spent, Perfect;
+        public bool Confirm, Spent, Perfect, ArmorSpent;
         public Key Previous, Buffer;
         public Move Move => AdjustedMove ?? Kit.GetMove(Skill);
         public bool Attacking => Mode == Motion.Attack;
@@ -117,10 +125,11 @@ namespace Duel.Core
     public struct Feedback
     {
         public Contact Kind;
-        public bool Swing1, Swing2, StaggerHit, HotBurst;
+        public bool Swing1, Swing2, StaggerHit, HotBurst, Armored;
         public Skill Move1, Move2;
         public int Source, X, Direction, Pass, Cancels, PerfectDodges, GuardDelta;
         public int HeatDamage, BurstLoad, Bursts;
+        public int BlindHits; // Actual blind-blood damage this tick. P1 = 1, P2 = 2.
     }
 
     public static partial class Fight
@@ -205,8 +214,8 @@ namespace Duel.Core
             RecordStride(ref b, startB);
             eventData.Swing1 = a.Attacking && a.Age == a.Move.Wind;
             eventData.Swing2 = b.Attacking && b.Age == b.Move.Wind;
-            if (eventData.Swing1) WeaponEffects.Swing(ref a);
-            if (eventData.Swing2) WeaponEffects.Swing(ref b);
+            if (eventData.Swing1) WeaponEffects.Swing(ref a, ref eventData, 1);
+            if (eventData.Swing2) WeaponEffects.Swing(ref b, ref eventData, 2);
             eventData.Move1 = a.Skill;
             eventData.Move2 = b.Skill;
             // A lethal bleed pays for both simultaneous swings before contact.
@@ -362,7 +371,7 @@ namespace Duel.Core
             f.Manual = Route.None;
             f.GuardBuffer = 0;
             f.Stride = 0; f.Running = false;
-            f.Confirm = f.Spent = f.Perfect = f.Chasing = f.Lunging = f.Crossed = false;
+            f.ArmorSpent = f.Confirm = f.Spent = f.Perfect = f.Chasing = f.Lunging = f.Crossed = false;
             f.Skill = Skill.None;
         }
 
@@ -690,9 +699,18 @@ namespace Duel.Core
             f.Buffer = 0;
         }
 
+        // Called only after the regular clash check. Use the actual wind-up of this
+        // variant (including W and Future) so a faster move gains no extra protection.
+        static bool CanBrace(in Fighter dst, in Fighter src) =>
+            dst.Attacking && !dst.ArmorSpent && !dst.Chasing && !dst.IsSuper &&
+            dst.Move.LightArmor && dst.Age*2 >= dst.Move.Wind && dst.Age < dst.Move.Wind &&
+            dst.Face == -src.Face && src.RouteKey == Key.J && src.Move.Force == 1 &&
+            !src.IsSuper && !src.Move.Ender;
+
         static int Strike(ref Fighter src, ref Fighter dst, ref Feedback data)
         {
             var move = src.Move;
+            bool brace = CanBrace(dst, src);
             data.StaggerHit = dst.Staggered;
             data.X = dst.X - src.Face * 37;
             data.Direction = src.Face;
@@ -742,7 +760,7 @@ namespace Duel.Core
                 // Leave time for both non-damaging turns and for the last legal tap.
                 int nextWind = src.ManualStep > 0 && !src.FullRoute
                     ? src.Kit.GetMove(MoveBook.Manual(src.Manual, src.ManualStep)).Wind : 0;
-                Enter(ref dst, Motion.Stun, move.Ender ? 21 : Math.Max(24, nextWind + (src.IsSuper ? 15 : 11)));
+                if (!brace) Enter(ref dst, Motion.Stun, move.Ender ? 21 : Math.Max(24, nextWind + (src.IsSuper ? 15 : 11)));
             }
             dst.Face = -src.Face;
             src.Confirm = true;
@@ -769,6 +787,17 @@ namespace Duel.Core
             PlatformEffects.RecoverBlood(ref src, directLoss + data.HeatDamage);
             dst.Load = Math.Min(dst.LoadLimit, dst.Load + Impact(src) + data.BurstLoad);
             dst.LoadQuiet = LoadDelay;
+            if (brace)
+            {
+                // Normal damage, passives, hit credit and stagger buildup still apply.
+                // Only the hit reaction and displacement are suppressed on survival.
+                if (dst.Hp>0)
+                {
+                    dst.ArmorSpent = data.Armored = true;
+                    return 5;
+                }
+                Enter(ref dst, Motion.Stun, 24);
+            }
             if (data.StaggerHit)
             {
                 // No new branch, hit-stun loop or second stagger off this opening.

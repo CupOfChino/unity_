@@ -79,6 +79,7 @@ namespace Duel.View
             var view=egoViews[side];
             view.Clear();
             DrawReadiness(view,match,f,other.X,body[side]);
+            if(match.Intro==0)DrawBlind(view,marks[side],f);
             if(!f.Transformed && !f.Transforming)return;
             var actor=body[side];
             bool intro=match.Intro>0 && match.IntroSide==(side==0?1:-1);

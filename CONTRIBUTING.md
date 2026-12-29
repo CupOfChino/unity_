@@ -116,6 +116,7 @@
 - 同一入口校验资源导入与战斗逻辑。对 100 条按键路径分别检查中央、左墙和右墙。另测同键长按、松手不追、最后一帧接招、空中续击、墙角反冲、格挡与闪避、穿身限制、击飞落地再结算、时间结束和状态重演。多条按键路径可以共用动作。
 - [MechanicChecks.cs](Assets/Duel/Editor/MechanicChecks.cs) 与 [FormChecks.cs](Assets/Duel/Editor/FormChecks.cs) 覆盖强化与补给、预知眼与过热、血之洗礼、蓄力、盲血转换和两侧墙角路线。同步检查格挡不能补给、解控和完美防守、禁盾与血泪、燃烧和多次引爆、体力收支、取消边界、混乱回落与一次追伤。
 - 菜单 **Duel → Build Windows** 覆盖当前的 `Builds/Windows`。命令行可在关闭同工程的编辑器后，用本机 Unity 可执行文件搭配 `-batchmode -nographics -quit -projectPath <工程绝对路径> -executeMethod DuelEditor.Build -logFile <日志绝对路径>`。
+- 检查护盾时对照 `shieldHalfHp` 和 `shieldLowHp`。蓝条和当前生命共用最大生命刻度，左、右席镜像。检查 `armor` 中的正面轻击和出手存续，`blind` 中的受术者跟随特效。韧性按招式模板的 LightArmor 配置，技能倍率覆写和加速弹生成的变体必须继承该标记。盲血演出以 Feedback.BlindHits 为准，避免凭层数变化推断伤害。
 - 独立程序冒烟检查使用参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的空目录>`。程序逐段验证后退出。检查开局与键位、走跑与停步、拼刀与闪身、追击与墙角、混乱和解控。新截图重点看 `boost` 与 `supply` 的弹槽、`baptism` 与 `transformed` 的形态切换、`bloodcharge` 的蓄力进度和 `funeralprompt` 的逐拍提示。此检查会静音，部分用例预置压力或形态以覆盖指定情况。人工试玩还要听音效、检查真实按键与连招手感。
 - 需要按固定输入导出实机画面时，独立程序参数为 `-duelShowcase <工作目录>`。目录内应有同一版本的 `inputs.bin`。每段依次写双方角色编号（各 1 字节）、双方初始横坐标（各 2 字节）、双方初始气力（各 1 字节）、帧数（2 字节），随后每帧各写 1 字节的 P1、P2 逻辑输入。两字节字段用小端无符号整数。程序新建 `video.rgb` 和 `audio.f32`，每秒 60 帧，音频为 48 kHz 双声道。先确认磁盘空间，再导出、编码和核对。验收完成后清掉原始流和临时输入。
 - 提交前检查变更列表和文档链接，核对 .meta 完整性。交接给下一人时说明完成内容、验证过的情境、已知局限和下一步需试玩确认的问题。
@@ -127,7 +128,13 @@
 
 - 在 Windows 构建中传入 `-duelShowcase <空输出目录>`。事先在该目录放入 `inputs.bin`，输出文件 `video.rgb` 和 `audio.f32` 不能已经存在。按场次依次写入小端字节流，每场头部为双方角色编号各 1 字节、双方初始横坐标各 2 字节、双方初始气力各 1 字节和帧数 2 字节。之后每帧按 P1、P2 顺序各 1 字节，位定义见 [Key](Assets/Duel/Core/MoveBook.cs)。角色编号 0 为瓦伦希娜，1 为维吉里乌斯。战斗仍由 Fight.Step 驱动。
 - 画面是所选分辨率的 RGB24，第一行在下，每秒 60 帧。音频按游戏里的台词、音效触发帧和音量混合，48 kHz 双声道浮点小端。转码时垂直翻转画面，核对声画时长、满气同框、刀柄换弹、心焰和绽放特写。仅将 MP4 留在 Recordings，清理本次的原始帧和音轨。展示预设气力的段落与从零气力开始的对局须区分说明。
-- [绽放导入脚本](Tools/ImportEgo.cjs) 从用户模组提取图集和分镜，需要 Node.js 和 sharp。普通拉取工程无需重新生成。心焰使用双方模组共有的 glow 序列，来源按维吉尔目录登记。交接时运行 `Tools/Verify-Resources.ps1` 核对资源清单，注意角色身份与动作所属形态。
+- [绽放导入脚本](Tools/ImportEgo.cjs) 从用户模组提取图集和分镜，需要 Node.js 和 sharp。普通拉取工程无需重新生成。心焰当前沿用双方模组共有的旧版 20 帧 glow 序列，来源按维吉尔目录登记。新版双层心光待接入，见下文。交接时运行 `Tools/Verify-Resources.ps1` 核对资源清单，注意角色身份与动作所属形态。
+
+### 新版心光的资源位置
+
+[自定义心说明](https://github.com/CupOfChino/rengejieti/blob/ed5bd2d902896892e401b52415ad4453e4457468/mods/自定义心/AI协作文档.md#原版心光)使用前景微粒和后景底光。仓库在 `mods/自定义心/实验/原版心光/.gitignore` 排除了 `ShinNative.bytes`，只有源码无法播放新版。工坊安装目录为 `steamapps/workshop/content/1477070/3801085814/Bus/ShinNative.bytes`，维吉尔对应工坊包的同名文件也可核对。根据该版本的 ShinSequence 和 Test-Workshop，文件为 62,611,844 字节，SHA-256 为 `108388C70DDEB7C30C4485D2ED69E6A1AB832615BB24F905DA5A31C1AC6552D8`。
+
+拿到素材后再核对预乘混合、Gamma 色彩空间、人物脚点、前后层级。首次 180 帧，30 fps，常驻用附加的 10 帧过渡替换首轮末尾 10 帧，从索引 67 循环。切换后复测满气、护盾、盲血与变身时的遮挡，更新资源清单并回收失效的旧图。
 
 ## 定期清理与删除约定
 

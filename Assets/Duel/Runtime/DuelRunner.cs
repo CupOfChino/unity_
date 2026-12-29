@@ -248,6 +248,31 @@ namespace Duel.View
         {
             for(int i=0;i<5;i++) yield return null;
             yield return Capture(directory,"arena");
+            // Full, partially spent and low-health shields on the two mirrored bars.
+            started=true;
+            match.P2.Hp=1500;
+            hud.Reset(match);
+            yield return Capture(directory,"shieldHalfHp");
+            match=Match.New(Role.Verg,Role.Verg);
+            match.P1.Hp=1500; match.P1.Shield=300;
+            match.P2.Hp=240; match.P2.Shield=0;
+            hud.Reset(match);
+            for(int n=0;n<PlatformEffects.ResupplyTime;n++) Step(0,Key.Special);
+            if(match.P1.Shield!=300 || match.P2.Shield!=600)
+                { Debug.LogError("Shield must use maximum HP"); Application.Quit(53); yield break; }
+            yield return Capture(directory,"shieldLowHp");
+            Begin(false); started=true;
+            match.P1.Power=match.P2.Power=Fight.MaxPower;
+            for(int n=0;n<51;n++) Step(0,0);
+            yield return Capture(directory,"ready");
+            Begin(false); started=true;
+            match.P1.X=1620; match.P2.X=1840;
+            Step(Key.K,Key.J);
+            for(int n=0;n<6;n++) Step(0,0);
+            if(!match.P1.ArmorSpent || !match.P1.Attacking || match.P1.Hp>=match.P1.MaxHp)
+                { Debug.LogError("Light armor did not absorb the hit reaction"); Application.Quit(54); yield break; }
+            yield return Capture(directory,"armor");
+            Begin(false);
             bindings.Open(hud.Pointer);
             yield return Capture(directory,"keyboard");
             bindings.Handle(KeyCode.Escape,hud.Pointer,false,null);
@@ -413,6 +438,17 @@ namespace Duel.View
                     { Debug.LogError("Missing route "+route.Id); Application.Quit(33); yield break; }
                 for(int j=0;j<4;j++) Step(0,0);
                 yield return Capture(directory,match.P1.Manual.ToString().ToLowerInvariant());
+                if(route.Id==Route.Drown)
+                {
+                    match.Training=false;
+                    for(int n=0;n<80 && !match.P2.Free;n++) Step(0,0);
+                    int hp=match.P2.Hp;
+                    Step(0,Key.J);
+                    for(int n=0;n<24;n++) Step(0,0);
+                    if(match.P2.Blind!=5 || match.P2.Hp!=hp-15)
+                        { Debug.LogError("Blind blood on return swing"); Application.Quit(55); yield break; }
+                    yield return Capture(directory,"blind");
+                }
             }
             Begin(false); started=true;
             match=Match.New(true,true); hud.Reset(match); match.P1.X=1620; match.P2.X=1840;

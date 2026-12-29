@@ -136,6 +136,84 @@ public static partial class CombatChecks
         }
     }
 
+    static void StarterArmor()
+    {
+        // Land a six-frame jab on the first protected frame of each starter.
+        foreach (var skill in new[] { Skill.Point, Skill.Sweep, Skill.Burn, Skill.BloodHeavy, Skill.BloodDash })
+        {
+            var m = Close(skill == Skill.Point || skill == Skill.Sweep);
+            m.P2.Transformed = skill == Skill.BloodHeavy || skill == Skill.BloodDash;
+            var key = skill == Skill.Sweep || skill == Skill.BloodDash ? Key.L : Key.K;
+            int lead = (m.P2.Kit.GetMove(skill).Wind + 1) / 2 - 6;
+            Ticks(ref m, lead, 0, key);
+            Ticks(ref m, 6, Key.J, key);
+            int life = m.P2.Hp + m.P2.Shield;
+            var spent = m;
+            spent.P2.ArmorSpent = true;
+            var fx = Fight.Step(ref m, 0, 0);
+            Check(fx.Armored && m.P2.ArmorSpent && m.P2.Attacking && m.P2.Skill == skill &&
+                m.P2.Hp + m.P2.Shield < life && !m.P2.Drift.Moving, "absorb a front jab without recoil " + skill);
+            Check(!Fight.Step(ref spent, 0, 0).Armored && spent.P2.Stunned, "armor only once " + skill);
+            Ticks(ref m, m.Stop + 1, 0, Key.Dodge);
+            Check(m.P2.Attacking && m.P2.Skill == skill, "no dodge feint after absorbing a jab " + skill);
+        }
+
+        var early = Close();
+        Fight.Step(ref early, Key.J, 0);
+        Check(!UntilContact(ref early, 0, Key.K).Armored && early.P2.Stunned, "before halfway a jab interrupts");
+        var heavy = Close();
+        heavy.P2.Transformed = true;
+        Check(!UntilContact(ref heavy, Key.K, Key.L).Armored && heavy.P2.Stunned, "heavy interrupts blood dash");
+        var clash = Close();
+        Ticks(ref clash, 2, 0, Key.K);
+        var contact = UntilContact(ref clash, Key.J, Key.K);
+        Check(contact.Kind == Contact.Clash && !contact.Armored, "clash takes priority over armor");
+        var rear = Close();
+        Ticks(ref rear, 6, Key.J, Key.K);
+        rear.P2.Face = 1;
+        Check(!Fight.Step(ref rear, 0, 0).Armored && rear.P2.Stunned, "rear jab bypasses armor");
+        var lethal = Close();
+        lethal.P1.Hp = 1;
+        UntilContact(ref lethal, Key.K, Key.J);
+        Check(lethal.P1.Hp == 0 && lethal.Knockout, "armor cannot prevent knockout");
+    }
+
+    static void ShieldAtLowHealth()
+    {
+        foreach (int hp in new[] { 1, 240, 599, 600, 601 })
+        {
+            var m = Close();
+            m.P2.Shield = 0;
+            m.P2.Hp = hp;
+            Ticks(ref m, Fight.Rate, 0, Key.Special);
+            Check(m.P2.Shield == 600 && m.P2.Hp == hp && !m.P2.CanResupply,
+                "reopening grants 600 shield even when current life is lower");
+        }
+
+        var low = Close();
+        low.P2.Hp = 50;
+        low.P2.Shield = low.P2.MaxHp + 1;
+        Check(low.P2.Shield == low.P2.MaxHp, "shield cap uses max HP, independent of current life");
+        low.P2.Shield = 50;
+        UntilContact(ref low, Key.J, 0);
+        Check(low.P2.Shield == 19 && low.P2.Hp == 50, "partial absorption at low HP");
+        UntilContact(ref low, Key.J, 0);
+        Check(low.P2.Shield == 0 && low.P2.Hp == 38 && low.P2.ShieldLock == PlatformEffects.LockDuration,
+            "only overflow hurts HP when a shield breaks");
+
+        // Seed blind blood after the opening fee. The same swing will both
+        // lose HP to bleeding and recover some from a successful attack.
+        var bleed = Close(true);
+        Fight.Step(ref bleed, Key.J, 0);
+        int before = bleed.P1.Shield;
+        bleed.P1.Hp = 240;
+        bleed.P1.Blind = 5;
+        bleed.P1.BleedTime = 300;
+        UntilContact(ref bleed, Key.J, 0);
+        Check(bleed.P1.Shield == before && bleed.P1.Hp > 225 && bleed.P1.Hp < 240 && bleed.P1.ShieldLock == 0,
+            "bleed and same-tick healing change only life, not shield");
+    }
+
     static void BloodAndHeat()
     {
         var m = Close(true);
@@ -146,7 +224,7 @@ public static partial class CombatChecks
         Check(m.P2.Bleed == 1 && m.P2.Burn == 0 && m.P1.Power == 4 && m.P1.Shield == 555,
             "transformed direct strike, double meter and blood fee");
         Fight.Step(ref m, 0, 0);
-        UntilContact(ref m, Key.K, 0);
+        Check(UntilContact(ref m, Key.K, 0).BlindHits == 0, "conversion alone does not trigger blind blood");
         Check(m.P2.Blind == 3 && m.P2.Bleed == 0 && m.P2.BleedTime == 300, "needles upgrade all three stacks");
         Fight.Step(ref m, 0, 0);
         UntilContact(ref m, Key.K, 0);
@@ -174,7 +252,8 @@ public static partial class CombatChecks
 
         m = Close();
         m.P1.Blind = 5; m.P1.BleedTime = 300;
-        UntilContact(ref m, Key.J, Key.Guard);
+        Check(UntilContact(ref m, Key.J, Key.Guard).BlindHits == 1, "blind pulse on blocked attack");
+        Check(Fight.Step(ref m, 0, 0).BlindHits == 0, "blind pulse does not repeat in hit-stop");
         Check(m.P1.Hp == 2985 && m.P1.Shield == 0 && m.P1.Power == 0, "blind trigger on block without meter");
         m = Close();
         m.P1.Hp = m.P2.Hp = 2;
@@ -185,7 +264,7 @@ public static partial class CombatChecks
         m = Close(true);
         m.P1.Transformed = true;
         m.P1.Blind = 5; m.P1.BleedTime = 300;
-        UntilContact(ref m, Key.J, 0);
+        Check(UntilContact(ref m, Key.J, 0).BlindHits == 0, "immune actor has no blind pulse");
         Check(m.P1.Hp == 3000 && m.P1.Blind == 5 && m.P1.Shield == 555, "baptism ignores bleed, not the fee");
         Fight.Step(ref m, 0, 0);
         UntilContact(ref m, Key.J, 0);

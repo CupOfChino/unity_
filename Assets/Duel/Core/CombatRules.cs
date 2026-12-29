@@ -76,7 +76,7 @@ namespace Duel.Core
                 if (Age < Move.Wind)
                 {
                     // The first half of a heavy wind-up is a feint. Commit before travel.
-                    if (RouteKey == Key.K && Age > Move.Wind / 2) return 0;
+                    if (ArmorSpent || (RouteKey == Key.K && Age > Move.Wind / 2)) return 0;
                     return 25;
                 }
                 if (Age < Move.Wind + Move.Active || !Spent) return 0;

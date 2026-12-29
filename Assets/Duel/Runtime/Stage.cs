@@ -130,7 +130,7 @@ namespace Duel.View
             if (NoticeTime>0) NoticeTime--;
             if (launch>0 && --launch==0) Voice.Sound(sounds["launch"],.55f);
             AdvanceEffects(m);
-            UpdateMarks(m);
+            UpdateMarks(m,e);
             TrackEgo(0,m.P1,m.P2,last1);
             TrackEgo(1,m.P2,m.P1,last2);
             contrast*=.86f;
@@ -200,6 +200,11 @@ namespace Duel.View
             int height=steel?176:(m.Stop==14?183:151)+lift/2;
             Spawn("spark",e.X,height,e.Direction,steel?530:300,9);
             if (steel || hard) Spawn("flare",e.X,height,1,steel?405:210,8);
+            if(e.Armored)
+            {
+                Spawn("flare",e.X,height,1,270,8);
+                Spawn("spark",e.X,height,-e.Direction,400,7,20,.85f,11);
+            }
             Fighter source=e.Source>0?m.P1:m.P2;
             var victim=e.Source>0?m.P2:m.P1;
             if(e.HotBurst && e.Bursts>0)
@@ -243,7 +248,8 @@ namespace Duel.View
                 case Contact.Block:
                     Notice=e.Source>0?"对手  ·  格挡":e.GuardDelta<0?"格挡  ·  体力 "+e.GuardDelta:"格挡  ·  体力耗尽";
                     break;
-                default: Notice=e.StaggerHit?"混乱追击  ·  伤害 +25%":
+                default: Notice=e.Armored?(e.Source>0?"对手  ·  韧性承击":"我方  ·  韧性承击"):
+                    e.StaggerHit?"混乱追击  ·  伤害 +25%":
                     source.FullRoute?MoveBook.Title(source.Manual)+"  ·  完整终结":null; break;
             }
             if(denied)

@@ -38,10 +38,11 @@ namespace Duel.Core
         public readonly int Wind, Active, Total, Reach, Travel, Multiplier, Force, Knockback, Lift, Flight;
         public readonly Skill Light, Heavy, Special;
         public readonly int CrossAt;
+        public readonly bool LightArmor;
         public bool Ender => Light == 0 && Heavy == 0 && Special == 0;
         public Move(string name, int wind, int active, int total, int reach, int travel,
             int multiplier, int force, int knockback, int lift, int flight,
-            Skill j = 0, Skill k = 0, Skill l = 0, int crossAt = 0)
+            Skill j = 0, Skill k = 0, Skill l = 0, int crossAt = 0, bool lightArmor = false)
         {
             if(multiplier<1 || multiplier>100*MultiplierScale) throw new ArgumentOutOfRangeException(nameof(multiplier));
             Name = name; Wind = wind; Active = active; Total = total; Reach = reach;
@@ -49,6 +50,7 @@ namespace Duel.Core
             Light = j; Heavy = k; Special = l;
             if (crossAt < 0 || crossAt >= wind) throw new ArgumentOutOfRangeException(nameof(crossAt));
             CrossAt = crossAt;
+            LightArmor = lightArmor;
         }
         public Skill Chain(Key key) => (key & Key.L) != 0 ? Special :
             (key & Key.K) != 0 ? Heavy : (key & Key.J) != 0 ? Light : Skill.None;
@@ -61,14 +63,14 @@ namespace Duel.Core
             //                       startup active total range step multiplier clash knock lift time   J            K             L
             new Move("拔刀",              6,  4, 21, 256, 126,  3294, 1, 318,  40, 12, Skill.Rise, Skill.Point, Skill.Sweep),
             new Move("上挑",              7,  4, 24, 264, 150,  3588, 1, 510, 146, 16, Skill.Sever,Skill.Pierce,Skill.Sweep),
-            new Move("尖端打击",         11,  4, 30, 324, 282,  4824, 2, 560, 124, 16, Skill.Rise, Skill.Pierce,Skill.Sweep),
+            new Move("尖端打击",         11,  4, 30, 324, 282,  4824, 2, 560, 124, 16, Skill.Rise, Skill.Pierce,Skill.Sweep,lightArmor:true),
             new Move("贯穿",             10,  4, 32, 342, 330,  7353, 3, 870, 123, 19),
-            new Move("解鹿 · 横斩",             13,  5, 34, 277, 475,  4588, 2, 456,  72, 12, Skill.Return,Skill.Sever,Skill.Return),
+            new Move("解鹿 · 横斩",             13,  5, 34, 277, 475,  4588, 2, 456,  72, 12, Skill.Return,Skill.Sever,Skill.Return,lightArmor:true),
             new Move("解鹿 · 竖刀",              7,  4, 25, 266, 206,  3235, 1, 382,  83, 12, Skill.Sever,Skill.Sever,Skill.Sever),
             new Move("落刃",             10,  4, 32, 298, 254,  6529, 3, 750,  92, 19),
             new Move("灼热切割",          6,  4, 21, 248, 138,  3353, 1, 335,  46, 12, Skill.Reverse,Skill.Burn,Skill.Flow),
             new Move("逆切",              7,  4, 24, 246, 148,  3588, 1, 476, 130, 16, Skill.Gouge,Skill.Silence,Skill.Flow),
-            new Move("烧灼穿刺",         11,  4, 31, 286, 306,  5118, 2, 540, 126, 16, Skill.Reverse,Skill.Silence,Skill.Flow),
+            new Move("烧灼穿刺",         11,  4, 31, 286, 306,  5118, 2, 540, 126, 16, Skill.Reverse,Skill.Silence,Skill.Flow,lightArmor:true),
             new Move("追随流向",          9,  4, 26, 235, 426,  4471, 2, 442, 122, 16, Skill.Dive, Skill.Silence,Skill.Silence),
             new Move("闭嘴",             11,  4, 36, 238, 300,  8000, 3, 990, 171, 19),
             new Move("下劈",              8,  4, 27, 258, 235,  3647, 2, 360,  58, 12, Skill.Gouge,Skill.Silence,Skill.Silence),
@@ -108,10 +110,10 @@ namespace Duel.Core
             new Move("暗月离刃",      16,5,38,725,258, 8698,3,998,134,21),
             new Move("留刃放针",      12,4,33,390,306, 3874,2,242, 56,11,k:Skill.BloodLift),
             new Move("穿身上挑",      14,4,35,326,354, 7502,3,820,205,23,crossAt:10),
-            new Move("折返直刺",      17,4,36,333,693, 5400,2,355, 47,14,l:Skill.BloodBurst),
+            new Move("折返直刺",      17,4,36,333,693, 5400,2,355, 47,14,l:Skill.BloodBurst,lightArmor:true),
             new Move("牵血引爆",      22,4,43,725,172, 5898,2,520,132,18,l:Skill.BloodCleave),
             new Move("穿棘回斩",      13,5,36,361,353, 9060,3,958,163,20,crossAt:9),
-            new Move("血刃重斩",      13,4,34,375,304, 7198,3,765,115,16),
+            new Move("血刃重斩",      13,4,34,375,304, 7198,3,765,115,16,lightArmor:true),
             new Move("血洼",          16,4,33,401,522, 7300,2,359, 70,16,j:Skill.FuneralTwo),
             new Move("折返低扫",      10,4,28,356,294, 6637,2,355, 76,16,j:Skill.FuneralThree),
             new Move("血浪反挑",      13,4,34,372,311, 6970,3,498,165,18,j:Skill.FuneralRain),

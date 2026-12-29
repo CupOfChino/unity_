@@ -12,7 +12,8 @@ namespace Duel.View
         {
             public SpriteRenderer eyeMark,glint,halo,veil;
             public readonly SpriteRenderer[] drops=new SpriteRenderer[10];
-            public int fadeTicks,grantTicks,hitTicks;
+            public int fadeTicks,grantTicks,hitTicks,blindTicks;
+            public bool blindFlip;
         }
         void SetupMarks()
         {
@@ -38,7 +39,7 @@ namespace Duel.View
         {
             foreach(var mark in marks)
             {
-                mark.fadeTicks=mark.grantTicks=mark.hitTicks=0;
+                mark.fadeTicks=mark.grantTicks=mark.hitTicks=mark.blindTicks=0;
                 mark.eyeMark.enabled=mark.halo.enabled=mark.glint.enabled=mark.veil.enabled=false;
                 foreach(var drop in mark.drops)drop.enabled=false;
             }
@@ -50,12 +51,25 @@ namespace Duel.View
             r.transform.localScale=new Vector3(width/r.sprite.rect.width,height/r.sprite.rect.height,1);
             r.color=tint;
         }
-        void UpdateMarks(Match m)
+        // Board -2 attaches to the victim's feet after 0.1 s, then plays once for
+        // 0.8 s. A new hit restarts the same layer instead of stacking silhouettes.
+        const int BlindDelay=Fight.Rate/10, BlindDuration=Fight.Rate*4/5;
+        void DrawBlind(EgoView view,MarkSet mark,Fighter f)
         {
-            UpdateMark(m.Frame,marks[0],m.P1,last1);
-            UpdateMark(m.Frame,marks[1],m.P2,last2);
+            int remaining=mark.blindTicks;
+            if(remaining<=0 || remaining>BlindDuration || f.Transforming || f.Transformed)return;
+            var frames=clips["blind"];
+            var art=frames[(BlindDuration-remaining)*frames.Length/BlindDuration];
+            float scale=252*EgoUnit*art.pixelsPerUnit/Mathf.Max(art.rect.width,art.rect.height);
+            ReadyLayer(view,art,6,f.X,f.Drift.Height+105*EgoUnit,scale,0,
+                       .92f*Mathf.Clamp01(remaining/7f),mark.blindFlip);
         }
-        void UpdateMark(int frame,MarkSet mark,Fighter a,Fighter prior)
+        void UpdateMarks(Match m,Feedback e)
+        {
+            UpdateMark(m.Frame,marks[0],m.P1,last1,(e.BlindHits&1)!=0);
+            UpdateMark(m.Frame,marks[1],m.P2,last2,(e.BlindHits&2)!=0);
+        }
+        void UpdateMark(int frame,MarkSet mark,Fighter a,Fighter prior,bool blindHit)
         {
             mark.eyeMark.enabled=mark.halo.enabled=mark.glint.enabled=false;
             if(a.Kit.Evasion!=null && a.Mode==Motion.Evade && (a.Role!=Role.Val || a.Foresaw))
@@ -81,8 +95,15 @@ namespace Duel.View
                 Spawn("streak",a.X-115*a.Face,118,a.Face,760,-1,4*a.Face,.91f,12);
                 Spawn("spark",a.X+65*a.Face,132,a.Face,305,7,13*a.Face,.88f,11);
             }
-            if(a.Blind>0 && prior.Blind==0)
-                Spawn("blind",a.X,105*EgoUnit,a.Face,252*EgoUnit,6,0,.9f,27,2);
+            if(a.Transformed || a.Transforming)mark.blindTicks=0;
+            else if(blindHit)
+            {
+                mark.blindTicks=BlindDelay+BlindDuration;
+                // The original right-side victim faces left. Lock that orientation
+                // through a crossing cut while the foot anchor follows the fighter.
+                mark.blindFlip=a.Face>0;
+            }
+            else if(mark.blindTicks>0)mark.blindTicks--;
             if(a.HotTremor && !prior.HotTremor)
                 Spawn("heat",a.X,Height*.42f,a.Face,465,-1,0,.83f,16);
             if(a.Shield>prior.Shield)mark.grantTicks=18;

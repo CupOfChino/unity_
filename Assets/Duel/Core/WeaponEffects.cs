@@ -7,7 +7,8 @@ namespace Duel.Core
     {
         // A swing is the unique first active frame, including whiffs and clashes.
         // Cancellations before that frame and movement never trigger bleeding.
-        internal static void Swing(ref Fighter f) => PlatformEffects.TriggerBleed(ref f);
+        internal static void Swing(ref Fighter f, ref Feedback fx, int side) =>
+            PlatformEffects.TriggerBleed(ref f, ref fx, side);
 
         internal static void OnHit(ref Fighter owner, ref Fighter target, ref Feedback fx)
         {
@@ -62,7 +63,7 @@ namespace Duel.Core
 
             if (owner.Transformed)
             {
-                BloodBlade(owner.Skill, ref target);
+                BloodBlade(owner.Skill, ref target, ref fx);
                 return;
             }
 
@@ -84,13 +85,13 @@ namespace Duel.Core
                     target.DefenseDown.Apply(EffectSource.Silence, 3); break;
             }
         }
-        static void BloodBlade(Skill skill, ref Fighter target)
+        static void BloodBlade(Skill skill, ref Fighter target, ref Feedback fx)
         {
             switch (skill)
             {
                 case Skill.BloodMoon:
                     PlatformEffects.Bleed(ref target, 1, false);
-                    PlatformEffects.TriggerBleed(ref target);
+                    PlatformEffects.TriggerBleed(ref target, ref fx, fx.Source>0 ? 2 : 1);
                     break;
                 case Skill.BloodBurst:
                     target.DefenseDown.Apply(EffectSource.Silence, 3);
