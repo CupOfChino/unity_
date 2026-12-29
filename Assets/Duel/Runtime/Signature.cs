@@ -43,11 +43,11 @@ namespace Duel.View
         {
             var ult=f.Kit.Ultimate;
             bool ready=f.Stamina>=ult.Cost;
-            float x=left?477:893;
-            Box(x,123,230,35,Hex(0x1c1114,.92f));
-            Box(left?x+227:x,123,3,35,ready?gold:brass);
+            float x=left?215:1155;
+            Box(x,EnergyY-17,230,35,Hex(0x1c1114,.92f));
+            Box(left?x:x+227,EnergyY-17,3,35,ready?gold:brass);
             string hint=ShortName(ult)+"    "+(ready?Command(ult):"需 "+ult.Cost+" 体力");
-            Label(x+5,140,220,hint,Fit(hint,19,215),ready?gold:pale,bold:true);
+            Label(x+5,EnergyY,220,hint,Fit(hint,19,215),ready?gold:pale,bold:true);
         }
         void Title(Match m,Fighter f)
         {

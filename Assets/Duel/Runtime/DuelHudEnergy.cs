@@ -47,24 +47,28 @@ namespace Duel.View
             return tex;
         }
 
+        const float EnergyY=201, EnergyX=66, GemSize=43, GemSpacing=44;
+        const float EnergyWidth=GemSize+GemSpacing*(Fight.MaxEnergy-1);
+
         void ExplainEnergy(in Fighter f)
         {
             float x=hoverFirst?64:891;
-            Box(x,212,645,94,Hex(0x120e14,.98f));
-            Border(x,212,645,94,brass);
+            Box(x,232,645,94,Hex(0x120e14,.98f));
+            Border(x,232,645,94,brass);
             string progress=f.EnergyCount==Fight.MaxEnergy?"已满":"下一颗 "+(f.EnergyRemainder*100/Fight.EnergyUnit)+"%";
             string title=$"能量    {f.EnergyCount} / {Fight.MaxEnergy}    ·    {progress}";
             string hint="被连击 3 次后按 "+Button(DuelAction.Guard)+" 解控，消耗 1 颗";
             if(f.EscapeCooldown>0) hint+="（冷却 "+Cooldown(f)+"）";
             if(f.Kit.Ultimate!=null) hint+="    ·    满 3 颗，"+Command(f.Kit.Ultimate)+" 发动"+ShortName(f.Kit.Ultimate);
-            Label(x+19,238,607,title,21,f.Charged?gold:mint,TextAnchor.MiddleLeft,true);
-            Label(x+19,277,607,hint,Fit(hint,18,607),ivory,TextAnchor.MiddleLeft);
+            Label(x+19,258,607,title,21,f.Charged?gold:mint,TextAnchor.MiddleLeft,true);
+            Label(x+19,297,607,hint,Fit(hint,18,607),ivory,TextAnchor.MiddleLeft);
         }
 
         void EnergyRow(in Fighter f,bool left,StatusPanel panel)
         {
-            const float size=43;
-            if(new Rect(left?580:890,10,130,43).Contains(pointer))
+            const float size=GemSize, top=EnergyY-size*.5f;
+            float origin=left?EnergyX:1600-EnergyX-EnergyWidth;
+            if(new Rect(origin,top,EnergyWidth,size).Contains(pointer))
             {
                 hoverEnergy=true;
                 hoverFirst=left;
@@ -73,9 +77,7 @@ namespace Duel.View
             bool ready=f.Charged;
             for(int i=0;i<Fight.MaxEnergy;i++)
             {
-                float x=602+43*i;
-                if(!left) x=1600-x;
-                float top=32-size*.5f;
+                float x=origin+size*.5f+GemSpacing*(left?i:Fight.MaxEnergy-1-i);
                 Box(x-size*.5f,top,size,size,Color.white,0,socketFace);
                 if(i>whole || (i==whole && f.EnergyRemainder==0)) continue;
                 float h=1;
@@ -91,14 +93,14 @@ namespace Duel.View
                 image.uvRect=new Rect(0,0,1,h);
                 if(i<whole)
                 {
-                    Gem(x,32,6,Hex(0xfffdfa,.82f));
+                    Gem(x,EnergyY,6,Hex(0xfffdfa,.82f));
                     if(i==whole-1 && panel.Glow>0)
                     {
                         float flash=panel.Glow/15f;
                         var light=Hex(0xfffcdf,flash);
-                        Box(x-19,31,38,2,light);
-                        Box(x-1,14,2,36,light);
-                        Gem(x,32,11*flash,light);
+                        Box(x-19,EnergyY-1,38,2,light);
+                        Box(x-1,EnergyY-18,2,36,light);
+                        Gem(x,EnergyY,11*flash,light);
                     }
                 }
             }

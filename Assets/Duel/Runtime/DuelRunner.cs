@@ -279,6 +279,12 @@ namespace Duel.View
             pause=true;
             yield return Capture(directory,"inspect");
             pause=false;
+            // Both resources must fit above the longest grade and a live move label.
+            match.P1.EnergyUnits=match.P2.EnergyUnits=Fight.EnergyCapacity;
+            match.P1.Style.Earn(Style.MaxRank*Style.Step);
+            match.P2.Style.Earn(Style.MaxRank*Style.Step);
+            Step(Key.K,Key.J);
+            yield return Capture(directory,"energyRank");
             Begin(false); started=true;
             match.P1.X=1620; match.P2.X=1840;
             Step(Key.K,Key.J);
