@@ -99,6 +99,7 @@ namespace Duel.View
                 f.FullRoute ? (f.Confirm?"完整终结":"终结") :
                 linked ? (queued?"已预输入":"再按 "+input) :
                 f.Spent ? "收招" : m.Intro>0 ? "命中后逐次按 "+input : "等待命中";
+            if(f.OpeningArmor>0) message=(owner?"霸体":"霸体  ·  可格挡");
             float y=m.Intro>0?812:763;
             float keyWidth=input.Length<=1?43:Mathf.Min(91,24+input.Length*14);
             float w=336+(keyWidth+12)*n,left=800-w/2;

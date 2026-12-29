@@ -115,16 +115,27 @@ public static class BindingChecks
         // Legacy files have no prefix. Probe without consuming scene data.
         using(var reader=new BinaryReader(new MemoryStream(new byte[]{0,1,4,128})))
         {
-            Check(!DuelInput.ReadWideHeader(reader) && reader.BaseStream.Position==0,"legacy header");
+            Check(!DuelInput.ReadWideHeader(reader,out bool legacy) && legacy &&
+                reader.BaseStream.Position==0,"headerless tape keeps old rules and byte alignment");
             reader.BaseStream.Position=2;
             var keys=DuelInput.Read(reader,false);
             Check(keys.One==Key.J && keys.Two==Key.Special,"legacy input");
         }
-        using(var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,50,129,1,8,2})))
+        foreach(byte version in new byte[]{(byte)'2',(byte)'3'})
         {
-            Check(DuelInput.ReadWideHeader(reader),"DUL2 header");
+            using var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,version,129,1,8,2}));
+            Check(DuelInput.ReadWideHeader(reader,out bool legacy) && legacy==(version=='2') &&
+                reader.BaseStream.Position==4,"DUL"+(char)version+" rules and header");
             var keys=DuelInput.Read(reader,true);
-            Check(keys.One==(Key.Left|Key.Special|Key.Jump) && keys.Two==(Key.Down|Key.K),"wide input");
+            Check(keys.One==(Key.Left|Key.Special|Key.Jump) && keys.Two==(Key.Down|Key.K) &&
+                reader.BaseStream.Position==8,"DUL"+(char)version+" wide input");
+        }
+        using(var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,52})))
+        {
+            bool rejected=false;
+            try { DuelInput.ReadWideHeader(reader); }
+            catch(InvalidDataException) { rejected=true; }
+            Check(rejected,"unknown DUL version must not be treated as headerless");
         }
 
         menu.Open(pointer);
@@ -137,6 +148,6 @@ public static class BindingChecks
         var point=BindingMenu.Pointer(new Rect(100,50,1280,720),
             new Vector2(100+rect.center.x*.8f,770-rect.center.y*.8f));
         Check(rect.Contains(point),"letterboxed hit test");
-        return "20 bindings, v1/v2 migration, menu, swap, rollback, reload, prompts, W hit, vertical keys and both tape formats";
+        return "20 bindings, v1/v2 migration, menu, swap, rollback, reload, prompts, W hit, vertical keys, headerless/DUL2/DUL3 and unknown tape rejection";
     }
 }

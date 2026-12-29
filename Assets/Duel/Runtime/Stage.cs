@@ -128,9 +128,9 @@ namespace Duel.View
         {
             // Compare snapshots before Movement updates last1 and last2.
             bool blocked=e.Kind==Contact.Block || e.Kind==Contact.Parry;
-            bool interrupted=e.Kind==Contact.Hit || e.Kind==Contact.Break;
+            bool hit=e.Kind==Contact.Hit || e.Kind==Contact.Break;
             var prior=blocked ? (e.Source>0?last1:last2) : (e.Source>0?last2:last1);
-            bool denied=prior.IsSuper && !prior.Spent && (blocked || interrupted);
+            bool denied=prior.IsSuper && !prior.Spent && (blocked || (hit && !e.Armored));
             if(denied) Voice.Interrupt();
             Voice.Tick(m,e);
             if(e.Bursts>0) Voice.Sound(sounds["tremor"],.65f*(1f+.125f*Math.Min(4,e.Bursts-1)));
@@ -215,7 +215,7 @@ namespace Duel.View
             Fighter source=e.Source>0?m.P1:m.P2;
             var victim=e.Source>0?m.P2:m.P1;
             int height=e.Y>0?e.Y:steel?176+(source.Y+victim.Y)/2:victim.Y+(m.Stop==14?183:151);
-            if(interrupted) StrikeImpact(source,victim,m.Stop,height,e);
+            if(hit) StrikeImpact(source,victim,m.Stop,height,e);
             else
             {
                 contrast=hard?.53f:steel?.42f:.25f;
@@ -270,7 +270,8 @@ namespace Duel.View
                 case Contact.Block:
                     Notice=e.Source>0?"对手  ·  格挡":e.GuardDelta<0?"格挡  ·  体力 "+e.GuardDelta:"格挡  ·  体力耗尽";
                     break;
-                default: Notice=e.Armored?(e.Source>0?"对手  ·  韧性承击":"我方  ·  韧性承击"):
+                default: Notice=e.Armored && victim.OpeningArmor>0?MoveBook.Title(victim.Manual)+"  ·  霸体承击":
+                    e.Armored?(e.Source>0?"对手  ·  韧性承击":"我方  ·  韧性承击"):
                     e.StaggerHit?"混乱追击  ·  伤害 +25%":
                     source.FullRoute?MoveBook.Title(source.Manual)+"  ·  完整终结":null; break;
             }

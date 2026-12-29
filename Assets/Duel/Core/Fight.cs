@@ -111,6 +111,8 @@ namespace Duel.Core
         public int Hp, Combo, Future, AdvantageTime;
         public int ParryLock, DodgeLock, Tap, TapTime, BufferTime;
         public bool Confirm, Spent, Perfect, ArmorSpent;
+        // Inclusive of the current tick. Independent of Age, which W can rescale.
+        public int OpeningArmor;
         public Key Previous, Buffer;
         public Move Move => AdjustedMove ?? Kit.GetMove(Skill);
         public bool Attacking => Mode == Motion.Attack;
@@ -135,15 +137,16 @@ namespace Duel.Core
         public Fighter P1, P2;
         public int Frame, Remaining, Stop, Intro, IntroSide;
         public bool Training, Platforms;
+        public bool LegacyRules { get; private set; }
         public bool Knockout => P1.Hp <= 0 || P2.Hp <= 0;
         public bool Over => Stop == 0 && (Knockout ? !P1.Drift.Moving && !P2.Drift.Moving &&
             !P1.Airborne && !P2.Airborne : Remaining <= 0);
         public static Match New(bool swap = false, bool training = false) =>
             New(swap ? Role.Verg : Role.Val, swap ? Role.Val : Role.Verg, training);
-        public static Match New(Role one, Role two, bool training = false) => new Match {
+        public static Match New(Role one, Role two, bool training = false, bool legacyRules = false) => new Match {
             P1 = Fighter.New(one, Fight.Width/2 - (training ? 330 : 640), 1),
             P2 = Fighter.New(two, Fight.Width/2 + (training ? 330 : 640), -1),
-            Remaining = 99 * Fight.Rate, Training = training
+            Remaining = 99 * Fight.Rate, Training = training, LegacyRules = legacyRules
         };
     }
 
@@ -243,6 +246,11 @@ namespace Duel.Core
             int room = Math.Abs(startA - startB) - Gap;
             bool runwayA = HasRunway(room, a, b), runwayB = HasRunway(room, b, a);
             bool followA = b.CanBeChained, followB = a.CanBeChained;
+            if (!m.LegacyRules)
+            {
+                TickOpeningArmor(ref a);
+                TickOpeningArmor(ref b);
+            }
             if (Advance(ref a, one, facing, runwayA, followA, out eventData.Link1)) eventData.Cancels |= 1;
             if (Advance(ref b, two, -facing, runwayB, followB, out eventData.Link2)) eventData.Cancels |= 2;
             // Extend stun for slow custom links only after the next attack actually starts.
@@ -437,6 +445,7 @@ namespace Duel.Core
 
         static void Enter(ref Fighter f, Motion mode, int duration = 0)
         {
+            f.OpeningArmor = 0;
             f.AirAge=0;
             if(mode!=Motion.Idle && mode!=Motion.Walk) f.JumpStart=0;
             f.Mode = mode; f.Length = duration; f.Age = 0;
@@ -557,6 +566,15 @@ namespace Duel.Core
             return f.Move.Chain(button);
         }
 
+        // Only a surviving opener reaches this point after its cut-in. The activation
+        // tick, hit-stop and the pose itself never consume an armor tick.
+        static void TickOpeningArmor(ref Fighter f)
+        {
+            if (f.OpeningArmor > 0) f.OpeningArmor--;
+            else if (f.Attacking && f.Age == 0 && f.ManualStep == 1 && f.IsSuper)
+                f.OpeningArmor = Roster.RouteOf(f.Manual).OpeningArmorFrames;
+        }
+
         static bool Advance(ref Fighter f, Key held, int facing, bool runway, bool canFollow, out Skill directLink)
         {
             directLink = Skill.None;
@@ -581,6 +599,7 @@ namespace Duel.Core
             if(f.Attacking && f.Skill==Skill.BloodBurst && f.Age==f.Move.Wind-6 &&
                 (held&Key.L)!=0 && f.ChargeTicks<16) f.ChargeTicks++;
             else f.Age++;
+            if (f.OpeningArmor > 0 && f.Age >= f.Move.Wind) f.OpeningArmor = 0;
             bool guard = !f.Airborne && ((held & Key.Guard) != 0 || f.GuardBuffer > 0);
             if (f.GuardBuffer > 0) f.GuardBuffer--;
             AdvanceRecovery(ref f);
@@ -832,7 +851,8 @@ namespace Duel.Core
         static int Strike(ref Fighter src, ref Fighter dst, ref Feedback data)
         {
             var move = src.Move;
-            bool brace = CanBrace(dst, src);
+            bool armoredOpening = dst.OpeningArmor > 0;
+            bool brace = armoredOpening || CanBrace(dst, src);
             data.StaggerHit = dst.Staggered;
             data.X = dst.X - src.Face * 37;
             data.Direction = src.Face;
@@ -887,7 +907,7 @@ namespace Duel.Core
                 if (move.Ender && src.Boosted && !src.IsSuper && !data.StaggerHit) stun += 3;
                 if (!brace) Enter(ref dst, Motion.Stun, stun);
             }
-            dst.Face = -src.Face;
+            if (!armoredOpening) dst.Face = -src.Face;
             src.Confirm = true;
             src.Combo++;
             if (move.Ender) src.Stamina = Math.Min(100, src.Stamina + 5);
@@ -918,7 +938,8 @@ namespace Duel.Core
                 // Only the hit reaction and displacement are suppressed on survival.
                 if (dst.Hp>0)
                 {
-                    dst.ArmorSpent = data.Armored = true;
+                    if (!armoredOpening) dst.ArmorSpent = true;
+                    data.Armored = true;
                     return HitStop(src);
                 }
                 Enter(ref dst, Motion.Stun, 24);

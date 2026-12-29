@@ -375,6 +375,16 @@ namespace Duel.View
             if(!match.P1.ArmorSpent || !match.P1.Attacking || match.P1.Hp>=match.P1.MaxHp)
                 { Debug.LogError("Light armor did not absorb the hit reaction"); Application.Quit(54); yield break; }
             yield return Capture(directory,"armor");
+            Begin(false); started=true;
+            match.P1.X=1620; match.P2.X=1840;
+            match.P1.Power=Fight.MaxPower;
+            Step(Key.Left|Key.J,0);
+            for(int n=0;n<42;n++) Step(0,0);
+            Step(0,Key.J);
+            for(int n=0;n<6;n++) Step(0,0);
+            if(match.P1.OpeningArmor!=6 || !match.P1.IsSuper || match.P1.Hp>=match.P1.MaxHp)
+                { Debug.LogError("Execution opener did not brace"); Application.Quit(67); yield break; }
+            yield return Capture(directory,"executionArmor");
             Begin(false);
             bindings.Open(hud.Pointer);
             yield return Capture(directory,"keyboard");

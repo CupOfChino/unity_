@@ -10,22 +10,24 @@ namespace Duel.Core
         public readonly Route Id;
         public readonly string Name;
         public readonly Key Button, Chord;
-        public readonly int Direction, Cost, Intro;
+        public readonly int Direction, Cost, Intro, OpeningArmorFrames;
         public readonly ReadOnlyCollection<Skill> Beats;
         public readonly string Portrait;
         public readonly bool Super, Starter, Shift;
         public bool Dodge => !Starter && Chord == 0 && Direction == 0;
         public Technique(Route id, string name, Key button, Skill[] beats, int direction = 0,
-            Key chord = 0, int cost = 10, bool super = false, int intro = 0, string portrait = "", bool starter = false, bool shift = false)
+            Key chord = 0, int cost = 10, bool super = false, int intro = 0, string portrait = "", bool starter = false, bool shift = false,
+            int openingArmorFrames = 0)
         {
             Id=id; Name=name; Button=button; Chord=chord; Direction=direction;
-            Cost=cost; Super=super;
+            Cost=cost; Super=super; OpeningArmorFrames=openingArmorFrames;
             Intro=intro; Portrait=portrait; Starter=starter; Shift=shift;
             Beats=Array.AsReadOnly((Skill[])beats.Clone());
             if (id==0 || Beats.Count>8 || (Shift ? !Super || Beats.Count!=1 : Beats.Count<2) ||
                 (Starter && (direction!=0 || chord!=0 || Super)) || cost<0 || cost>100 ||
                 (button!=Key.J && button!=Key.K && button!=Key.L) || direction< -1 || direction>1 ||
                 (chord!=0 && (direction!=0 || (chord!=button && chord!=(Key.J|Key.K) && chord!=(Key.K|Key.L) && chord!=(Key.J|Key.L)))) ||
+                openingArmorFrames<0 || (openingArmorFrames>0 && (!Super || Shift)) ||
                 (Super && (intro<=0 || direction==0 || portrait.Length==0)))
                 throw new ArgumentException("Invalid technique "+name);
         }
@@ -189,7 +191,7 @@ namespace Duel.Core
                     new Technique(Route.Bullet,"子弹贯穿",Key.K,new[]{Skill.Point,Skill.Twin,Skill.Bullet},chord:Key.J|Key.K),
                     new Technique(Route.Rabbit,"解兔",Key.J,new[]{Skill.Hare,Skill.Rabbit},cost:5),
                     new Technique(Route.Execution,"处置",Key.J,new[]{Skill.Sentence,Skill.Turn,Skill.Pursuit,Skill.Impale,Skill.Execute},
-                        direction:-1,cost:20,super:true,intro:42,portrait:"finish_back2")
+                        direction:-1,cost:20,super:true,intro:42,portrait:"finish_back2",openingArmorFrames:12)
                 },13,true,false,stats:FighterStats.Valencina,weapon:Weapon.Palermo));
             var blood = new FighterKit(Role.Verg,"维吉里乌斯 · 血之洗礼",1,"ego",
                 "J J J  内出血    ·    J K K  溺死于血中    ·    K  重斩    ·    L L L  望血斩（第 2 段可蓄力）",

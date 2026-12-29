@@ -25,7 +25,7 @@ namespace Octagon
             this.matrix=matrix;
             if(matrix && gap>=Edge) throw new ArgumentException("两种开局的间距必须不同。");
             film=new BinaryWriter(tape);
-            film.Write(0x324C5544); // DUL2
+            film.Write(0x334C5544); // DUL3, same layout as DUL2 with current combat rules.
         }
 
         public void Add(Entry a,Entry b,int d,bool swap,bool? arena=null)

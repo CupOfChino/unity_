@@ -15,10 +15,17 @@ namespace Duel.View
         public readonly Key One, Two;
         public DuelInput(Key one,Key two) { One=one; Two=two; }
 
-        // DUL2 is a single file prefix. Legacy showcases used headerless pairs of bytes.
-        public static bool ReadWideHeader(BinaryReader reader)
+        // DUL2 and DUL3 use the same wide key masks. Only DUL3 opts into the
+        // current combat rules. A headerless showcase still has two bytes per tick.
+        public static bool ReadWideHeader(BinaryReader reader) => ReadWideHeader(reader,out _);
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules)
         {
-            if(reader.ReadUInt32()==0x324C5544) return true;
+            uint header=reader.ReadUInt32();
+            const uint dul2=0x324C5544, dul3=0x334C5544;
+            legacyRules=header!=dul3;
+            if(header==dul2 || header==dul3) return true;
+            if((header&0x00FFFFFF)==0x004C5544)
+                throw new InvalidDataException("Unsupported DUL tape version byte "+(header>>24));
             reader.BaseStream.Position-=4;
             return false;
         }
@@ -35,6 +42,9 @@ namespace Duel.View
         {
             int i=Array.IndexOf(args,"-duelShowcase");
             if(i<0 || i+1>=args.Length) return false;
+            DuelTape source;
+            try { source=new DuelTape(args[i+1],false); }
+            catch(Exception e) { CupError(e); return true; }
             smoke=true;
             Application.runInBackground=true;
             QualitySettings.vSyncCount=0;
@@ -43,7 +53,7 @@ namespace Duel.View
             target=new RenderTexture(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
             Camera.main.targetTexture=target;
             int pipe=Array.IndexOf(args,"-duelVideoPipe");
-            StartCoroutine(Showcase(args[i+1],pipe>=0 && pipe+1<args.Length?args[pipe+1]:null));
+            StartCoroutine(Showcase(args[i+1],pipe>=0 && pipe+1<args.Length?args[pipe+1]:null,source));
             return true;
         }
 
@@ -111,8 +121,9 @@ namespace Duel.View
             return new FileStream(Path.Combine(dir,"video.rgb"),FileMode.CreateNew,FileAccess.Write);
         }
 
-        IEnumerator Showcase(string dir,string pipe)
+        IEnumerator Showcase(string dir,string pipe,DuelTape source)
         {
+            using var scenes=source;
             started=true;
             var screen=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
             var pixels=new byte[target.width*target.height*3];
@@ -121,7 +132,6 @@ namespace Duel.View
             AudioListener.volume=0;
             Debug.Log($"[Showcase] {target.width}x{target.height} audio 48000 Hz x 2");
             int frame=0;
-            using var scenes=new DuelTape(dir,false);
             var keys=new List<DuelInput>();
             using var video=VideoSink(dir,pipe);
             using var audio=new FileStream(Path.Combine(dir,"audio.f32"),FileMode.CreateNew,FileAccess.Write);

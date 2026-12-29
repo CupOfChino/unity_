@@ -346,6 +346,80 @@ public static partial class CombatChecks
         Fight.Step(ref m, 0, 0);
     }
 
+    static void ExecutionArmor()
+    {
+        Match Opener(bool boost=false, bool legacy=false)
+        {
+            var m=Match.New(Role.Val,Role.Verg,legacyRules:legacy);
+            m.P1.X=680; m.P2.X=900; m.P1.Power=Fight.MaxPower;
+            Fight.Step(ref m,Key.Left|Key.J|(boost?Key.Special:0),0);
+            Check(m.Intro==42 && m.P1.OpeningArmor==0 && m.P1.Power==0,"armor starts after pose");
+            Ticks(ref m,42);
+            Check(m.Intro==0 && m.P1.OpeningArmor==0 && m.P1.Age==0,"pose does not spend armor");
+            return m;
+        }
+
+        // A simultaneous W and a W during the wind-up both keep their original speedup.
+        for(int mode=0;mode<3;mode++)
+        {
+            var m=Opener(mode==1);
+            int strike=mode==0?18:mode==1?16:17;
+            for(int tick=1;tick<=strike;tick++)
+            {
+                var fx=Fight.Step(ref m,mode==2 && tick==8?Key.Special:0,0);
+                Check(m.P1.OpeningArmor==Math.Max(0,13-tick),"12 ticks regardless of W "+mode+"/"+tick);
+                Check(tick==strike?fx.Kind==Contact.Hit:fx.Kind==Contact.None,"actual opening contact");
+            }
+            Check(m.P1.Ammo==(mode==0?5:4) && m.P1.Boosted==(mode!=0),"opening ammo and boost");
+        }
+        var first=Opener();
+        var jab=Close();
+        Ticks(ref jab,6,0,Key.J);
+        first.P2=jab.P2;
+        var activation=jab;
+        activation.P1.Power=Fight.MaxPower;
+        var early=Fight.Step(ref activation,Key.Left|Key.J,0);
+        Check(!early.Armored && activation.P1.Stunned && activation.Intro==0,"activation tick remains open");
+        var lethal=first;
+        lethal.P1.Hp=1;
+        Check(!Fight.Step(ref lethal,0,0).Armored && lethal.Knockout && !lethal.P1.IsSuper,"lethal armor hit");
+        var rear=first;
+        rear.P1.Face=-1;
+        Check(Fight.Step(ref rear,0,0).Armored && rear.P1.Face==-1,"armor preserves facing");
+        var hit=Fight.Step(ref first,0,0);
+        Check(hit.Armored && hit.HeatDamage>0 && first.P1.Hp<first.P1.MaxHp && first.P1.Load>0 &&
+            first.P1.OpeningArmor==12 && !first.P1.Drift.Moving && !first.P1.CanBeChained &&
+            first.P2.Confirm && !first.P1.ArmorSpent,"armor pays damage and keeps startup");
+        Ticks(ref first,first.Stop);
+        Check(first.P1.OpeningArmor==12 && first.P1.Age==1,"hit stop freezes armor");
+        first.P2=jab.P2;
+        Check(Fight.Step(ref first,0,0).Armored && first.P1.OpeningArmor==11,"persistent during window");
+        Ticks(ref first,first.Stop);
+        var answer=UntilContact(ref first,0,0);
+        Check(answer.Source==1 && first.P1.Confirm && first.P1.Skill==Skill.Sentence,"strike after bracing");
+
+        foreach(bool boost in new[]{false,true})
+        {
+            var m=Opener(boost);
+            Ticks(ref m,5);
+            var hit12=UntilContact(ref m,0,Key.J);
+            Check(hit12.Armored && m.P1.Age==12 && m.P1.OpeningArmor==1,"last protected tick");
+            m=Opener(boost);
+            Ticks(ref m,6);
+            var hit13=UntilContact(ref m,0,Key.J);
+            // A boosted blade is already in the three-tick clash window on tick 13.
+            Check(!hit13.Armored && m.P1.OpeningArmor==0 && !m.P1.IsSuper &&
+                (boost ? hit13.Kind==Contact.Clash : m.P1.Stunned && m.P1.Power==0),"tick 13 open");
+        }
+        var heavy=Opener();
+        Check(UntilContact(ref heavy,0,Key.K).Armored && heavy.P1.Age==12,"heavy at boundary");
+        var clash=Opener();
+        Ticks(ref clash,8);
+        Check(UntilContact(ref clash,0,Key.J).Kind==Contact.Clash && !clash.P1.IsSuper,"late clash still works");
+        var old=Opener(legacy:true);
+        Check(!UntilContact(ref old,0,Key.J).Armored && old.P1.Stunned,"DUL2 opener still interrupted");
+    }
+
     static void StarterArmor()
     {
         // Land a six-frame jab on the first protected frame of each starter.

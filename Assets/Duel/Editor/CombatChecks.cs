@@ -816,6 +816,7 @@ public static partial class CombatChecks
             m.P2.Hp==m.P2.MaxHp && m.P2.Shield==588,"block consumes and chips shield");
         m=enemy;
         Ticks(ref m,42);
+        Ticks(ref m,6);
         var punish=UntilContact(ref m,0,Key.J);
         Check(punish.Source==-1 && m.P1.Stunned && !m.P1.IsSuper && m.P1.Power==0 && m.P1.PowerFraction==68,
             "interruption consumes super and earns only damage taken");
@@ -1074,6 +1075,7 @@ public static partial class CombatChecks
         AcceleratorRounds();
         BoostedFinish();
         StarterArmor();
+        ExecutionArmor();
         ShieldAtLowHealth();
         BloodTearRules();
         BloodAndHeat();
