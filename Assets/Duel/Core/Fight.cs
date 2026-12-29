@@ -34,19 +34,37 @@ namespace Duel.Core
         public int Stamina, RegenDelay, RegenAge, RegenFraction, Load, StunTicks, Protection;
         public Key RouteKey;
         public int ChordTime, EscapeCooldown;
-        // Stored in hundredths of one percentage point. Setting a whole percentage starts clean.
-        internal int PowerUnits, HurtPowerCarry, SpeedCarry;
+        // Exact thirds live in the snapshot. Only explicit seed/reset operations
+        // discard sub-unit damage credit; spending a stock never rounds it away.
+        int energyUnits;
+        internal int HurtPowerCarry, SpeedCarry;
+        public int EnergyUnits
+        {
+            get => energyUnits;
+            set { energyUnits = Math.Min(Fight.EnergyCapacity, Math.Max(0, value)); HurtPowerCarry = 0; }
+        }
+        public int EnergyCount => energyUnits / Fight.EnergyUnit;
+        public int EnergyRemainder => energyUnits % Fight.EnergyUnit;
+        internal void CreditEnergy(int units)
+        {
+            energyUnits = Math.Min(Fight.EnergyCapacity, energyUnits + units);
+            if (energyUnits == Fight.EnergyCapacity) HurtPowerCarry = 0;
+        }
+        internal void SpendEnergy(int count) => energyUnits -= count * Fight.EnergyUnit;
+
+        // Legacy input tapes initialize a percentage. Percentage readouts are
+        // truncated projections only; never feed them back into combat logic.
         public int Power
         {
-            get => PowerUnits / Fight.PowerScale;
-            set { PowerUnits = Math.Min(Fight.MaxPower, Math.Max(0, value)) * Fight.PowerScale; HurtPowerCarry = 0; }
+            get => energyUnits / (Fight.PowerScale * Fight.MaxEnergy);
+            set => EnergyUnits = Math.Min(Fight.MaxPower, Math.Max(0, value)) * Fight.PowerScale * Fight.MaxEnergy;
         }
-        public int PowerFraction => PowerUnits % Fight.PowerScale;
+        public int PowerFraction => energyUnits / Fight.MaxEnergy % Fight.PowerScale;
         public int MaxHp => Kit.Stats.MaxHp;
         public int LoadLimit => Math.Max(1, MaxHp * Fight.StaggerPercent / 100);
         public Skill Prior;
         public FighterKit Kit => Transformed ? Roster.Get(Role).NextForm : Roster.Get(Role);
-        public bool Charged => Power >= Fight.MaxPower && Kit.Ultimate != null;
+        public bool Charged => EnergyCount == Fight.MaxEnergy && Kit.Ultimate != null;
         public bool IsSuper => Manual != 0 && Roster.RouteOf(Manual).Super;
         public int LinkEnd => Move.Wind + (IsSuper ? 14 : 10);
         public int DodgeDirection, EvadeOrigin, GuardBuffer, LoadQuiet, LoadCarry;
@@ -135,6 +153,7 @@ namespace Duel.Core
     public static partial class Fight
     {
         public const int MaxPower = 100, PowerScale = 100, PowerPerHit = 2, HeavyPower = 3;
+        public const int MaxEnergy = 3, EnergyUnit = MaxPower * PowerScale, EnergyCapacity = MaxEnergy * EnergyUnit;
         public const int DefensePower = 1, PerfectPower = 3, FinisherPower = 2;
         public const int GuardCost = 8, GuardBreakFrames = 40;
         public const int Rate = 60, Width = 3800, Left = 225, Right = Width - Left, Gap = 202;
@@ -274,7 +293,7 @@ namespace Duel.Core
         {
             if(!f.Transforming) return;
             f.Transformed=true;
-            f.Power=MaxPower/2;
+            f.EnergyUnits=EnergyCapacity/2;
             Enter(ref f, Motion.Idle);
             f.Buffer=Key.None;
             f.Riposte=f.Combo=0;
@@ -384,7 +403,7 @@ namespace Duel.Core
             bool shift=route!=0 && Roster.RouteOf(route).Shift;
             if (!follow && !shift) PlatformEffects.OnOpener(ref f);
             f.Prior = follow ? f.Skill : 0;
-            if (!follow && route != 0 && Roster.RouteOf(route).Super) f.Power = 0;
+            if (!follow && route != 0 && Roster.RouteOf(route).Super) f.EnergyUnits = 0;
             f.RouteKey = key;
             f.Protection = 0;
             bool boost=f.Buffer!=0 && f.BufferedBoost;
@@ -663,27 +682,23 @@ namespace Duel.Core
         static bool Ready(Fighter f, int distance) => f.Attacking && !f.Transforming && !f.Spent &&
             f.Age >= f.Move.Wind - 3 && f.Age < f.Move.Wind + f.Move.Active && distance <= f.Move.Reach + 45;
 
-        static void CreditPower(ref Fighter f, int units)
-        {
-            f.PowerUnits = Math.Min(MaxPower * PowerScale, f.PowerUnits + units * (f.Transformed ? 2 : 1));
-            if (f.PowerUnits == MaxPower * PowerScale) f.HurtPowerCarry = 0;
-        }
-
-        // Sample rank before the contact changes the score. Combine bonuses before rounding.
+        // Sample rank before contact changes the score. Keep the authored
+        // hundredth-percent rounding for hits, clashes and defensive rewards.
         static void GainPower(ref Fighter f, int amount, int bonusPercent = 0)
         {
             int units = amount * PowerScale * (100 + bonusPercent) * f.Style.PowerEfficiency;
-            CreditPower(ref f, (units + 5000) / 10000);
+            int hundredths = (units + 5000) / 10000;
+            f.CreditEnergy(hundredths * MaxEnergy * (f.Transformed ? 2 : 1));
         }
 
-        // Losing 2% of max HP to direct attacks gives 1% at rank D. Retain sub-cent carry
-        // between attacks so splitting damage over several hits gives the same base credit.
+        // Losing 2% of max HP to direct attacks gives 1% at rank D. Scale
+        // before division so 1/3 of a gauge is spendable at exactly that point.
         static void GainHurtPower(ref Fighter f, int lost)
         {
             if (lost <= 0) return;
-            long scaled = f.HurtPowerCarry + (long)lost * 50 * f.Style.PowerEfficiency;
+            long scaled = f.HurtPowerCarry + (long)lost * 50 * f.Style.PowerEfficiency * MaxEnergy * (f.Transformed ? 2 : 1);
             f.HurtPowerCarry = (int)(scaled % f.MaxHp);
-            CreditPower(ref f, (int)(scaled / f.MaxHp));
+            f.CreditEnergy((int)(scaled / f.MaxHp));
         }
 
         static void Rebound(ref Fighter f, int advantage, int bonusPercent)

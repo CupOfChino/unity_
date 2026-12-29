@@ -23,10 +23,12 @@ public static class FormChecks
         int hp=m.P1.Hp, shield=m.P1.Shield, freeze=m.P1.ShieldLock;
         m.P1.Power=100;
         Fight.Step(ref m,(m.P1.Face>0?Key.Left:Key.Right)|Key.J,0);
-        Expect(m.Intro==222 && m.P1.Transforming && !m.P1.Transformed,"transformation cut-in");
+        Expect(m.Intro==222 && m.P1.Transforming && !m.P1.Transformed && m.P1.EnergyUnits==0,
+            "transformation spends all three stocks on activation");
         int time=m.Remaining;
         for(int i=0;i<222;i++) Fight.Step(ref m,Key.K,Key.J);
         Expect(m.P1.Transformed && m.P1.Free && !m.P1.Transforming && m.Intro==0 &&
+            m.P1.EnergyCount==1 && m.P1.EnergyRemainder==Fight.EnergyUnit/2 &&
             m.P1.Power==50 && m.P1.Shield==shield && m.P1.Hp==hp && m.Remaining==time &&
             m.P1.ShieldLock==Math.Max(0,freeze-1),"one change, preserve health, lock, half gauge");
         Expect(m.P1.AttackLevel==98 && m.P1.DefenseLevel==94 && m.P1.Speed==5 &&
@@ -61,7 +63,7 @@ public static class FormChecks
         Expect(m.P1.Shield==PlatformEffects.ShieldMax-45,"single opener payment "+route);
         if(route==Route.Drown || route==Route.Funeral)
             Expect(m.P2.Blind==5 && m.P2.Bleed==0 && m.P2.BleedTime==300,"only blind refreshes");
-        if(route==Route.Funeral)Expect(m.P1.Power==0,"super costs a full gauge");
+        if(route==Route.Funeral)Expect(m.P1.EnergyUnits==0,"super costs a full gauge");
     }
 
     public static string Run()

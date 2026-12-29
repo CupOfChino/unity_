@@ -3,6 +3,50 @@ using Duel.Core;
 
 public static partial class CombatChecks
 {
+    static void EnergyStocks()
+    {
+        Check(Fight.MaxEnergy == 3 && Fight.EscapeCost == 1, "three stocks and one-stock escape");
+        var window = ThreeHits(false);
+        var m = window;
+        m.P2.Power = 100;
+        Check(m.P2.Charged && m.P2.EnergyCount == 3 && m.P2.EnergyRemainder == 0, "legacy full-meter seed");
+        // Reuse the same real third-hit window, advancing the cooldown between
+        // attempts. No additional charge is earned by the defending fighter.
+        for (int left = 2; left >= 0; --left)
+        {
+            Check(UntilContact(ref m, Key.L, Key.Guard).Kind == Contact.Escape &&
+                m.P2.EnergyCount == left && m.P2.EnergyRemainder == 0 && !m.P2.Charged,
+                "three exact escapes without rounding drift");
+            Ticks(ref m, m.Stop + m.P2.EscapeCooldown);
+            int energy = m.P2.EnergyUnits;
+            m = window;
+            m.P2.EnergyUnits = energy;
+        }
+        Check(!m.P2.CanEscape(m.P1), "no fourth escape");
+        m.P2.Power = 50;
+        Check(UntilContact(ref m, Key.L, Key.Guard).Kind == Contact.Escape &&
+            m.P2.EnergyCount == 0 && m.P2.EnergyRemainder == Fight.EnergyUnit / 2,
+            "escape preserves half a stock");
+
+        // At 3000 HP a loss of 1 HP grants exactly 5 of 30000 energy units.
+        // Rounding to a hundredth percent first would miss the threshold.
+        m = Close();
+        m.P2.EnergyUnits = Fight.EnergyUnit - 5;
+        m.P2.Shield = Fight.Damage(m.P1, m.P2, m.P1.Kit.GetMove(Skill.Cut)) - 1;
+        UntilContact(ref m, Key.J, 0);
+        Check(m.P2.EscapeReady && m.P2.EnergyCount == 1 && m.P2.EnergyRemainder == 0,
+            "fractional hurt credit reaches a complete stock");
+
+        foreach (bool guide in new[] { false, true })
+        {
+            m = Close(guide);
+            m.P1.EnergyUnits = Fight.EnergyCapacity - 1;
+            Fight.Step(ref m, Key.Left | Key.J, 0);
+            Check(!m.P1.IsSuper && m.Intro == 0 && m.P1.EnergyCount == 2 &&
+                m.P1.EnergyRemainder == Fight.EnergyUnit - 1, "one unit short keeps the ordinary attack free");
+        }
+    }
+
     static void EyeAndHeart()
     {
         var m = Match.New();

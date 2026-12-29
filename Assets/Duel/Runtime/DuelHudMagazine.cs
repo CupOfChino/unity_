@@ -5,7 +5,7 @@ namespace Duel.View
 {
     public sealed partial class DuelHud
     {
-        const float CylinderSpace=96;
+        const float CylinderSpace=84;
         readonly Texture2D drum=Metal(0), socket=Metal(1), shell=Metal(2);
 
         // A fixed, bevelled drum and two reusable chamber faces. Generate the small
@@ -49,26 +49,26 @@ namespace Duel.View
         void Cylinder(in Fighter f,bool left,StatusPanel panel)
         {
             const int capacity=PlatformEffects.Magazine;
-            const float cy=155;
-            float cx=left?106:1494;
+            const float cy=134;
+            float cx=left?101:1499;
             float load=f.NeedsAmmo?Mathf.Clamp01(f.ResupplyTicks/(float)PlatformEffects.ReloadTime):0;
             float turn=Mathf.SmoothStep(0,360,load);
             // A spent chamber rolls out of the twelve o'clock position. During a
             // reload amber previews are dim until the game actually grants the rounds.
             if(panel.ShotFrames>0) turn+=Mathf.SmoothStep(0,360f/capacity,panel.ShotFrames/8f);
             if(!left) turn=-turn;
-            Box(cx-47,cy-47,94,94,Color.white,-turn,drum);
+            Box(cx-40,cy-40,80,80,Color.white,-turn,drum);
             for(int i=0;i<capacity;i++)
             {
                 float angle=(turn+(left?1:-1)*360f*i/capacity)*Mathf.Deg2Rad;
-                float x=cx+Mathf.Sin(angle)*26, y=cy-Mathf.Cos(angle)*26;
-                Box(x-13,y-13,26,26,Color.white,0,socket);
+                float x=cx+Mathf.Sin(angle)*22, y=cy-Mathf.Cos(angle)*22;
+                Box(x-11,y-11,22,22,Color.white,0,socket);
                 float fill=i<f.Ammo?1:.68f*Mathf.Clamp01(load*(capacity-f.Ammo)-(i-f.Ammo));
-                if(fill>0) Box(x-10,y-10,20,20,new Color(1,1,1,fill),0,shell);
+                if(fill>0) Box(x-9,y-9,18,18,new Color(1,1,1,fill),0,shell);
             }
-            Label(cx-14,cy-1,28,panel.Entries[(int)StatusKind.Ammo].Value,19,
+            Label(cx-14,cy-1,28,panel.Entries[(int)StatusKind.Ammo].Value,16,
                 load>0?mint:f.Ammo>0?gold:red,bold:true);
-            if((pointer-new Vector2(cx,cy)).sqrMagnitude<=47*47)
+            if((pointer-new Vector2(cx,cy)).sqrMagnitude<=40*40)
             {
                 hovered=StatusKind.Ammo;
                 hoverFirst=left;

@@ -39,37 +39,15 @@ namespace Duel.View
     {
         string Command(Technique t) => (t.Direction<0?"后": "前")+" + "+Layout.Buttons(t.Button);
         static string ShortName(Technique t) => t.Id==Route.Funeral?"葬礼":t.Name;
-        void PowerBar(Fighter f,bool left,float inset)
+        void UltimateHint(in Fighter f,bool left)
         {
             var ult=f.Kit.Ultimate;
-            bool full=f.Power>=Fight.MaxPower;
-            var tone=full?Hex(0xffce70):Hex(0xc09afb);
-            float x=left?127+inset:965, width=508-inset;
-            float filled=width*(f.Power+f.PowerFraction/(float)Fight.PowerScale)/Fight.MaxPower;
-            Label(left?62+inset:1483-inset,193,55,"气力",17,full?gold:pale,bold:true);
-            Label(left?642:882,193,76,PowerLabel(f),17,tone,left?TextAnchor.MiddleLeft:TextAnchor.MiddleRight,true);
-            Box(x-2,185,width+4,16,Hex(0x0d0915,.96f));
-            Box(x,188,width,10,full?brass:Hex(0x392f48));
-            if(filled>0)
-            {
-                float start=x+(left?0:width-filled);
-                Box(start,188,filled,10,tone);
-                Box(start,188,filled,3,Hex(0xfff5e7,.65f));
-                Gem(start+(left?filled:0),193,9,ivory);
-            }
-            float mark=width*Fight.EscapeCost/Fight.MaxPower;
-            float gate=x+(left?mark:width-mark);
-            Color gateColor=f.EscapeReady?mint:gold;
-            Box(gate-1,184,2,6,gateColor);
-            Box(gate-1,196,2,6,gateColor);
-            if(!f.Charged)return;
             bool ready=f.Stamina>=ult.Cost;
-            var tint=ready?gold:pale;
-            float box=left?65:1210;
-            Box(box,315,325,38,Hex(0x240e16,.9f));
-            Box(box,315,4,38,red);
-            string hint=ShortName(ult)+"    "+Command(ult)+(ult.Shift?"    /    绽放":"    /    "+ult.Cost+" 体力");
-            Label(box+4,334,317,hint,Fit(hint,19,312),tint,bold:true);
+            float x=left?477:893;
+            Box(x,123,230,35,Hex(0x1c1114,.92f));
+            Box(left?x+227:x,123,3,35,ready?gold:brass);
+            string hint=ShortName(ult)+"    "+(ready?Command(ult):"需 "+ult.Cost+" 体力");
+            Label(x+5,140,220,hint,Fit(hint,19,215),ready?gold:pale,bold:true);
         }
         void Title(Match m,Fighter f)
         {

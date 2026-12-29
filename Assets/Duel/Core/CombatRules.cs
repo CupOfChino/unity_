@@ -61,7 +61,7 @@ namespace Duel.Core
         public bool Protected => Protection > 0 || Mode == Motion.Escape;
         public bool CanBeChained => Stunned && !Staggered && !Protected && Hp > 0;
 
-        public bool EscapeReady => EscapeCooldown == 0 && Power >= Fight.EscapeCost;
+        public bool EscapeReady => EscapeCooldown == 0 && EnergyCount >= Fight.EscapeCost;
         public bool CanEscape(Fighter attacker) => EscapeReady && EscapeWindow(attacker);
         public bool EscapeWindow(Fighter attacker) =>
             Stunned && !Protected && !Staggered && Hp > 0 && attacker.Combo >= 3 &&
@@ -88,7 +88,7 @@ namespace Duel.Core
     public static partial class Fight
     {
         public const int StaggerPercent = 20, LoadDelay = 60, LoadDecay = 8;
-        public const int EscapeCost = 30, EscapeCooldownFrames = 5 * Rate;
+        public const int EscapeCost = 1, EscapeCooldownFrames = 5 * Rate;
 
         // Whole groups of three toward zero. Round once after all damage factors.
         public static int Damage(FighterStats source, FighterStats target, Move move, int scale = 100, int bonus = 100) =>
@@ -243,7 +243,7 @@ namespace Duel.Core
             int pushA = Math.Min(roomA, 400 + Math.Max(0, 400 - roomB));
             int pushB = Math.Min(roomB, 800 - pushA);
             ref Fighter user = ref (first ? ref a : ref b);
-            user.PowerUnits -= EscapeCost * PowerScale;
+            user.SpendEnergy(EscapeCost);
             user.EscapeCooldown = EscapeCooldownFrames;
             PlatformEffects.OnEscape(ref user);
             PushAway(ref a, -side, pushA);

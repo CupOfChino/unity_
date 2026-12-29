@@ -253,7 +253,7 @@ namespace Duel.View
                     source.FullRoute?MoveBook.Title(source.Manual)+"  ·  完整终结":null; break;
             }
             if(denied)
-                Notice=(blocked?"挡下":"打断")+MoveBook.Title(prior.Manual)+"  ·  气力已清空";
+                Notice=(blocked?"挡下":"打断")+MoveBook.Title(prior.Manual)+"  ·  能量已耗尽";
             NoticeTime=denied?42:Notice==null?0:29;
         }
 

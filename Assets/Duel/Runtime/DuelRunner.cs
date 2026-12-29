@@ -65,7 +65,7 @@ namespace Duel.View
             if(!fromTape) tape.Clear();
             var plan=strategies.Active;
             match=Match.New(plan?.First ?? first,plan?.Second ?? second,training);
-            if(training && stock) match.P1.Power=Fight.MaxPower;
+            if(training && stock) match.P1.EnergyUnits=Fight.EnergyCapacity;
             leftBot=rightBot=null;
             if(!fromTape && !training)
             {
@@ -266,6 +266,20 @@ namespace Duel.View
             for(int n=0;n<51;n++) Step(0,0);
             yield return Capture(directory,"ready");
             Begin(false); started=true;
+            match.P1.EnergyUnits=Fight.EnergyUnit*5/2; match.P2.EnergyUnits=Fight.EnergyUnit*7/4;
+            match.P1.Hp=2279; match.P2.Hp=1590; match.P2.Shield=320;
+            match.P1.Stamina=86; match.P2.Stamina=53;
+            match.P1.Load=360; match.P2.Load=198;
+            match.P1.Future=3; match.P1.AdvantageTime=200; match.P1.Eye=18; match.P1.Ammo=3;
+            match.P2.Tremor=4; match.P2.TremorTime=180;
+            match.P1.X=1510; match.P2.X=2150;
+            match.Frame=365;
+            hud.Reset(match);
+            yield return Capture(directory,"energy");
+            pause=true;
+            yield return Capture(directory,"inspect");
+            pause=false;
+            Begin(false); started=true;
             match.P1.X=1620; match.P2.X=1840;
             Step(Key.K,Key.J);
             for(int n=0;n<6;n++) Step(0,0);
@@ -416,7 +430,7 @@ namespace Duel.View
                         Step(0,0);
                         if(j==route.Intro/2) yield return Capture(directory,"baptism");
                     }
-                    if(!match.P1.Transformed || match.P1.Kit!=form.NextForm || match.P1.Power!=Fight.MaxPower/2)
+                    if(!match.P1.Transformed || match.P1.Kit!=form.NextForm || match.P1.EnergyUnits!=Fight.EnergyCapacity/2)
                         { Debug.LogError("Transformation incomplete"); Application.Quit(45); yield break; }
                     yield return Capture(directory,"transformed");
                     continue;
@@ -513,7 +527,7 @@ namespace Duel.View
             if(!match.P1.CanEscape(match.P2)) { Debug.LogError("No window"); Application.Quit(24); yield break; }
             yield return Capture(directory,"window");
             for(int n=0;n<14;n++) Advance(n==0?Key.Guard:0);
-            if(match.P1.EscapeReady || match.P1.Power!=Fight.MaxPower-Fight.EscapeCost || match.P2.Mode!=Motion.Escape) { Debug.LogError("No escape"); Application.Quit(25); yield break; }
+            if(match.P1.EscapeReady || match.P1.EnergyUnits!=(Fight.MaxEnergy-Fight.EscapeCost)*Fight.EnergyUnit || match.P2.Mode!=Motion.Escape) { Debug.LogError("No escape"); Application.Quit(25); yield break; }
             yield return Capture(directory,"escape");
             for(int n=0;n<5;n++) Advance(0);
             yield return Capture(directory,"escapeFade");

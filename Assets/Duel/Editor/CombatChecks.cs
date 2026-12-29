@@ -309,8 +309,8 @@ public static partial class CombatChecks
     static Match ThreeHits(bool wall, bool holdEarly = false)
     {
         Match m = Close();
-        m.P1.Power = Fight.EscapeCost;
-        m.P2.Power = 2 * Fight.EscapeCost;
+        m.P1.EnergyUnits = Fight.EnergyUnit;
+        m.P2.EnergyUnits = 2 * Fight.EnergyUnit;
         if (wall) { m.P1.X = Fight.Right - 220; m.P2.X = Fight.Right; }
         UntilContact(ref m, Key.J, 0);
         UntilContact(ref m, Key.K, Key.Guard);
@@ -331,18 +331,18 @@ public static partial class CombatChecks
         {
             m = ThreeHits(corner);
             m.P2.Stamina = 0;
-            int hp = m.P2.Hp, score = m.P1.Style.Points, attackerPower = m.P1.Power;
+            int hp = m.P2.Hp, score = m.P1.Style.Points, attackerEnergy = m.P1.EnergyUnits;
             var shortOnPower = m;
-            shortOnPower.P2.Power = Fight.EscapeCost - 1;
+            shortOnPower.P2.EnergyUnits = Fight.EnergyUnit - 1;
             Fight.Step(ref shortOnPower, Key.L, Key.Guard);
             Check(shortOnPower.P2.EscapeWindow(shortOnPower.P1) && !shortOnPower.P2.EscapeQueued &&
-                shortOnPower.P2.Power == Fight.EscapeCost - 1, "insufficient power cannot queue escape");
+                shortOnPower.P2.EnergyUnits == Fight.EnergyUnit - 1, "one unit short cannot queue escape");
             Fight.Step(ref m, Key.L, Key.Guard);
-            Check(m.P2.EscapeQueued && m.P2.EscapeReady && m.P2.Power == 2 * Fight.EscapeCost, "tap saved during freeze");
+            Check(m.P2.EscapeQueued && m.P2.EscapeReady && m.P2.EnergyUnits == 2 * Fight.EnergyUnit, "tap saved during freeze");
             var copy = m;
             Ticks(ref m, 5);
             Check(!m.P2.EscapeReady && m.P1.EscapeReady && m.P1.Combo == 0 &&
-                m.P1.Power == attackerPower && m.P2.Power == Fight.EscapeCost &&
+                m.P1.EnergyUnits == attackerEnergy && m.P2.EnergyUnits == Fight.EnergyUnit &&
                 m.P2.EscapeCooldown == Fight.EscapeCooldownFrames && m.P1.Style.Points == score &&
                 m.P2.Hp == hp && m.P2.Stamina == 0, "escape spends only the defender's power");
             Ticks(ref m, 22);
@@ -350,20 +350,20 @@ public static partial class CombatChecks
             Ticks(ref copy, 27);
             Check(copy.Equals(m), "escape rewind");
             var again = ThreeHits(corner);
-            again.P2.Power = m.P2.Power;
+            again.P2.EnergyUnits = m.P2.EnergyUnits;
             again.P2.EscapeCooldown = m.P2.EscapeCooldown;
             Ticks(ref again, 12, Key.L, Key.Guard);
-            Check(again.P1.Chasing && !again.P2.EscapeQueued && again.P2.Power == Fight.EscapeCost,
+            Check(again.P1.Chasing && !again.P2.EscapeQueued && again.P2.EnergyUnits == Fight.EnergyUnit,
                 "cooldown prevents a second escape");
             Ticks(ref m, m.P2.EscapeCooldown - 1);
             Check(m.P2.EscapeCooldown == 1 && !m.P2.EscapeReady, "last cooldown frame");
             Fight.Step(ref m, 0, 0);
             Check(m.P2.EscapeReady, "cooldown expires");
             again = ThreeHits(corner);
-            again.P2.Power = m.P2.Power;
+            again.P2.EnergyUnits = m.P2.EnergyUnits;
             again.P2.EscapeCooldown = m.P2.EscapeCooldown;
             Check(UntilContact(ref again, Key.L, Key.Guard).Kind == Contact.Escape &&
-                again.P2.Power == 0 && !again.P2.EscapeReady, "escape again at exact cost");
+                again.P2.EnergyUnits == 0 && !again.P2.EscapeReady, "escape again at exact cost");
         }
         m = ThreeHits(false);
         UntilContact(ref m, Key.J, 0);
@@ -392,7 +392,7 @@ public static partial class CombatChecks
             Fight.Step(ref chase, dir, 0); Fight.Step(ref chase, 0, 0);
             Ticks(ref chase, 9, dir);
             int prior = chase.P2.Hp + chase.P2.Shield;
-            chase.P2.Power = Fight.EscapeCost;
+            chase.P2.EnergyUnits = Fight.EnergyUnit;
             var bonus = UntilContact(ref chase, Key.L, 0);
             Check(bonus.StaggerHit && chase.P1.Combo == 7 && chase.P2.Invincible &&
                 !chase.P2.CanBeChained && prior - chase.P2.Hp - chase.P2.Shield == (swap ? 54 : 33), "one manual stagger bonus");
@@ -696,7 +696,7 @@ public static partial class CombatChecks
             Check(UntilContact(ref m,Key.J,Key.J).Kind==Contact.Clash,"repeat clash");
             Check(m.P1.Power==earned1/100 && m.P1.PowerFraction==earned1%100 &&
                 m.P2.Power==earned2/100 && m.P2.PowerFraction==earned2%100,"precise clash reward");
-            if(i==26) Check(m.P2.EscapeReady && !m.P1.EscapeReady,"fraction crosses threshold");
+            if(i==29) Check(m.P2.EscapeReady && !m.P1.EscapeReady,"fraction crosses one stock");
             Check(PlatformEffects.Read(m.P1,slots)==4 && slots[0].Kind==StatusKind.Future &&
                 slots[0].Amount==Math.Min(i,5) && slots[0].Remaining==m.P1.AdvantageTime && slots[1].Kind==StatusKind.Ammo,"future display");
             Ticks(ref m,50);
@@ -706,8 +706,10 @@ public static partial class CombatChecks
         UntilContact(ref m,Key.J,0);
         UntilContact(ref m,Key.K,0);
         UntilContact(ref m,Key.J,0);
+        int remainder=m.P2.EnergyRemainder;
         Check(UntilContact(ref m,Key.L,Key.Guard).Kind==Contact.Escape &&
-            m.P2.Power==5 && m.P2.PowerFraction==91,"keep clash and damage fractions after escape");
+            m.P2.EnergyCount==0 && m.P2.EnergyRemainder==remainder &&
+            m.P2.Power==2 && m.P2.PowerFraction==58,"keep clash and damage fractions after escape");
         Check(m.P2.Shield==0 && m.P2.ShieldLock==0 && m.P2.CanResupply,
             "no free shield on escape after repeated starters");
         Ticks(ref m,m.Stop);
@@ -800,7 +802,7 @@ public static partial class CombatChecks
         Ticks(ref m,55,Key.K);
         Check(m.P1.Power==0 && m.P2.Hp==m.P2.MaxHp && m.P2.Shield==538,"wrong key ends super");
         m=enemy;
-        m.P2.Power=Fight.EscapeCost;
+        m.P2.EnergyUnits=Fight.EnergyUnit;
         for(int n=0;n<250 && !(m.P1.FullRoute && m.P1.Confirm);n++)
         {
             Fight.Step(ref m,m.P1.Confirm && m.Stop==3?Key.J:0,0);
@@ -1033,6 +1035,7 @@ public static partial class CombatChecks
 
     public static string Run()
     {
+        EnergyStocks();
         EyeAndHeart();
         AcceleratorRounds();
         StarterArmor();

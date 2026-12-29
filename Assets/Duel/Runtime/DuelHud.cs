@@ -149,6 +149,7 @@ namespace Duel.View
         {
             var image=Widget<RawImage>(x,y,w,h,c,rotation);
             image.texture=texture;
+            image.uvRect=new Rect(0,0,1,1);
         }
         void Border(float x,float y,float w,float h, Color c,float stroke=1.6f)
         {
@@ -217,7 +218,7 @@ namespace Duel.View
             public readonly StatusView[] Row=new StatusView[PlatformEffects.Capacity];
             public readonly StatusEntry[] Entries=new StatusEntry[KindCount];
             public readonly StatusChange[] Changes=new StatusChange[KindCount];
-            public int Count,Visible,Bursts,BurstFrame,ShotFrames;
+            public int Count,Visible,Bursts,BurstFrame,ShotFrames,Stocks,Glow;
             public bool HotBurst;
             public string BurstNumber;
 
@@ -243,6 +244,10 @@ namespace Duel.View
         {
             if(reset) side.Visible=side.Bursts=side.ShotFrames=0;
             else if(side.ShotFrames>0) side.ShotFrames--;
+            if(reset || f.EnergyCount<side.Stocks) side.Glow=0;
+            else if(f.EnergyCount>side.Stocks) side.Glow=15;
+            else if(side.Glow>0) side.Glow--;
+            side.Stocks=f.EnergyCount;
             while(side.Visible>0 && frame-side.Changes[0].Frame>=FloatTime) side.Remove(0);
 
             // Converting a stack changes its icon. Carry the amount across so the popup
@@ -293,57 +298,68 @@ namespace Duel.View
             if(locked) Box(x+size*.5f-1.5f,y-size*.05f,3,size*1.1f,tint,45);
         }
 
-        // Leave the inner 260 px clear for the stagger meter. Mirror positions, never glyphs.
+        // Mirror positions, never glyphs.
         StatusKind? hovered;
-        bool hoverFirst, hoverBaptism;
+        bool hoverFirst, hoverBaptism, hoverEnergy;
         Vector2 pointer;
-        void StatusRow(StatusPanel side,bool left,float inset,float extra)
+        static bool ShowStatus(StatusView status,bool details)
         {
-            int n=side.Count-(inset>0?1:0);
+            if(status.Kind==StatusKind.Ammo) return false;
+            if(details) return true;
+            switch(status.Kind)
+            {
+                case StatusKind.Heart:
+                case StatusKind.BloodShield:
+                case StatusKind.BloodBarrier: return false;
+                case StatusKind.EyeHot: return true;
+                default: return status.Amount>0;
+            }
+        }
+
+        void StatusRow(StatusPanel side,bool left,float inset,bool details)
+        {
+            int n=0;
+            for(int i=0;i<side.Count;i++) if(ShowStatus(side.Row[i],details)) n++;
             if(n==0) return;
-            float gap=n<=3?6:3;
-            float width=Mathf.Min(186,(378+extra-inset-(n-1)*gap)/n);
-            float size=Mathf.Clamp(width-24,18,30);
-            var align=left?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
+            // In battle, leave the inner end free for the finisher command.
+            // The inspector gets the entire row and the command drops below it.
+            float gap=5, width=Mathf.Min(details?150:68,((details?639:402)-inset-(n-1)*gap)/n);
+            float size=Mathf.Clamp(width-22,19,32);
             int index=0;
             for(int i=0;i<side.Count;i++)
             {
                 var status=side.Row[i];
-                if(status.Kind==StatusKind.Ammo) continue;
+                if(!ShowStatus(status,details)) continue;
                 int k=(int)status.Kind;
                 var skin=art[k];
                 ref var entry=ref side.Entries[k];
-                bool active=status.Amount>0 || status.Kind==StatusKind.EyeHot;
                 float offset=inset+index++*(width+gap);
                 float x=left?66+offset:1534-width-offset;
                 bool urgent=status.Kind==StatusKind.EyeHot || status.Kind==StatusKind.ShieldLock;
-                Box(x,144,width,34,urgent?Hex(0x62191f,.93f):Hex(0x181319,.82f));
-                if(new Rect(x,144,width,34).Contains(pointer))
+                Box(x,123,width,35,urgent?Hex(0x62191f,.92f):Hex(0x100e13,.74f));
+                if(new Rect(x,123,width,35).Contains(pointer))
                 {
                     hovered=status.Kind;
                     hoverFirst=left;
-                    Border(x,144,width,34,skin.Tint);
+                    Border(x,123,width,35,skin.Tint);
                 }
-                StatusIcon(status.Kind,left?x+1:x+width-size-1,161-size/2,size,
-                    active?Color.white:Hex(0xaba9b5,.73f));
+                StatusIcon(status.Kind,left?x+1:x+width-size-1,140-size/2,size,
+                    status.Amount>0 || urgent?Color.white:Hex(0xaba9b5,.73f));
                 float valueWidth=width-size-3;
-                if(width>=89)
+                if(details && width>=96)
                 {
-                    bool full=width>=158;
-                    valueWidth=full?54:entry.Value.Length>2?29:22;
-                    string name=full?skin.Name:skin.Short;
+                    valueWidth=entry.Value.Length>2?36:26;
+                    string label=width>=132?skin.Name:skin.Short;
                     float nameWidth=width-size-valueWidth-7;
-                    Label(left?x+size+5:x+valueWidth+2,160,nameWidth,name,Fit(name,full?17:15,nameWidth),
-                        active?ivory:pale,align);
+                    Label(left?x+size+5:x+valueWidth+2,140,nameWidth,label,Fit(label,16,nameWidth),ivory);
                 }
-                string value=width>=158?entry.Detail:entry.Value;
-                Label(left?x+width-valueWidth-1:x+1,160,valueWidth,value,Fit(value,17,valueWidth-1),
-                    active?skin.Tint:pale,bold:true);
+                Label(left?x+width-valueWidth-1:x+1,140,valueWidth,entry.Value,Fit(entry.Value,18,valueWidth-1),
+                    status.Amount>0 || urgent?skin.Tint:pale,bold:true);
                 if(status.Remaining>0 && status.Duration>0)
                 {
                     float elapsed=Mathf.Clamp01((float)status.Remaining/status.Duration);
                     float length=width*(status.Kind==StatusKind.Eye || status.Kind==StatusKind.EyeHot?1-elapsed:elapsed);
-                    Box(x+(left?0:width-length),176,length,2,skin.Tint);
+                    Box(x+(left?0:width-length),156,length,2,skin.Tint);
                 }
             }
         }
@@ -411,8 +427,7 @@ namespace Duel.View
             if(burst && Mathf.Abs(x-actor)<158)
                 x=Mathf.Clamp(actor+(left?173:-173),115,1485);
             float y=stage.GroundY-(324+f.Drift.Height)*stage.Projection-12;
-            bool underPrompt=(x<390+halfWidth && m.P1.Charged) || (x>1210-halfWidth && m.P2.Charged);
-            float top=underPrompt?371:321;
+            float top=303;
             float step=n>1?Mathf.Min(32,(638-top)/(n-1)):32;
             for(int i=0;i<n;i++)
             {
@@ -445,7 +460,7 @@ namespace Duel.View
                 shieldHint=$"长按 {key}  {PlatformEffects.ResupplyTime/(float)Fight.Rate:0.##} 秒开盾";
             }
             string hint=shield?shieldHint:ammoHint;
-            Label(x,246,248,hint,Fit(hint,18,248),gold,TextAnchor.MiddleLeft);
+            Label(x,201,248,hint,Fit(hint,18,248),gold,TextAnchor.MiddleLeft);
         }
 
         void HealthBar(Fighter f,bool left,float x,int trail,Color accent)
@@ -454,89 +469,97 @@ namespace Duel.View
             float perPoint=span/f.MaxHp;
             float value=perPoint*f.Hp, ghost=perPoint*trail;
             float start=x+(left?span-value:0);
-            Box(x+(left?span-ghost:0),74,ghost,22,Hex(0x92422d));
-            Box(start,74,value,22,f.Hp<=f.MaxHp/4?red:accent);
-            Box(start,74,value,4,Hex(0xfff6d8,.56f));
+            Box(x+(left?span-ghost:0),61,ghost,22,Hex(0x92422d));
+            Box(start,61,value,22,f.Hp<=f.MaxHp/4?red:accent);
+            Box(start,61,value,4,Hex(0xfff6d8,.56f));
             if(f.Shield>0 && f.Hp>0)
             {
                 // Align to the exposed end of HP. At low health the surplus extends
                 // over the empty track. The lower stripe still shows the real HP.
                 float width=perPoint*f.Shield;
                 float edge=left?Mathf.Min(start,x+span-width):Mathf.Max(x,start+value-width);
-                Box(edge,74,width,18,Hex(0x143f78));
-                Box(edge,74,width,16,Hex(0x278bee));
-                Box(edge,74,width,8,Hex(0x50baff));
-                Box(edge,74,width,3,Hex(0xb4efff));
+                Box(edge,61,width,18,Hex(0x143f78));
+                Box(edge,61,width,16,Hex(0x278bee));
+                Box(edge,61,width,8,Hex(0x50baff));
+                Box(edge,61,width,3,Hex(0xb4efff));
                 float line=Mathf.Min(2,width*.2f);
-                Box(edge+(left?width-line:0),74,line,16,Hex(0xd6f8ff));
+                Box(edge+(left?width-line:0),61,line,16,Hex(0xd6f8ff));
             }
-            for(int i=1;i<10;i++)Box(x+span*i/10,74,2,22,Hex(0x221a1a,.42f));
+            for(int i=1;i<10;i++)Box(x+span*i/10,61,2,22,Hex(0x221a1a,.42f));
         }
 
-        void Panel(Fighter f,bool left,int trail,string controller,bool showHelp=false)
+        void Panel(Fighter f,bool left,int trail,string controller,bool details,bool showHelp=false,bool training=false)
         {
             float x=left?64:891;
             var align=left?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
-            bool isVal=f.Kit.Future;
-            var accent=isVal?gold:red;
-            float badge=left?64:1440;
-            Box(badge,29,96,29,coal);
-            Border(badge,29,96,29,accent);
-            Label(badge,43,96,controller,Fit(controller,17,90),accent,bold:true);
-            string hp=f.Hp+"  /  "+f.MaxHp;
-            float nameWidth=f.Transformed?202:234;
+            var accent=f.Kit.Future?gold:red;
+            float badge=left?64:1456;
+            Box(badge,20,80,27,Hex(0x120e12,.92f));
+            Border(badge,20,80,27,accent);
+            Label(badge,33,80,controller,Fit(controller,16,74),accent,bold:true);
             if(f.Transformed)
             {
-                float icon=left?170:1396;
-                Box(icon,26,34,34,Color.white,0,baptism);
-                if(new Rect(icon,26,34,34).Contains(pointer)) { hoverBaptism=true; hoverFirst=left; }
+                float icon=left?155:1413;
+                Box(icon,17,32,32,Color.white,0,baptism);
+                if(new Rect(icon,17,32,32).Contains(pointer)) { hoverBaptism=true; hoverFirst=left; }
             }
-            Label(left?410-nameWidth:1190,42,nameWidth,f.Kit.Name,Fit(f.Kit.Name,30,nameWidth),ivory,align,true);
-            Label(left?418:891,46,291,hp,Fit(hp,18,291),pale,left?TextAnchor.MiddleRight:TextAnchor.MiddleLeft,serif:true);
-            Box(x-3,68,651,34,coal);
-            Border(x-3,68,651,34,brass,2);
-            HealthBar(f,left,x+4,trail,accent);
-            Gem(left?50:1550,85,11,brass);
+            string name=f.Transformed && !details?Roster.Get(f.Role).Name:f.Kit.Name;
+            float nameWidth=f.Transformed?167:204;
+            Label(left?360-nameWidth:1240,32,nameWidth,name,Fit(name,27,nameWidth),ivory,align,true);
+            string hp=f.Hp+"  /  "+f.MaxHp;
+            Label(left?415:1036,34,149,hp,Fit(hp,19,149),ivory,left?TextAnchor.MiddleRight:TextAnchor.MiddleLeft,serif:true);
+            if(f.Shield>0)
+            {
+                string extra="+"+f.Shield;
+                Label(left?350:1184,34,65,extra,Fit(extra,18,64),Hex(0x71caff),bold:true,serif:true);
+            }
             var panel=left?first:second;
+            EnergyRow(f,left,panel);
+            Box(x-3,55,651,34,coal);
+            Border(x-3,55,651,34,brass,2);
+            HealthBar(f,left,x+4,trail,accent);
+            Gem(left?50:1550,72,10,brass);
+            Gem(left?50:1550,72,5,gold);
             bool magazine=f.Kit.Weapon==Weapon.Palermo;
             if(magazine) Cylinder(f,left,panel);
+            if(f.Shield>0 && new Rect(x,55,645,34).Contains(pointer))
+            {
+                hovered=f.Kit.Barrier?StatusKind.BloodBarrier:StatusKind.BloodShield;
+                hoverFirst=left;
+            }
             float inset=magazine?CylinderSpace:0;
-            float length=418-inset;
-            float bar=left?66+inset:1534-length-inset;
-            var energy=f.Stamina<Fight.GuardCost?red:f.Stamina<20?gold:Hex(0xabce82);
-            Box(bar,117,length,14,Hex(0x252420));
-            float amount=length*f.Stamina/100f;
-            Box(bar+(left?length-amount:0),117,amount,14,energy);
-            for(int i=1;i<5;i++) Box(bar+i*length/5,117,2,14,coal);
-            Label(left?498:1019,124,83,"体力 "+f.Stamina,16,energy,align,true);
-            Gem(left?594:1006,124,13,f.EscapeReady?mint:brass);
-            Gem(left?594:1006,124,8,f.EscapeReady?ivory:coal);
-            string escape=f.EscapeCooldown>0?"解控 "+Cooldown(f):f.EscapeReady?"解控就绪":"解控需 "+Fight.EscapeCost+"%";
-            Label(left?610:891,124,99,escape,Fit(escape,17,99),f.EscapeReady?mint:pale,align,true);
-            float extra=panel.Count>5?64:0;
-            StatusRow(panel,left,inset,extra);
-            PowerBar(f,left,inset);
+            // Stamina and stagger share one line. Always reserve the same space
+            // for the latter so changing conditions never move either endpoint.
+            float length=339-inset, bar=left?68+inset:1532-length-inset;
+            var energy=f.Stamina<Fight.GuardCost?red:f.Stamina<20?gold:Hex(0xaddc9c);
+            Meter(bar,99,length,f.Stamina/100f,energy,left,5);
+            Label(left?415:1099,104,86,"体力 "+f.Stamina,16,energy,align,true);
+            var tone=f.Load>=f.LoadLimit*.8f?red:gold;
+            Label(left?499:1055,104,46,"混乱",16,tone,align);
+            Meter(left?539:895,99,166,f.Load/(float)f.LoadLimit,tone,left,1);
+            StatusRow(panel,left,inset,details);
+            if(f.Charged && !details && !f.Stunned && f.Mode!=Motion.Escape) UltimateHint(f,left);
+            if(details)
+            {
+                string state=f.EscapeCooldown>0?"冷却 "+Cooldown(f):f.EscapeReady?"就绪":"需 "+Fight.EscapeCost+" 颗";
+                string info="解控 "+state+"     ·     最高 "+ranks[f.Style.Best];
+                Label(left?66:1174,277,360,info,18,ivory,align);
+            }
 
-            float mx=left?519+extra:921;
-            float loadWidth=160-extra;
-            float charge=loadWidth*f.Load/f.LoadLimit;
-            var tone=f.Load==f.LoadLimit?red:gold;
-            Label(left?455+extra:1089-extra,161,56,"混乱",15,tone,align);
-            Box(mx,157,loadWidth,8,Hex(0x41302a));
-            if(charge>0) Box(mx+(left?loadWidth-charge:0),157,charge,8,tone);
-            Gem(left?693:907,161,9,tone);
             int side=left?0:1, rank=f.Style.Rank;
-            Color ink=colors[rank];
-            float rx=left?64:1410;
-            float progress=rank==Style.MaxRank?1:(f.Style.Points%Style.Step)/(float)Style.Step;
-            int size=(rank==6?49:58)+f.Style.Pulse/2;
-            Label(rx+2,258,126,ranks[rank],size,Hex(0x421c19),align,true,true,true);
-            Label(rx,255,126,ranks[rank],size,Color.Lerp(ink,ivory,f.Style.Pulse/20f),align,true,true,true);
-            Box(rx,294,126,4,Hex(0x564338));
-            Box(rx+(left?0:126*(1-progress)),294,126*progress,4,ink);
-            float line=left?214:1385;
-            Box(line,236,1.5f,56,Hex(0xbe9161,.65f));
-            float tx=left?235:965;
+            bool score=rank>0 || linger[side]>0 || details;
+            if(score)
+            {
+                var ink=colors[rank];
+                float rx=left?64:1424;
+                float progress=rank==Style.MaxRank?1:(f.Style.Points%Style.Step)/(float)Style.Step;
+                int size=(rank==6?42:52)+f.Style.Pulse/2;
+                Label(rx+2,213,112,ranks[rank],size,Hex(0x421c19),align,true,true,true);
+                Label(rx,210,112,ranks[rank],size,Color.Lerp(ink,ivory,f.Style.Pulse/20f),align,true,true,true);
+                Box(rx,244,112,3,Hex(0x564338));
+                Box(rx+(left?0:112*(1-progress)),244,112*progress,3,ink);
+            }
+            float tx=left?(score?205:66):(score?995:1134);
             string status=f.Staggered?"易伤  +25%":f.Protection>0?"无敌保护":
                 f.Mode==Motion.Escape?"震退":f.Mode==Motion.Broken?"破防":
                 f.Mode==Motion.Guard?(f.Stamina<Fight.GuardCost?"体力不足  ·  易破防":"防御"):
@@ -545,33 +568,31 @@ namespace Duel.View
                 f.Attacking?(f.Chasing?"追击  ·  ":f.Lunging?"反冲  ·  ":"")+f.Move.Name:"";
             if(f.ResupplyTicks>0)
             {
-                Label(tx,246,400,f.NeedsAmmo?"装弹":"开盾",24,mint,align,true);
+                Label(tx,201,400,f.NeedsAmmo?"装弹":"开盾",24,mint,align,true);
                 float start=left?tx+66:tx+170;
                 int ticks=f.NeedsAmmo?PlatformEffects.ReloadTime:PlatformEffects.ResupplyTime;
                 float filled=164*Mathf.Clamp01(f.ResupplyTicks/(float)ticks);
-                Box(start,242,164,8,coal);
-                Box(left?start:start+164-filled,242,filled,8,mint);
+                Box(start,197,164,8,coal);
+                Box(left?start:start+164-filled,197,filled,8,mint);
             }
             else if(status!="")
             {
                 if(f.Attacking && f.Boosted) status="强化  ·  "+status;
-                Label(left?tx:tx+70,246,330,status,Fit(status,24,324),f.Protected?mint:accent,align,true);
+                Label(left?tx:tx+70,201,330,status,Fit(status,24,324),f.Protected?mint:accent,align,true);
             }
-            else if(showHelp && f.Free && f.CanResupply) SupplyHint(!f.NeedsAmmo,tx);
+            else if(showHelp && f.Free && f.CanResupply && (!f.NeedsAmmo || f.Ammo==0 || details || training)) SupplyHint(!f.NeedsAmmo,tx);
             if(f.Attacking && f.Skill==Skill.BloodBurst && (f.Age<=f.Move.Wind-6 || f.ChargeTicks>=16))
             {
                 float bx=left?tx+170:tx+98;
                 string chargeHint=f.ChargeTicks>=16?"蓄满":"按住 "+Button(DuelAction.Skill)+" 蓄力";
-                Label(bx,285,126,chargeHint,Fit(chargeHint,18,126),gold,align,true);
+                Label(bx,240,126,chargeHint,Fit(chargeHint,18,126),gold,align,true);
                 float progressX=left?bx+128:bx-98;
-                Box(progressX,281,92,8,coal);
+                Box(progressX,236,92,8,coal);
                 float fill=92*Mathf.Clamp01(f.ChargeTicks/16f);
-                if(fill>0) Box(progressX+(left?0:92-fill),281,fill,8,red);
+                if(fill>0) Box(progressX+(left?0:92-fill),236,fill,8,red);
             }
             if(linger[side]>0)
-                Label(tx,286,400,count[side]+"  连击",29,ivory,align,true);
-            else if(f.Style.Best>0)
-                Label(tx,284,400,"最高  "+ranks[f.Style.Best],16,pale,align);
+                Label(tx,240,400,count[side]+"  连击",29,ivory,align,true);
         }
 
         // Match TremorBurstDisplay in the partner mod. Each burst owns one row.
@@ -636,7 +657,7 @@ namespace Duel.View
             return units*size<=width?size:Mathf.Max(10,(int)(width/units));
         }
         string Button(DuelAction action) => Layout.Name(action);
-        void Legend(Key held,bool training,bool escape,in Fighter player)
+        void Legend(Key held,bool training,bool escape,in Fighter player,bool expanded)
         {
             Box(0,818,1600,82,Hex(0x0d0c10,.95f));
             Box(0,818,1600,2,Hex(0x876043));
@@ -653,12 +674,12 @@ namespace Duel.View
             }
             bool ammo=player.Kit.Weapon==Weapon.Palermo;
             bool special=ammo || player.Kit.BloodShield;
-            int count=labels.Length-(special?0:1)-(strategies.Active!=null?1:0);
-            float step=(1520-184-14)/(float)(count-1);
-            float x=40;
+            int count=(expanded?labels.Length:8)-(special?0:1)-(expanded && strategies.Active!=null?1:0);
+            float step=expanded?(1520-184-14)/(float)(count-1):142;
+            float x=expanded?40:800-(170+step*(count-2)+96)*.5f;
             for(int i=0;i<labels.Length;i++)
             {
-                if(i==6 && !special || i==7 && strategies.Active!=null) continue;
+                if(i==6 && !special || i==7 && strategies.Active!=null || !expanded && i>=7 && i!=labels.Length-1) continue;
                 bool down=(held&keys[i])!=0;
                 float width=i==0?Mathf.Clamp(labels[i].Length*13+16,55,118):
                     Mathf.Clamp(labels[i].Length*13+16,35,step-58);
@@ -668,8 +689,8 @@ namespace Duel.View
                 string tip=i==4&&escape?"解控":i==8&&training?"对战":
                     i==6 && !ammo?"开盾":i==6 && (player.ResupplyTicks>0 || player.Ammo==0)?"装弹":tips[i];
                 Label(x+width+8,858,44,tip,19,i==4&&escape?mint:ivory,TextAnchor.MiddleLeft);
-                x+=i==0?184:step;
-                if(i==(special?6:5)) { Box(x-3,840,1.5f,38,brass); x+=14; }
+                x+=i==0?(expanded?184:170):step;
+                if(i==(special?6:5)) { Box(x-(expanded?3:25),842,1.5f,34,brass); if(expanded) x+=14; }
             }
         }
 
@@ -691,16 +712,14 @@ namespace Duel.View
             return taps==0?start:start+"    ·    再点 "+taps+" 次 "+button;
         }
 
-        static string PowerLabel(Fighter f) => f.PowerFraction==0 ? f.Power+"%" : $"{f.Power}.{f.PowerFraction:00}%";
-
         void EscapePrompt(Fighter f)
         {
             string guard=Button(DuelAction.Guard);
             string action=(f.Previous&Key.Guard)!=0?"松开再按 ":"按 ";
             string message=f.EscapeQueued?"解控已响应":
                 f.EscapeCooldown>0?"解控冷却中    ·    剩余 "+Cooldown(f):
-                !f.EscapeReady?("解控需 "+Fight.EscapeCost+"% 气力    ·    当前 "+PowerLabel(f)):
-                action+guard+" 解控    ·    消耗 "+Fight.EscapeCost+"% 气力";
+                !f.EscapeReady?"解控需要 "+Fight.EscapeCost+" 颗能量":
+                action+guard+" 解控    ·    消耗 "+Fight.EscapeCost+" 颗能量";
             Color tint=f.EscapeReady?mint:gold;
             Box(514,731,572,58,Hex(0x0e1016,.92f));
             Border(514,731,572,58,tint);
@@ -730,7 +749,7 @@ namespace Duel.View
                 string state=$"{f.Mode}  {f.Skill}{multiplier}   {f.Age} / {f.Length}    X {f.X}   Y {f.Drift.Height}";
                 Label(px,722,530,state,Fit(state,18,514),ivory);
             }
-            string resources=$"回气 {f.Style.PowerEfficiency}%    混乱 {f.Load}/{f.LoadLimit}    缓冲 {Layout.Buttons(f.Buffer)}/{f.GuardBuffer}    闪避 {f.DodgeLock}    评分 {f.Style.Points}";
+            string resources=$"蓄能效率 {f.Style.PowerEfficiency}%    混乱 {f.Load}/{f.LoadLimit}    缓冲 {Layout.Buttons(f.Buffer)}/{f.GuardBuffer}    闪避 {f.DodgeLock}    评分 {f.Style.Points}";
             Label(px,752,530,resources,Fit(resources,17,514),mint);
             Box(px+12,768,506,1,Hex(0x4e3930));
             var stats=f.Kit.Stats;
@@ -754,7 +773,7 @@ namespace Duel.View
             Box(px+334,788,7,4,gold,24);
             string speed=$"速度 {f.Speed:+0;-0;0}%";
             Label(px+356,787,64,speed,Fit(speed,16,64),ivory,TextAnchor.MiddleLeft);
-            string power=$"气力 {f.Power}.{f.PowerFraction:00}%";
+            string power=f.EnergyCount==Fight.MaxEnergy?"能量已满":$"下颗 {f.EnergyRemainder*100/Fight.EnergyUnit}%";
             Label(px+425,787,98,power,Fit(power,16,98),ivory,TextAnchor.MiddleRight);
         }
 
@@ -763,25 +782,27 @@ namespace Duel.View
             var plan=strategies.Active;
             bool spectating=plan!=null && plan.Spectating;
             hovered=null;
-            hoverBaptism=false;
+            hoverBaptism=hoverEnergy=false;
             pointer=interactive?Pointer:new Vector2(-1,-1);
             scale=Mathf.Min(canvas.worldCamera.pixelWidth/1600f,canvas.worldCamera.pixelHeight/900f);
             cursor=0;
-            Box(0,0,1600,375,Color.white,0,fade);
-            Box(0,650,1600,210,Color.white,180,fade);
+            Box(0,0,1600,282,Color.white,0,fade);
+            Box(0,650,1600,250,Color.white,180,fade);
             if(m.Intro==0)
             {
                 float edgeL=stage.ScreenX(Fight.Left),edgeR=stage.ScreenX(Fight.Right);
                 if(edgeL>12) Gem(edgeL,stage.GroundY+18,9,brass);
                 if(edgeR<1588) Gem(edgeR,stage.GroundY+18,9,brass);
                 bool showHelp=started && !spectating && !replay && !paused && !m.Over && !m.P2.IsSuper;
-                Panel(m.P1,true,trail1,plan?.Left?.Name ?? "P 1",showHelp);
-                Panel(m.P2,false,trail2,m.Training?"木 桩":plan?.Right.Name ?? "C P U");
-                Gem(800,84,112,brass); Gem(800,84,108,coal); Gem(800,84,97,brass); Gem(800,84,94,Hex(0x21191b));
-                Label(732,80,136,m.Training?"∞":((m.Remaining+59)/60).ToString("D2"),52,ivory,bold:true,serif:true);
-                Gem(800,126,7,gold);
-                Label(654,185,292,replay?"对 局 回 放":m.Training?"自 由 练 习":spectating?"策 略 观 战":plan!=null?"策 略 挑 战":"单 人 对 战",17,gold);
-                if(stage.NoticeTime>0) Label(580,255,440,stage.Notice,Fit(stage.Notice,30,430),ivory,bold:true);
+                bool details=paused || debug;
+                Panel(m.P1,true,trail1,plan?.Left?.Name ?? "P 1",details,showHelp,m.Training);
+                Panel(m.P2,false,trail2,m.Training?"木 桩":plan?.Right.Name ?? "C P U",details);
+                Gem(800,68,87,brass); Gem(800,68,84,coal); Gem(800,68,76,brass); Gem(800,68,73,Hex(0x21191b));
+                Label(736,65,128,m.Training?"∞":((m.Remaining+59)/60).ToString("D2"),44,ivory,bold:true,serif:true);
+                Gem(800,104,6,gold);
+                if(replay || m.Training || plan!=null)
+                    Label(654,149,292,replay?"对 局 回 放":m.Training?"自 由 练 习":spectating?"策 略 观 战":"策 略 挑 战",16,gold);
+                if(stage.NoticeTime>0) Label(595,212,410,stage.Notice,Fit(stage.Notice,28,404),ivory,bold:true);
                 if(!m.Over && (first.Visible>0 || second.Visible>0))
                 {
                     bool firstLeft=m.P1.X<=m.P2.X;
@@ -815,7 +836,7 @@ namespace Duel.View
                 Box(546,715,150,1.5f,brass); Box(904,715,150,1.5f,brass);
                 Gem(534,715,7,gold); Gem(1066,715,7,gold);
                 Label(540,714,520,m.Training?"自由练习":"移动或出招开始",21,ivory,bold:true);
-                string hint=m.Training?Button(DuelAction.Dummy)+" 让木桩出刀    ·    "+Button(DuelAction.Charge)+" 满气力重开":
+                string hint=m.Training?Button(DuelAction.Dummy)+" 让木桩出刀    ·    "+Button(DuelAction.Charge)+" 满豆重开":
                     "长按前进跑    ·    前方向 + "+Button(DuelAction.Dodge)+" 绕背";
                 hint+=plan!=null?"    ·    Esc 更换策略":
                     "    ·    "+Button(DuelAction.Player)+" / "+Button(DuelAction.Opponent)+" 切换角色    ·    Esc 键位设置 / 策略对战";
@@ -869,8 +890,8 @@ namespace Duel.View
                     m.P2.Staggered?"对手混乱    ·    双击方向疾冲，接 "+Button(DuelAction.Skill)+" 追击一刀":
                     m.P1.Staggered?"混乱中无法行动    ·    角色闪烁时可移动或防御":
                     m.P1.Stamina<20?"体力不足    ·    松开防御，走位回体    ·    仍可用 "+Button(DuelAction.Light)+" 起手":
-                    Layout.Hint(m.P1.Kit.Hint);
-                Label(120,763,1360,hint,Fit(hint,18,1360),m.P1.Stamina<20?gold:pale);
+                    m.Training || paused?Layout.Hint(m.P1.Kit.Hint):"";
+                if(hint.Length>0) Label(120,763,1360,hint,Fit(hint,18,1360),m.P1.Stamina<20?gold:pale);
             }
             if((paused || m.Over) && !bindings.Visible && !strategies.Visible)
             {
@@ -888,15 +909,18 @@ namespace Duel.View
                 Label(200,486,1200,hint,22,ivory);
                 PaintPauseEntry(BindingMenu.Entry,paused?"Enter":"点击","键位设置");
                 PaintPauseEntry(StrategyMenu.Entry,paused?"→":"点击","策略对战");
-                Label(420,650,760,"鼠标移至血条下方的状态图标，查看效果",18,pale);
+                Label(300,650,1000,"悬停图标查看状态     ·     解控消耗 1 颗能量     ·     攒满 3 颗可放大招",18,pale);
             }
             Subtitle(stage.Voice);
             if(m.Intro==0)
             {
                 if(spectating) WatchLegend(plan,replay);
-                else Legend(replay || !interactive?flash1.Keys:held,m.Training,escape,m.P1);
-                if((hovered.HasValue || hoverBaptism) && !bindings.Visible && !strategies.Visible)
-                    ExplainStatus(hoverFirst?m.P1:m.P2);
+                else Legend(replay || !interactive?flash1.Keys:held,m.Training,escape,m.P1,!started || m.Training || paused || debug || m.Over);
+                if(!bindings.Visible && !strategies.Visible)
+                {
+                    if(hoverEnergy) ExplainEnergy(hoverFirst?m.P1:m.P2);
+                    else if(hovered.HasValue || hoverBaptism) ExplainStatus(hoverFirst?m.P1:m.P2);
+                }
             }
             if(strategies.Visible) PaintStrategies(strategies);
             if(bindings.Visible) PaintBindings(bindings);
