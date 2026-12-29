@@ -39,7 +39,7 @@ namespace Duel.View
         {
             for(int i=0;i<particles.Length;i++)
                 particles[i]=new Particle {renderer=Renderer("Effects "+i,5)};
-            Clip("wind",34); Clip("eye",6);
+            Clip("wind",34); Clip("eye",9); Clip("sheath",9);
             regular=particles[0].renderer.sharedMaterial;
             silhouette=new Material(Resources.Load<Shader>("Duel/PoseEcho"));
             Clip("arc",16); Clip("dust",17); Clip("flare",12); Clip("kick",12);
@@ -151,12 +151,7 @@ namespace Duel.View
             if(f.Kit.Rig==0)
             {
                 CutPreparation(f);
-                if(f.Age==0 && !f.Chasing)
-                {
-                    var t=val.Tracks(885121);
-                    Native(t[0],f.X,0,f.Face,.88f,0,.95f);
-                    Native(t[1],f.X,0,f.Face,.75f,2,.88f);
-                }
+                // StageLinks attaches the two opening glints to the actual pose.
                 if(before==3 && f.Move.Force>=2)
                     Native(val.Tracks(885124)[2],f.X,0,f.Face,.72f,0,.8f);
             }

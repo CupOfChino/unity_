@@ -41,7 +41,7 @@
 | [EgoTimeline.cs](Assets/Duel/Runtime/EgoTimeline.cs) 与 [EgoStage.cs](Assets/Duel/Runtime/EgoStage.cs) | 血之洗礼、绽放后步态、血刃动作与特效。把原分镜的 30 Hz 时间映射到实战节拍 |
 | [Stage.cs](Assets/Duel/Runtime/Stage.cs) | 脚点定位、翻转、场景和镜头、特效复用、音效与镜头反馈。演出只消费状态和事件 |
 | [StageImpact.cs](Assets/Duel/Runtime/StageImpact.cs) | 命中镜头方向、回弹、下劈扬尘和「闭嘴」踢飞。新招默认沿最终面向水平推镜。停顿长度由 Core 的 HitStop 决定 |
-| [StageLinks.cs](Assets/Duel/Runtime/StageLinks.cs) | 手动续招闪光读取 Feedback.Link1 和 Link2。rig.json 可填握点 gripX、gripY，和脚点一样以原图左上角为原点，镜像时自动翻转。未标注时回退到腰侧 |
+| [StageLinks.cs](Assets/Duel/Runtime/StageLinks.cs) | 根据当前动作骨架和形态复用起手光，手动续招读取 Feedback.Link1 和 Link2。rig.json 可填握点 gripX、gripY 和眼位 eyeX、eyeY，和脚点一样以原图左上角为原点，镜像时自动翻转。未标注握点时回退到腰侧，未标注眼位时隐藏眼光。绽放姿势用图集自身的支点 |
 | [StageMotion.cs](Assets/Duel/Runtime/StageMotion.cs) | 调查员走跑采样、保存上一姿势、变招剪影与脚边扬尘 |
 | [StageEcho.cs](Assets/Duel/Runtime/StageEcho.cs) 和 [SplitEcho.shader](Assets/Duel/Resources/Duel/SplitEcho.shader) | 采样完美闪避或主动解控时的姿势、朝向和支点，保持原图 UV，按独立三角片计算碎裂位移与旋转。渲染不参与完美闪避判定 |
 | [PoseEcho.shader](Assets/Duel/Resources/Duel/PoseEcho.shader) | 从角色贴图的透明度生成单色剪影。颜色和淡出时长由 StageMotion 设置 |
@@ -61,7 +61,9 @@
 
 ## 增加一段动作
 
-改停顿时以命中结算帧为起点，检查停顿期间能否预输入、恢复后第几帧接招。测试应按 `m.Stop + 有效帧数` 推进。对照训练模式下点按、长按 K 的区别。检查独立版冒烟截图 `link`，瓦伦希娜横斩换边后接入解象时，青白闪光应在自己的武器旁。双键分次按下可以更新分支，松开按键和消耗预输入时都不应重复闪。
+改停顿时以命中结算帧为起点，检查停顿期间能否预输入、恢复后第几帧接招。测试应按 `m.Stop + 有效帧数` 推进。对照训练模式下点按、长按 K 的区别。检查独立版冒烟截图 `link`，瓦伦希娜横斩换边后接入解象时，眼光和刀光应分别跟着脸和武器。双键分次按下可以更新分支，松开按键和消耗预输入时都不应重复闪。
+
+对比独立版 `cutDraw / cutLink`、`scorchDraw / scorchLink`、`bloodDraw / bloodLink`，检查瓦伦希娜、维吉里乌斯常态及绽放形态的起手与续招。瓦伦希娜眼光沿用模组 eye 的源帧 00 至 05、07 至 09，06 与 05 重复。剑鞘金光取 sheath 的 00 至 08，省略末尾空帧。维吉里乌斯分别复用 heat、spark 和 ego-pinhole。
 
 1. 明确动作在连段里的用途、可接前驱和终结条件。扩展 Skill 与 Table，检查每个起手沿 J、K、L 是否都有合理终点。补一个能复现它的测试。
 2. 在 [rig.json](Assets/Duel/Resources/Duel/rig.json) 注册姿势。坐标以原图左上角为原点，单位为像素，标注落脚位置。A 对应瓦伦希娜，原图朝左，B 对应维吉里乌斯，原图朝右。保留透明边界和原始尺寸。

@@ -8,7 +8,7 @@ namespace Duel.View
     public sealed partial class Stage
     {
         [Serializable] class Rig { public Pose[] poses; }
-        [Serializable] class Pose { public string key; public int x, y, gripX, gripY; }
+        [Serializable] class Pose { public string key; public int x, y, gripX, gripY, eyeX, eyeY; }
         public const int Floor = 642;
         const float BodyScale = 0.66f;
         readonly Camera cam;
@@ -55,6 +55,8 @@ namespace Duel.View
                 poses[p.key[0]=='A'?0:1].Add(p.key.Substring(2),art);
                 if(p.gripX!=0 || p.gripY!=0)
                     grips[art]=new Vector2(p.gripX-p.x,p.y-p.gripY)*BodyScale;
+                if(p.eyeX!=0 || p.eyeY!=0)
+                    eyes[art]=new Vector2(p.eyeX-p.x,p.y-p.eyeY)*BodyScale;
             }
 
             var shade = new Texture2D(128,32,TextureFormat.RGBA32,false) {wrapMode = TextureWrapMode.Clamp};

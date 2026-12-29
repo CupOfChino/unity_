@@ -498,6 +498,23 @@ namespace Duel.View
             if(Fight.QueuedLink(match.P1,match.P2)!=Skill.Thrust)
                 { Debug.LogError("No manual link during freeze"); Application.Quit(55); yield break; }
             yield return Capture(directory,"link");
+            for(int form=0;form<3;form++)
+            {
+                Begin(false); started=true;
+                match=Match.New(form>0,true);
+                match.P1.X=1570; match.P2.X=1810;
+                match.P1.Transformed=form==2;
+                hud.Reset(match);
+                string tag=form==0?"cut":form==1?"scorch":"blood";
+                Step(Key.J,0);
+                Step(0,0); Step(0,0);
+                yield return Capture(directory,tag+"Draw");
+                for(int n=0;n<20 && !match.P1.Confirm;n++) Step(0,0);
+                Step(0,0); Step(Key.J,0);
+                if(Fight.QueuedLink(match.P1,match.P2)==Skill.None)
+                    { Debug.LogError("No link for "+tag); Application.Quit(56); yield break; }
+                yield return Capture(directory,tag+"Link");
+            }
             Begin(false); started=true;
             for(int n=0;n<13;n++) Advance(Key.Right);
             for(int n=0;n<30 && !match.P1.Confirm;n++) Advance(Key.K);

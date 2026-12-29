@@ -13,6 +13,9 @@ namespace Duel.View
             for(int i=begin;i<end;i++)
             {
                 var tr=sheet[i];
+                // The opening eye glint now tracks the face. Keep the remaining
+                // rabbit tracks timed relative to the original first frame.
+                if(id==885125 && i==0)continue;
                 bool hit=tr.Group==2;
                 if(hit && !connected)continue;
                 int delay=Mathf.Clamp(Mathf.RoundToInt((tr.Start-sheet[begin].Start)*32),0,8);

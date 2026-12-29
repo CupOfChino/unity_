@@ -32,99 +32,125 @@
     },
     {
       "key": "A/draw",
+      "eyeX": 189, "eyeY": 119,
+      "gripX": 279, "gripY": 249,
       "x": 201,
       "y": 474
     },
     {
       "key": "A/dash2",
+      "eyeX": 135, "eyeY": 251,
+      "gripX": 324, "gripY": 343,
       "x": 253,
       "y": 563
     },
     {
       "key": "A/rise",
+      "eyeX": 275, "eyeY": 314,
       "gripX": 349, "gripY": 324,
       "x": 285,
       "y": 660
     },
     {
       "key": "A/rise_end",
+      "eyeX": 288, "eyeY": 314,
+      "gripX": 360, "gripY": 325,
       "x": 300,
       "y": 660
     },
     {
       "key": "A/thrust_ready",
+      "eyeX": 193, "eyeY": 115,
+      "gripX": 279, "gripY": 249,
       "x": 201,
       "y": 474
     },
     {
       "key": "A/aim",
+      "eyeX": 496, "eyeY": 107,
       "gripX": 325, "gripY": 138,
       "x": 572,
       "y": 362
     },
     {
       "key": "A/aim_double",
+      "eyeX": 577, "eyeY": 106,
       "gripX": 358, "gripY": 195,
       "x": 657,
       "y": 362
     },
     {
       "key": "A/thrust_out1",
+      "eyeX": 441, "eyeY": 146,
       "gripX": 446, "gripY": 214,
       "x": 388,
       "y": 420
     },
     {
       "key": "A/thrust_out2",
+      "eyeX": 441, "eyeY": 119,
       "gripX": 446, "gripY": 187,
       "x": 390,
       "y": 391
     },
     {
       "key": "A/cross",
+      "eyeX": 72, "eyeY": 99,
+      "gripX": 251, "gripY": 131,
       "x": 193,
       "y": 452
     },
     {
       "key": "A/cross_out1",
+      "eyeX": 77, "eyeY": 291,
       "gripX": 353, "gripY": 263,
       "x": 327,
       "y": 495
     },
     {
       "key": "A/cross_out2",
+      "eyeX": 77, "eyeY": 291,
+      "gripX": 353, "gripY": 263,
       "x": 282,
       "y": 495
     },
     {
       "key": "A/finish_cut",
+      "eyeX": 165, "eyeY": 123,
       "gripX": 397, "gripY": 166,
       "x": 264,
       "y": 425
     },
     {
       "key": "A/finish_turn",
+      "gripX": 446, "gripY": 326,
       "x": 430,
       "y": 460
     },
     {
       "key": "A/finish_guard",
+      "eyeX": 210, "eyeY": 108,
+      "gripX": 294, "gripY": 274,
       "x": 211,
       "y": 443
     },
     {
       "key": "A/finish_dash",
+      "eyeX": 72, "eyeY": 163,
+      "gripX": 339, "gripY": 245,
       "x": 316,
       "y": 415
     },
     {
       "key": "A/finish_spin",
+      "eyeX": 357, "eyeY": 219,
       "gripX": 548, "gripY": 292,
       "x": 421,
       "y": 473
     },
     {
       "key": "A/finish_low",
+      "gripX": 420, "gripY": 290,
       "x": 348,
       "y": 466
     },
@@ -135,16 +161,19 @@
     },
     {
       "key": "B/run",
+      "gripX": 231, "gripY": 302,
       "x": 137,
       "y": 432
     },
     {
       "key": "B/set",
+      "gripX": 99, "gripY": 216,
       "x": 158,
       "y": 426
     },
     {
       "key": "B/sting",
+      "gripX": 429, "gripY": 114,
       "x": 163,
       "y": 439
     },
@@ -156,11 +185,13 @@
     },
     {
       "key": "B/brace",
+      "gripX": 117, "gripY": 245,
       "x": 185,
       "y": 385
     },
     {
       "key": "B/wind",
+      "gripX": 116, "gripY": 245,
       "x": 189,
       "y": 385
     },
@@ -177,6 +208,7 @@
     },
     {
       "key": "B/raise",
+      "gripX": 84, "gripY": 83,
       "x": 155,
       "y": 496
     },
@@ -194,6 +226,7 @@
     },
     {
       "key": "B/draw",
+      "gripX": 58, "gripY": 302,
       "x": 126,
       "y": 465
     },
@@ -222,6 +255,7 @@
     },
     {
       "key": "B/pull",
+      "gripX": 266, "gripY": 111,
       "x": 146,
       "y": 436
     },
@@ -252,16 +286,20 @@
     },
     {
       "key": "A/finish_back1",
+      "gripX": 294, "gripY": 313,
       "x": 423,
       "y": 476
     },
     {
       "key": "A/finish_back2",
+      "gripX": 294, "gripY": 313,
       "x": 423,
       "y": 476
     },
     {
       "key": "A/finish_retreat1",
+      "eyeX": 443, "eyeY": 154,
+      "gripX": 543, "gripY": 200,
       "x": 392,
       "y": 489
     },
