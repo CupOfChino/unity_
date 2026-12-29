@@ -466,27 +466,25 @@ namespace Duel.View
 
         void HealthBar(Fighter f,bool left,float x,int trail,Color accent)
         {
-            const float span=637;
+            const float span=637, top=61, height=22;
             float perPoint=span/f.MaxHp;
             float value=perPoint*f.Hp, ghost=perPoint*trail;
             float start=x+(left?span-value:0);
-            Box(x+(left?span-ghost:0),61,ghost,22,Hex(0x92422d));
-            Box(start,61,value,22,f.Hp<=f.MaxHp/4?red:accent);
-            Box(start,61,value,4,Hex(0xfff6d8,.56f));
+            Box(x+(left?span-ghost:0),top,ghost,height,Hex(0x92422d));
+            Box(start,top,value,height,f.Hp<=f.MaxHp/4?red:accent);
+            Box(start,top,value,4,Hex(0xfff6d8,.56f));
             if(f.Shield>0 && f.Hp>0)
             {
-                // Shield and HP share the zero next to the timer. Draw the lower
-                // band independently, including shield that outlasts most of HP.
+                // A shield covers the full height, measured from the same zero as HP.
                 float width=perPoint*f.Shield;
                 float edge=left?x+span-width:x;
-                Box(edge,71,width,12,Hex(0x0b2d54));
-                Box(edge,72,width,11,Hex(0x176bc9));
-                Box(edge,72,width,8,Hex(0x2998f4));
-                Box(edge,72,width,3,Hex(0x83dcff));
+                Box(edge,top,width,height,Hex(0x278bee));
+                Box(edge,top,width,10,Hex(0x50baff));
+                Box(edge,top,width,4,Hex(0xb4efff));
                 float line=Mathf.Min(2,width*.2f);
-                Box(edge+(left?0:width-line),72,line,11,Hex(0xd6f8ff));
+                Box(edge+(left?0:width-line),top,line,height,Hex(0xd6f8ff));
             }
-            for(int i=1;i<10;i++)Box(x+span*i/10,61,2,22,Hex(0x221a1a,.42f));
+            for(int i=1;i<10;i++)Box(x+span*i/10,top,2,height,Hex(0x221a1a,.42f));
         }
 
         void Panel(Fighter f,bool left,int trail,string controller,bool details,bool showHelp=false,bool training=false)
