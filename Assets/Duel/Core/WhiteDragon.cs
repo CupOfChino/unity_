@@ -1,5 +1,3 @@
-using System;
-
 namespace Duel.Core
 {
     // Valencina. Keep a separate instance for each seat, even in mirror matches.
@@ -12,12 +10,12 @@ namespace Duel.Core
         {
             Fighter a=m.Self, b=m.Opponent;
             if(m.Over || m.Knockout) return 0;
-            int d=Math.Abs(a.X-b.X);
+            int d=GroundRead.Distance(m);
             Key front=a.X<b.X?Key.Right:Key.Left;
             Key back=a.Face>0?Key.Left:Key.Right;
             if(m.Intro>0) return !a.Airborne && m.IntroSide<0 && m.Intro==1?Key.Guard:0;
             if(a.CanEscape(b) && b.Chasing && !a.EscapeQueued && !b.Spent) return Key.Guard;
-            // Send a fresh chord during the hit stop, then release between beats.
+            // Our confirm is live even while the visible opponent is still winding up.
             if(a.Confirm && m.Stop==3)
             {
                 if(a.ManualStep>0)
@@ -39,10 +37,11 @@ namespace Duel.Core
             { dashes=0; return a.SpecialUsed ? Key.None : Key.Special|back; }
             if(a.EarlyCounter && a.RabbitTime>1 && d<820) return Key.J;
             if(!(a.Free || (a.Mode==Motion.Dash && a.Age>=2))) {dashes=0;return 0;}
-            // Read the wind-up before choosing a parry, cross-through or quick cut.
-            if(b.Attacking && !b.Spent && b.Age<b.Move.Wind+b.Move.Active && d<b.Move.Reach+205)
+            // The visible wind-up may have finished during the observation delay.
+            int age=b.Age+(m.Frame-m.OpponentFrame);
+            if(b.Attacking && !b.Spent && age<b.Move.Wind+b.Move.Active && d<b.Move.Reach+205)
             {
-                int soon=b.Move.Wind-b.Age;
+                int soon=b.Move.Wind-age;
                 if(soon<=3)
                 {
                     dashes=0;

@@ -3,23 +3,26 @@ param([switch]$Player)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).ProviderPath
 $project=Join-Path $root 'Tools\Cup\Cup.csproj'
-$work=Join-Path $root 'Logs\CupChecks'
-if (Test-Path -LiteralPath $work) {throw "Prior test output already exists at $work. Archive or clean it first."}
+$work=Join-Path $root ('Logs\CupChecks\'+[guid]::NewGuid().ToString('N'))
 $env:DOTNET_CLI_TELEMETRY_OPTOUT=1
 $env:DOTNET_NOLOGO=1
 function New-CupFixture([string]$name,[string[]]$ids) {
     $path=Join-Path $work $name
-    [IO.Directory]::CreateDirectory($path) | Out-Null
+    [IO.Directory]::CreateDirectory("$path\参赛区") | Out-Null
+    [IO.Directory]::CreateDirectory("$path\样例区") | Out-Null
     foreach ($id in $ids) {
         $src="namespace Duel.Core { public sealed class $id : IDuelStrategy { public Key Next(StrategyFrame m) => Key.None; } }"
-        [IO.File]::WriteAllText((Join-Path $path "$id.cs"),$src)
+        [IO.File]::WriteAllText((Join-Path $path "参赛区\$id.cs"),$src)
     }
     return $path
 }
-function Invoke-CupFixture([string]$path,[int]$count,[string[]]$options=@()) {
-    $output= & dotnet run --project $project -c Release "-p:CupFolder=$path" -- --quick @options 2>&1
+function Invoke-CupFixture([string]$path,[int]$count,[string[]]$options=@(),[switch]$Sample,[switch]$Matrix) {
+    $config=if ($Sample) {'Sample'} else {'Release'}
+    $zone=if ($Sample) {'样例区'} else {'参赛区'}
+    if(!$Matrix){$options=@('--quick')+$options}
+    $output= & dotnet run --project $project -c $config "-p:CupFolder=$path" -- @options 2>&1
     $code=$LASTEXITCODE
-    $result=Join-Path $path 'Results'
+    $result=if ($Sample) {"$path\样例区\Results"} else {"$path\Results"}
     if($count -eq 0) {
         if(!$code -or (Test-Path -LiteralPath $result) -or "$output" -notmatch "文件名") {throw "Bad rejection at $path $output"}
         return
@@ -29,8 +32,16 @@ function Invoke-CupFixture([string]$path,[int]$count,[string[]]$options=@()) {
     $names=@(Get-Content -LiteralPath (Join-Path $result 'lineups.tsv') -Encoding utf8)
     $page=Get-Content -LiteralPath (Join-Path $result 'index.html') -Raw -Encoding utf8
     if($rows.Count -ne $count -or $names.Count*2 -ne $count -or $page.Contains('/*RESULTS*/')) {throw "Wrong output $path"}
+    if($rows | Where-Object { $_.赛区 -ne $zone -or $_.对手信息延迟帧 -ne '12' }){throw "Wrong rules $path"}
+    if($page.Contains('样例试跑') -ne $Sample.IsPresent -or !$page.Contains('"delay":12')){throw "Wrong report $path"}
     for($i=0;$i -lt $count;$i+=2) {
         if($rows[$i].P1 -ne $rows[$i+1].P2 -or $rows[$i].P2 -ne $rows[$i+1].P1) {throw "Missing seat swap $path"}
+    }
+    if($Matrix){
+        $groups=@($rows|Group-Object -Property 场地,间距)
+        if($groups.Count -ne 4 -or ($groups|Where-Object Count -ne ($count / 4))){throw "Scene count $path"}
+        if($rows|Where-Object { $_.间距 -notin '3350','1900' -or $_.场地 -notin '双平台','平地' -or
+            ($_.间距 -eq '3350' -and $_.赛程 -ne '两端') -or ($_.间距 -eq '1900' -and $_.赛程 -ne '四分位') }){throw "Opening coordinates $path"}
     }
     if($Player) {
         $log=Join-Path $path 'verify.log'
@@ -46,17 +57,17 @@ function Invoke-CupFixture([string]$path,[int]$count,[string[]]$options=@()) {
     return $rows
 }
 $two=New-CupFixture 'new' @('FoxVal','FoxVerg','星星Val')
+[IO.File]::WriteAllText("$two\样例区\Broken.cs",'#error A sample must never compile in a tournament')
+[IO.File]::WriteAllText("$two\Legacy.cs",'#error Old root submissions are not enrolled')
 $rows=Invoke-CupFixture $two 4 @('--flat','--gap','760')
 if($rows | Where-Object { $_.胜方 -ne '平局' -or $_.结果 -ne '超时' -or $_.间距 -ne 760 -or $_.场地 -ne '平地' }){throw 'Guests or timeout rules'}
-$replace=New-CupFixture 'replace' @('DotVal','CatVerg')
-$rows=Invoke-CupFixture $replace 2
-if($rows | Where-Object { $_.胜方 -ne '平局' -or $_.帧数 -ne 5940 }){throw 'Bundled strategy used instead of submission'}
-$solo=New-CupFixture 'one' @('DotVal')
-$rows=Invoke-CupFixture $solo 4
-if($rows | Where-Object { $_.P1 -eq 'DotVerg' -or $_.P2 -eq 'DotVerg' }){throw 'Duplicate team'}
 $bad=New-CupFixture 'bad' @('Fox')
 Invoke-CupFixture $bad 0
-$stock=New-CupFixture 'house' @()
-$rows=Invoke-CupFixture $stock 8
-if(($rows|Where-Object {$_.P1 -eq 'DotVerg' -and $_.P2 -eq 'CatVerg'}).P1生命 -ne 913){throw 'Expected opening fixture changed, check rules and scripts'}
-Write-Output "OK: dedicated entries, replacements, roster selection, rejection, side swaps, arena, timeout, rematch. Test data in $work"
+$three=New-CupFixture 'three' @('FishVal','FishVerg','DotVal','DotVerg','CatVal','CatVerg')
+$rows=Invoke-CupFixture $three 96 -Matrix
+if(@($rows|Where-Object {$_.P1 -like 'Fish*'}).Count -ne 32 -or ($rows|Where-Object { $_.胜方 -ne '平局' -or $_.帧数 -ne 5940 })){throw 'Three-author pairings'}
+$practice=New-CupFixture 'sample' @()
+[IO.File]::WriteAllText("$practice\参赛区\Broken.cs",'#error No contestant code in sample runs')
+$rows=Invoke-CupFixture $practice 16 -Sample -Matrix
+if((Test-Path -LiteralPath "$practice\Results") -or ($rows|Where-Object { $_.P1 -notin '白龙娘Val','普通电脑Val','普通电脑Verg' })){throw 'Sample isolation or matchup changed'}
+Write-Output "OK: separate zones, 12-frame sight, rejection, 96 fixtures, four arenas, swaps, timeout and rematch. Test data in $work"

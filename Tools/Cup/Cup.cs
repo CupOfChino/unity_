@@ -12,7 +12,7 @@ namespace Octagon
     // Compiled only by the tournament project. Nothing writes to the Unity tree.
     record Entry(string Id, string Author, Role Role, Strategy Strategy)
     {
-        public string Label => Author switch { "Dot"=>"小 Dot", "Cat"=>"猫猫", _=>Author };
+        public string Label => Author switch { "Dot"=>"小 Dot", "Cat"=>"猫猫", "Fish"=>"大肥鱼", _=>Author };
         public string Fighter => Role==Role.Val ? "瓦伦希娜" : "维吉里乌斯";
         public static Entry Load(string id)
         {
@@ -24,40 +24,39 @@ namespace Octagon
             if(type==null || !type.IsPublic || !type.IsClass || type.IsAbstract ||
                 !typeof(IDuelStrategy).IsAssignableFrom(type) || type.GetConstructor(Type.EmptyTypes)==null)
                 throw new ArgumentException($"{id}.cs 需包含公开类 Duel.Core.{id}，实现 IDuelStrategy 并提供公开无参构造。");
-            Strategy strategy=id switch {
-                "DotVal"=>Strategies.DotVal, "DotVerg"=>Strategies.DotVerg,
-                "CatVal"=>Strategies.CatVal, "CatVerg"=>Strategies.CatVerg,
-                _=>new Strategy(id,role,()=>(IDuelStrategy)Activator.CreateInstance(type))
-            };
+            var strategy=new Strategy(id,role,()=>(IDuelStrategy)Activator.CreateInstance(type));
             return new Entry(id,author,role,strategy);
         }
     }
 
     static class Cup
     {
-        const int DefaultGap=1280;
-        static readonly string[] House={"DotVal","DotVerg","CatVal","CatVerg"};
-        static readonly string Folder=typeof(Cup).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .Single(a=>a.Key=="CupFolder").Value;
-        static List<Entry> Entries(bool all)
+        const int DefaultGap=Fight.Width/2;
+        static string Setting(string key)=>typeof(Cup).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Single(a=>a.Key==key).Value;
+        static readonly string Root=Setting("CupFolder"), Zone=Setting("Zone");
+        static readonly string Folder=Path.Combine(Root,Zone);
+        static readonly bool Sample=Zone=="样例区";
+        static List<Entry> Entries()
         {
-            // Two or more entrants form a private bracket. A single entrant challenges
-            // the house. Never silently use a bundled bot for a missing submitted role.
+            if(!Directory.Exists(Folder)) throw new DirectoryNotFoundException("找不到"+Folder);
+            if(!Sample && Directory.EnumerateFiles(Root,"*.cs").Any())
+                Console.Error.WriteLine("Octagon 根目录的 .cs 不会参赛，请把参赛稿放入参赛区。");
             var guest=Directory.GetFiles(Folder,"*.cs").Select(p=>Entry.Load(Path.GetFileNameWithoutExtension(p)))
                 .OrderBy(e=>e.Id,StringComparer.Ordinal).ToList();
             var entrants=guest.Select(e=>e.Author).ToHashSet();
             if(entrants.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=entrants.Count)
                 throw new ArgumentException("同一位操作者的大小写需要一致。");
-            if(entrants.Any(name=>new[]{"Dot","Cat"}.Any(h=>h!=name && h.Equals(name,StringComparison.OrdinalIgnoreCase))))
-                throw new ArgumentException("内置作者请沿用 Dot 和 Cat 的大小写。");
-            if(entrants.Contains("猫猫"))
-                throw new ArgumentException("显示名「猫猫」已经由 Cat 使用，请沿用 CatVal 和 CatVerg 或另取名称。");
-            if(entrants.Count<2 || all)
-                foreach(var id in House)
-                {
-                    var e=Entry.Load(id);
-                    if(!entrants.Contains(e.Author)) guest.Add(e);
-                }
+            if(entrants.Any(name=>new[]{"Dot","Cat","Fish"}.Any(h=>h!=name && h.Equals(name,StringComparison.OrdinalIgnoreCase))))
+                throw new ArgumentException("请沿用 Dot、Cat、Fish 的大小写。");
+            if(entrants.Overlaps(new[]{"猫猫","大肥鱼","白龙娘","普通电脑"}))
+                throw new ArgumentException("请使用约定的作者前缀，勿占用显示名或样例名。");
+            if(Sample)
+            {
+                guest.Add(new Entry("白龙娘Val","白龙娘",Role.Val,Strategies.Dragon));
+                guest.Add(new Entry("普通电脑Val","普通电脑",Role.Val,Strategies.Computer));
+                guest.Add(new Entry("普通电脑Verg","普通电脑",Role.Verg,Strategies.Computer));
+            }
             return guest;
         }
 
@@ -66,7 +65,7 @@ namespace Octagon
             try
             {
                 Console.OutputEncoding=new UTF8Encoding(false);
-                bool quick=false,blind=false,flat=false,all=false;
+                bool quick=false,blind=false,flat=false,custom=false;
                 int gap=DefaultGap;
                 string a=null,b=null;
                 for(int i=0;i<args.Length;i++)
@@ -75,19 +74,20 @@ namespace Octagon
                     {
                         case "--quick": quick=true; break;
                         case "--blind": blind=true; break;
-                        case "--all": all=true; break;
-                        case "--flat": flat=true; break;
+                        case "--flat": flat=true; custom=true; break;
                         case "--gap" when i+1<args.Length && int.TryParse(args[i+1],out gap):
-                            i++; break;
+                            i++; custom=true; break;
                         case "--pair" when i+2<args.Length:
                             a=args[++i]; b=args[++i]; break;
-                        default: throw new ArgumentException("用法为 --quick --blind --all --flat --gap 1280 --pair DotVal CatVerg，可单独使用。");
+                        default: throw new ArgumentException("用法为 --quick --blind --flat --gap 1900 --pair DotVal CatVerg，可单独使用。");
                     }
                 }
                 if(gap<Fight.Gap || gap>Fight.Right-Fight.Left || gap%2!=0)
                     throw new ArgumentException($"间距应为 {Fight.Gap} 到 {Fight.Right-Fight.Left} 的偶数。");
                 if(a!=null && a==b) throw new ArgumentException("请选择两套不同的脚本。同一脚本自练可在游戏菜单中选择。");
-                var players=Entries(all || a!=null);
+                bool matrix=!quick && !custom;
+                Console.WriteLine($"【{Zone}】所有脚本看到 {StrategyViews.DelayFrames} 帧前的对手（0.2 秒），自身状态与按键即时。");
+                var players=Entries();
                 using var lease=new FileStream(Path.Combine(Folder,".cup-running"),FileMode.CreateNew,
                     FileAccess.Write,FileShare.None,1,FileOptions.DeleteOnClose);
                 var pairs=new List<(Entry A,Entry B)>();
@@ -105,20 +105,23 @@ namespace Octagon
                     // Cross-role games first. Each ordered fixture still gets both seats.
                     pairs=pairs.OrderBy(p=>p.A.Role==p.B.Role).ToList();
                 }
-                var extra=quick ? Array.Empty<int>() :
-                    Enumerable.Range(0,100).Select(i=>240+28*i).Where(d=>d!=gap).ToArray();
-                Console.WriteLine($"八角笼  ·  {pairs.Count} 组对阵  ·  每组 {1+extra.Length} 个间距，逐组换边");
-                var report=new Report(gap,!flat);
+                if(pairs.Count==0)
+                    throw new ArgumentException(Zone+"需要至少两位操作者，请检查投稿和阵容。");
+                var scenes=matrix
+                    ? new[]{(true,Fight.Right-Fight.Left),(true,DefaultGap),(false,Fight.Right-Fight.Left),(false,DefaultGap)}
+                    : new[]{(!flat,gap)};
+                Console.WriteLine($"八角笼  ·  {Zone}  ·  {pairs.Count} 组对阵  ·  {scenes.Length} 种场景，逐组换边");
+                var report=new Report(gap,!flat,Sample,matrix);
                 foreach(var pair in pairs)
                 {
                     Console.WriteLine($"{pair.A.Id}  ×  {pair.B.Id}");
-                    foreach(int d in new[]{gap}.Concat(extra))
+                    foreach(var (platforms,d) in scenes)
                     {
-                        report.Add(pair.A,pair.B,d,false);
-                        report.Add(pair.A,pair.B,d,true);
+                        report.Add(pair.A,pair.B,d,false,platforms);
+                        report.Add(pair.A,pair.B,d,true,platforms);
                     }
                 }
-                report.Save(Path.Combine(Folder,"Results"),blind);
+                report.Save(Path.Combine(Sample?Folder:Root,"Results"),blind);
                 return 0;
             }
             catch(Exception ex)

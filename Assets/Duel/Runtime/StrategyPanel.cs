@@ -62,7 +62,8 @@ namespace Duel.View
             string hint=plan.Spectating?"双方自动出招，底栏显示各自按键。":"你操控左方，移动或出招后开战。";
             if(!plan.Spectating && plan.Right==Strategies.Practice)
                 hint="你在左方，移动或出招开战。陪练先出重击，最多连打两下。";
-            Label(340,628,920,hint+"开始新局将清空本局回放。",20,pale);
+            Label(340,615,920,hint+"开始新局将清空本局回放。",18,pale);
+            Label(340,643,920,$"脚本看到 {StrategyViews.DelayFrames} 帧前的对手（0.2 秒）    ·    自身状态和按键即时生效",18,gold);
             for(int i=StrategyMenu.Ordinary;i<=StrategyMenu.Start;i++)
             {
                 if(!menu.Enabled(i)) continue;

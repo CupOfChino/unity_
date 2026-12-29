@@ -132,12 +132,14 @@
 
 ## 验证与交付
 
-- [八角笼](Octagon/README.md)只接收可信的本机 C# 程序，临时参赛不改 Unity 注册表。脚本会在当前账户权限下运行。双击入口先强制重编，避免旧时间戳同名文件复用上次生成物。更改裁判、投稿约定或比赛回放后，构建独立版再运行 `pwsh -NoProfile -File Tools/Test-Cup.ps1 -Player`。测试用临时投稿目录，覆盖新作者、同名替换、换边、缺席、非法名称、超时平局、平地、主赛和独立版终局核对。验收后清理测试生成的 Logs/CupChecks。
+- [八角笼](Octagon/README.md)从 Octagon/参赛区读取可信的本机 C#。选手收到题目后自计 10 分钟，只向选手提供 `Tools/New-EntrantKit.ps1` 白名单导出的个人包。每包需单独解压核验，检查有无混入 Git、旧稿、战报、编译输出或其他作者资料。所有脚本统一延迟 12 帧查看对手。旧稿、赛果归档后停用，回放只保留展示名字与头像的映射。
+- 更改赛制或回放时，构建独立版后运行 `pwsh -NoProfile -File Tools/Test-Cup.ps1 -Player`。测试使用临时样本，覆盖两区编译隔离、八种场景与席位组合、三人 96 局、拒绝无效文件名、超时平局和独立版终局核对。验收后清理 Logs/CupChecks。
 - 独立版 `-duelWatch <目录>` 按 DUL2 和 lineups.tsv 逐局播放，可用 `-duelRound 2` 从第二场开始。完整比赛后追加 90 帧双方松键。用 `-batchmode -nographics -duelWatchCheck <目录>` 检查所有场次，日志按序输出血量和帧数，错误退出码为 64。录屏也可直接读取这两份文件。未知操作者按合法文件名显示，不在播放器中执行脚本或查找外部资源。
 
 - 在工程根目录执行 `./Tools/Verify-Resources.ps1`，使用 Git 核对清单内每个文件的字节内容。
 - Unity 菜单 **Duel → Run combat checks** 由 DuelEditor.Check 调用 [BindingChecks.cs](Assets/Duel/Editor/BindingChecks.cs) 检查键位。人工复测时先打一段连招，交换两个攻击键并取消。再交换并保存，先回看本局，再试双键连招。重启后确认键位仍生效，最后恢复默认并保存。
-- [StrategyChecks.cs](Assets/Duel/Editor/StrategyChecks.cs) 检查选择、取消、左右视角、镜像和重演。改动输入流程时从带 3 颗能量豆的训练切到策略观战，检查能量豆归零、R 自动重开和 F3 回放。再试「亲自挑战」下玩家控制左方，回普通对战后确认键位和阵容不变。
+- [StrategyChecks.cs](Assets/Duel/Editor/StrategyChecks.cs) 检查双方固定 12 帧的对手信息延迟、重开历史、选择、取消、左右视角、镜像和重演。改动输入流程时从带 3 颗能量豆的训练切到策略观战，检查能量豆归零、R 自动重开和 F3 回放。再试「亲自挑战」下玩家控制左方，回普通对战后确认键位和阵容不变。
+- 脚本对局统一通过 `StrategyViews.Read` 获取双方视角，首帧为 0，停顿和特写继续逐帧写入，菜单暂停不写入。严禁给回放按键再加延迟。复盘要区分原稿、临时策略对照和角色数值实验，单一作者组合的胜率不足以判断角色平衡。
 - 独立版 smoke 的 `operators`、`operatorMenu`、`operatorReplay` 和 `operatorSwap` 用于核对头像、换边、空中位置与同角色识别。回放从按键恢复，不能重新调用策略。
 - [CardChecks.cs](Assets/Duel/Editor/CardChecks.cs) 用旧版角色包和 [JSON 样例](Tools/FighterExample.json) 检查属性继承、倍率、派生、非法配置和角色之间的隔离。测试只编译角色定义，避免占用实际角色 ID。
 - 同一入口校验资源导入与战斗逻辑。对 100 条按键路径分别检查中央、左墙和右墙。另测同键长按、松手不追、最后一帧接招、空中续击、墙角反冲、格挡与闪避、穿身限制、击飞落地再结算、时间结束和状态重演。多条按键路径可以共用动作。

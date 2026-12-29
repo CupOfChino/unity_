@@ -8,16 +8,16 @@
     <NuGetAudit>false</NuGetAudit>
     <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
     <CupFolder Condition="'$(CupFolder)'==''">$(MSBuildThisFileDirectory)../../Octagon</CupFolder>
+    <!-- Keep builds isolated too. A broken guest entry cannot prevent a sample run. -->
+    <Zone Condition="'$(Configuration)'=='Sample'">样例区</Zone>
+    <Zone Condition="'$(Configuration)'!='Sample'">参赛区</Zone>
+    <SourceDir>$(CupFolder)/$(Zone)</SourceDir>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Duel/Core/*.cs" />
-    <!-- Only a contestant with one of these four names may replace a built-in file. -->
-    <Compile Remove="../../Assets/Duel/Core/DotVal.cs" Condition="Exists('$(CupFolder)/DotVal.cs')" />
-    <Compile Remove="../../Assets/Duel/Core/DotVerg.cs" Condition="Exists('$(CupFolder)/DotVerg.cs')" />
-    <Compile Remove="../../Assets/Duel/Core/CatVal.cs" Condition="Exists('$(CupFolder)/CatVal.cs')" />
-    <Compile Remove="../../Assets/Duel/Core/CatVerg.cs" Condition="Exists('$(CupFolder)/CatVerg.cs')" />
-    <Compile Include="$(CupFolder)/*.cs" />
+    <Compile Include="$(SourceDir)/*.cs" />
     <EmbeddedResource Include="Report.html" LogicalName="Report" />
     <AssemblyMetadata Include="CupFolder" Value="$([System.IO.Path]::GetFullPath('$(CupFolder)'))" />
+    <AssemblyMetadata Include="Zone" Value="$(Zone)" />
   </ItemGroup>
 </Project>

@@ -11,6 +11,41 @@ public static class StrategyChecks
         if(!ok) throw new InvalidOperationException("Strategy check failed: "+reason);
     }
 
+    static void Sight()
+    {
+        Check(StrategyViews.DelayFrames==12 && Fight.Rate==60,"200 ms opponent delay");
+        var views=new StrategyViews();
+        // Force distinct snapshots on both seats through multiple ring wraps.
+        // Simulate a restart with swapped roles and no stale data from round one.
+        for(int game=0;game<2;game++)
+        {
+            var states=new Match[55];
+            for(int t=0;t<states.Length;t++)
+            {
+                var m=Match.New(game!=0);
+                m.Frame=t;
+                m.Remaining-=t/2;
+                m.Stop=t%4;
+                m.Intro=t>=6&&t<19 ? 19-t : 0;
+                m.IntroSide=1;
+                m.Platforms=game==0;
+                m.P1.X+=t*9; m.P2.X-=t*6;
+                m.P1.Hp-=2*t; m.P2.Hp-=3*t;
+                m.P1.Previous=(Key)(t%16); m.P2.Previous=(Key)(t%32);
+                m.P1.Confirm=t==17; m.P2.Confirm=t==18;
+                m.P1.EnergyUnits=t*157; m.P2.EnergyUnits=t*201;
+                states[t]=m;
+                views.Read(m,out var a,out var b);
+                var past=states[Math.Max(0,t-12)];
+                Check(a.OpponentFrame==past.Frame && b.OpponentFrame==past.Frame &&
+                    a.Opponent.Equals(past.P2) && b.Opponent.Equals(past.P1),"both opponents exactly 12 frames old");
+                Check(a.Self.Equals(m.P1) && b.Self.Equals(m.P2) &&
+                    a.Frame==t && b.Frame==t && a.Remaining==m.Remaining && b.Stop==m.Stop &&
+                    a.Intro==m.Intro && a.IntroSide==-b.IntroSide && a.Platforms==m.Platforms,"instant self and clock");
+            }
+        }
+    }
+
     static void Round(StrategyPlan plan,bool platforms=false)
     {
         var m=Match.New(plan.First,plan.Second);
@@ -20,12 +55,12 @@ public static class StrategyChecks
         var right=plan.Right.Create();
         var restart=plan.Left.Create();
         var again=plan.Right.Create();
+        var views=new StrategyViews();
         Check(!ReferenceEquals(left,right) && !ReferenceEquals(left,restart) && !ReferenceEquals(right,again),
             "independent strategy instances");
         for(int tick=0;!m.Over && tick<15000;tick++)
         {
-            var a=new StrategyFrame(m,true);
-            var b=new StrategyFrame(m,false);
+            views.Read(m,out var a,out var b);
             var one=left.Next(a);
             var two=right.Next(b);
             Check(one==restart.Next(a) && two==again.Next(b),"deterministic input");
@@ -40,11 +75,13 @@ public static class StrategyChecks
     {
         var m=Match.New(role,role);
         var partner=Strategies.Practice.Create();
+        var views=new StrategyViews();
         int longest=0, firstAttack=-1;
         bool guarded=false;
         for(int tick=0;tick<720 && !m.Over;tick++)
         {
-            var key=partner.Next(new StrategyFrame(m,false));
+            views.Read(m,out _,out var right);
+            var key=partner.Next(right);
             if(firstAttack<0 && (key&Key.Attacks)!=0)
             {
                 firstAttack=tick;
@@ -60,6 +97,7 @@ public static class StrategyChecks
 
     public static string Run()
     {
+        Sight();
         var menu=new StrategyMenu();
         var pointer=Vector2.zero;
         bool Press(KeyCode key) => menu.Handle(key,pointer,false);
@@ -105,35 +143,18 @@ public static class StrategyChecks
         menu.Open(pointer);
         Check(Click(StrategyMenu.Ordinary) && menu.Active==null,"return to single player");
 
-        // Cycle through the actual menu. Portraits follow the operator even
-        // in a same-character match, with independent instances on restart.
-        void Select(int seat,Strategy target)
-        {
-            for(int i=0;i<Strategies.All.Count;i++)
-            {
-                if((seat==StrategyMenu.FirstBot?menu.Draft.Left:menu.Draft.Right)==target) return;
-                Click(seat);
-            }
-            throw new InvalidOperationException("Unreachable strategy: "+target.Name);
-        }
+        // Retired entries are presentation-only. The game menu keeps its local sparring options.
         menu.Open(pointer);
         Check(menu.Draft.Left.Portrait==null && menu.Draft.Right.Portrait==null,"default portraits");
-        Select(StrategyMenu.FirstBot,Strategies.DotVal);
-        Select(StrategyMenu.SecondBot,Strategies.CatVal);
+        Click(StrategyMenu.SecondBot,true);
         Check(!menu.Enabled(StrategyMenu.FirstRole) && !menu.Enabled(StrategyMenu.SecondRole) &&
-            menu.Draft.First==Role.Val && menu.Draft.Second==Role.Val &&
-            menu.Draft.Left.Portrait=="Dot" && menu.Draft.Right.Portrait=="Cat" &&
-            menu.Draft.Left.Create() is DotVal && menu.Draft.Right.Create() is CatVal,"Val mirror operators");
-        Select(StrategyMenu.SecondBot,Strategies.CatVerg);
-        Check(Click(StrategyMenu.Start) && menu.Active.Second==Role.Verg &&
-            menu.Active.Right.Create() is CatVerg && menu.Active.Right.Portrait=="Cat","Cat changes fighter");
+            menu.Draft.First==Role.Val && menu.Draft.Second==Role.Val,"mirror in selector");
+        Check(Click(StrategyMenu.Start) && menu.Active.Spectating,"start mirror");
         Round(menu.Active,true);
         menu.Open(pointer);
-        Select(StrategyMenu.FirstBot,Strategies.CatVal);
-        Select(StrategyMenu.SecondBot,Strategies.DotVerg);
-        Check(Click(StrategyMenu.Start) && menu.Active.First==Role.Val && menu.Active.Second==Role.Verg &&
-            menu.Active.Right.Create() is DotVerg && menu.Active.Left.Portrait=="Cat" &&
-            menu.Active.Right.Portrait=="Dot","swap operators");
+        Click(StrategyMenu.FirstBot);
+        Check(menu.Enabled(StrategyMenu.FirstRole) && menu.Draft.Left==Strategies.Computer,"swap operators");
+        Check(Click(StrategyMenu.Start),"start swapped seats");
         Round(menu.Active,true);
 
         var m=Match.New();
@@ -152,6 +173,6 @@ public static class StrategyChecks
         PracticeRound(Role.Verg);
         Round(new StrategyPlan(Strategies.Practice,Role.Val,Strategies.Practice,Role.Verg));
         Round(new StrategyPlan(Strategies.Practice,Role.Verg,Strategies.Practice,Role.Val));
-        return "selector, challenge, two-hit practice, cancel, relative views, Dot and Cat portraits, both seats, mirrors, restart and replay";
+        return "12-frame opponent delay, current self, selector, challenge, two-hit practice, cancel, relative views, both seats, mirrors, restart and replay";
     }
 }

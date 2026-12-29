@@ -10,49 +10,56 @@ namespace Octagon
 {
     sealed class Report
     {
+        const int Edge=Fight.Right-Fight.Left;
         readonly int gap;
-        readonly bool platforms;
+        readonly bool platforms,sample,matrix;
         readonly List<Round> rounds=new();
         readonly MemoryStream tape=new();
         readonly StringBuilder seats=new();
         readonly BinaryWriter film;
-        public Report(int gap,bool platforms)
+        public Report(int gap,bool platforms,bool sample,bool matrix=false)
         {
             this.gap=gap;
             this.platforms=platforms;
+            this.sample=sample;
+            this.matrix=matrix;
+            if(matrix && gap>=Edge) throw new ArgumentException("两种开局的间距必须不同。");
             film=new BinaryWriter(tape);
             film.Write(0x324C5544); // DUL2
         }
 
-        public void Add(Entry a,Entry b,int d,bool swap)
+        public void Add(Entry a,Entry b,int d,bool swap,bool? arena=null)
         {
-            bool record=d==gap && !swap;
+            bool raised=arena??platforms;
+            if(d!=gap && !(matrix && d==Edge)) throw new ArgumentException("未知的开局间距。");
             try
             {
-                var r=new Round(a,b,d,swap,platforms,record?film:null);
+                var r=new Round(a,b,d,swap,raised,swap?null:film);
                 rounds.Add(r);
-                if(record) seats.Append(r.Left.Strategy.Name).Append('\t').AppendLine(r.Right.Strategy.Name);
+                if(!swap) seats.Append(r.Left.Strategy.Name).Append('\t').AppendLine(r.Right.Strategy.Name);
             }
             catch(Exception ex)
             {
-                throw new InvalidDataException($"{a.Id} × {b.Id}，间距 {d}，换边 {swap}。{ex.Message}",ex);
+                throw new InvalidDataException($"{a.Id} × {b.Id}，{(raised?"高台":"平地")}，间距 {d}，换边 {swap}。{ex.Message}",ex);
             }
         }
 
-        static string Table(IEnumerable<Round> matches,int gap)
+        string Opening(int d) => matrix ? (d==Edge?"两端":"四分位") : "主赛";
+        string Table()
         {
             string[] stats={"命中含破防","完美格挡","普通格挡","完美闪避","主动解控","最高连击","耗弹","补给","绽放完成帧","绽放时生命","绽放时对方生命","大招启动","大招终击命中","闭嘴命中","高温扣血","拼刀占优","首次命中帧","解兔末段命中","陷入混乱"};
             static string Values(Stats s) => string.Join(",",new[]{s.Hits,s.Parry,s.Block,s.Dodge,s.Escape,s.Combo,s.Ammo,s.Supply,s.Shift,s.HpAtShift,s.EnemyHpAtShift,s.Super,s.Finish,s.Kick,s.Heat,s.Clash,s.First,s.Rabbit,s.Stagger});
             var csv=new StringBuilder("序号,赛程,间距,场地,P1,P2,胜方,结果,P1生命,P2生命,P1护盾,P2护盾,帧数,拼刀,");
-            csv.AppendLine(string.Join(",",new[]{"P1","P2"}.SelectMany(p=>stats.Select(s=>p+s))));
+            csv.Append(string.Join(",",new[]{"P1","P2"}.SelectMany(p=>stats.Select(s=>p+s))));
+            csv.AppendLine(",赛区,对手信息延迟帧");
             int i=0;
-            foreach(var r in matches)
+            foreach(var r in rounds)
             {
                 var m=r.End;
                 string winner=r.Winner==0?"平局":r.Winner>0?"P1":"P2";
-                csv.AppendLine(string.Join(",",++i,r.Gap==gap?"主赛":"变距",r.Gap,m.Platforms?"双平台":"平地",
+                csv.AppendLine(string.Join(",",++i,Opening(r.Gap),r.Gap,m.Platforms?"双平台":"平地",
                     r.Left.Id,r.Right.Id,winner,m.Knockout?"KO":"超时",m.P1.Hp,m.P2.Hp,m.P1.Shield,m.P2.Shield,
-                    m.Frame,r.Clashes,Values(r.One),Values(r.Two)));
+                    m.Frame,r.Clashes,Values(r.One),Values(r.Two),sample?"样例区":"参赛区",StrategyViews.DelayFrames));
             }
             return csv.ToString();
         }
@@ -63,12 +70,13 @@ namespace Octagon
         {
             using var stream=typeof(Report).Assembly.GetManifestResourceStream("Report");
             using var html=new StreamReader(stream);
-            var data=new { gap,platforms,rounds=rounds.Select(r=>new {
-                d=r.Gap,t=r.End.Frame,k=r.End.Knockout,w=r.Winner,s=r.Swapped,
+            var data=new { gap,matrix,edge=Edge,delay=StrategyViews.DelayFrames,rounds=rounds.Select(r=>new {
+                d=r.Gap,p=r.End.Platforms,t=r.End.Frame,k=r.End.Knockout,w=r.Winner,s=r.Swapped,c=r.Clashes,
                 a=Side(r.Left,r.One,r.End.P1.Hp,r.End.P1.Shield),
                 b=Side(r.Right,r.Two,r.End.P2.Hp,r.End.P2.Shield)
             })};
-            return html.ReadToEnd().Replace("/*RESULTS*/",JsonSerializer.Serialize(data,
+            return html.ReadToEnd().Replace("八角笼 · 赛后战报",sample?"样例试跑 · 不计成绩":"八角笼 · 正式战报")
+                .Replace("/*RESULTS*/",JsonSerializer.Serialize(data,
                 new JsonSerializerOptions{IncludeFields=true}));
         }
 
@@ -117,16 +125,16 @@ namespace Octagon
         {
             film.Flush();
             string page=Page();
-            var csv=Encoding.UTF8.GetBytes("\ufeff"+Table(rounds,gap));
+            var csv=Encoding.UTF8.GetBytes("\ufeff"+Table());
             Publish(dir,new Dictionary<string,byte[]> {
                 ["rounds.csv"]=csv, ["index.html"]=Encoding.UTF8.GetBytes(page),
                 ["inputs.bin"]=tape.ToArray(), ["lineups.tsv"]=Encoding.UTF8.GetBytes(seats.ToString())
             });
             Console.WriteLine($"{rounds.Count} 场按键回放终态已核对。战报在 {dir}");
             if(blind) return;
-            foreach(var group in rounds.GroupBy(r=>r.Gap==gap))
+            void Scores(string title,IEnumerable<Round> group)
             {
-                Console.WriteLine(group.Key?"主赛":"变距");
+                Console.WriteLine(title);
                 foreach(var pair in group.GroupBy(r=>r.Swapped?(r.Right.Id,r.Left.Id):(r.Left.Id,r.Right.Id)))
                 {
                     int w=pair.Count(r=>(r.Swapped?-r.Winner:r.Winner)>0);
@@ -134,6 +142,10 @@ namespace Octagon
                     Console.WriteLine($"{pair.Key.Item1} {w} ∶ {pair.Count()-d-w} {pair.Key.Item2}，平 {d}");
                 }
             }
+            Scores(sample?"样例试跑 · 不计成绩":"总成绩",rounds);
+            if(matrix)
+                foreach(var group in rounds.GroupBy(r=>(r.End.Platforms,r.Gap)))
+                    Scores($"{(group.Key.Platforms?"高台":"平地")} · {Opening(group.Key.Gap)}",group);
         }
     }
 }

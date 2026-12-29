@@ -6,11 +6,11 @@
 :root{color-scheme:dark;--bg:#151315;--paper:#211e21;--line:#41373a;--ink:#f7ecd9;--dim:#b9adb0;--a:#efbc6a;--b:#79cfc9;--x:#938792}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1140px;margin:auto;padding:32px 30px}header,.row,nav{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
-header{padding-bottom:22px;border-bottom:1px solid var(--line)}h1,h2,p{margin:0}h1{font:700 36px/1.3 "SimSun",serif;letter-spacing:3px}h2{font-size:19px;letter-spacing:1px}small,.muted,footer{color:var(--dim);font-size:13px}
+header{padding-bottom:22px;border-bottom:1px solid var(--line)}h1,h2,p{margin:0}h1{font:700 36px/1.3 "SimSun",serif;letter-spacing:3px}h2{font-size:19px;letter-spacing:1px;overflow-wrap:anywhere}small,.muted,footer{color:var(--dim);font-size:13px}
 small{display:block}b,.a,a{color:var(--a)}a{text-decoration:none}.b{color:var(--b)}
 .eyebrow{color:var(--a);font-size:11px;letter-spacing:3px;font-weight:700;margin-bottom:5px}
 a,button{font:inherit;border:1px solid var(--line);border-radius:5px;padding:7px 16px;cursor:pointer;background:transparent}button{color:var(--dim)}button:hover,a:hover{border-color:var(--a);color:var(--ink)}
-nav{margin:22px 0 17px}button.active{background:var(--a);color:#251d12;border-color:var(--a);font-weight:700}nav button{margin-right:7px}
+nav{margin:22px 0 17px}button.active{background:var(--a);color:#251d12;border-color:var(--a);font-weight:700}
 #scores{padding:22px 24px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
 .big{font-family:Georgia,serif;font-size:50px;line-height:1.15;font-weight:600}
 .side{flex:1;display:flex;align-items:center;gap:18px;font-weight:700;overflow-wrap:anywhere;font-size:22px}.side.b{justify-content:flex-end}
@@ -19,43 +19,88 @@ nav{margin:22px 0 17px}button.active{background:var(--a);color:#251d12;border-co
 #grid button{display:block;background:var(--paper);padding:14px 19px;text-align:left;min-width:0;overflow-wrap:anywhere;color:var(--ink);border-radius:7px}#grid button[aria-pressed=true]{border-color:var(--a);background:#2b241e}
 #grid .row{gap:6px;display:grid;grid-template-columns:1fr auto 1fr;}#grid .row>*:last-child{text-align:right}
 #grid strong{font-size:21px;color:var(--ink)}#grid .rule{height:4px;margin:8px 0 3px}
-section{border-top:1px solid var(--line);padding-top:18px}#strip{display:flex;margin:14px 0 4px;height:32px}#strip button{border:none;flex:1;padding:0;min-width:1px;border-radius:0;border-right:1px solid var(--bg)}#strip button:hover,#strip button:focus-visible{outline:2px solid white;z-index:1}
+
+section{border-top:1px solid var(--line);padding-top:18px}
+#filters{display:flex;flex-wrap:wrap;gap:7px}
+#filters button{padding:8px 13px;font-size:14px}
+#filters button small{display:inline;padding-left:8px;color:inherit}
+.details{grid-template-columns:minmax(0,4fr) minmax(0,5fr);align-items:start}
 .panel{padding:20px;background:var(--paper);border-radius:8px;min-width:0}.panel h2{font-size:16px}
-table{border-collapse:collapse;width:100%;margin:12px 0 6px}td,th{padding:6px 2px;border-bottom:1px solid var(--line);text-align:right;font-weight:500;overflow-wrap:anywhere}th{font-size:13px}td:first-child,th:first-child{text-align:left}
+table{border-collapse:collapse;width:100%;margin:12px 0}td,th{padding:6px 2px;border-bottom:1px solid var(--line);text-align:right;font-weight:500;overflow-wrap:anywhere}th{font-size:13px}td:first-child,th:first-child{text-align:left}
 #stats td:nth-child(2),#stats th:nth-child(2){color:var(--a)}#stats td:nth-child(3),#stats th:nth-child(3){color:var(--b)}
-#spot{margin-top:15px;min-height:36px}footer{margin-top:15px}input{width:100%;accent-color:var(--a);cursor:pointer}
-@media(max-width:730px){main{padding:20px 12px}h1{font-size:29px}#grid,.details{grid-template-columns:1fr;gap:9px}.side{font-size:15px;gap:7px}.big{font-size:31px}#scores,.panel{padding:14px}#scores .row{gap:4px}#grid button{padding:9px 14px}nav button{padding:6px 9px}body{font-size:14px}}
+#scenes{margin:0 0 18px}#scenes>*{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;align-items:center;text-align:left;padding:8px 10px;width:100%;font-size:14px;overflow-wrap:anywhere}
+#scenes button{color:var(--ink);border-radius:0;border-width:0 0 1px 0}
+#scenes button[aria-pressed=true]{box-shadow:inset 3px 0 var(--a);background:#372c23}
+#spot article{margin-top:14px}#spot article>.row{gap:4px;font-size:14px;overflow-wrap:anywhere}
+#spot .muted{font-size:12px}
+footer{margin-top:15px}summary{color:var(--a);cursor:pointer;font-size:14px}details{margin:10px 0}
+@media(max-width:730px){main{padding:20px 12px}h1{font-size:29px}#grid,.details{grid-template-columns:1fr;gap:9px}.side{font-size:15px;gap:7px}.big{font-size:31px}#scores,.panel{padding:14px}#scores .row{gap:4px}#grid button{padding:9px 14px}body{font-size:14px}#filters button{padding:6px 9px}#scenes>*{font-size:13px}.details>div:last-child{grid-row:1}}
 </style></head><body><main>
 <header><div><div class="eyebrow">PROJECT DUEL　/　OCTAGON</div><h1>八角笼 · 赛后战报</h1></div>
 <div class="muted" id="format"></div><a href="rounds.csv" download>下载逐局表 ↓</a></header>
-<nav><div><button id="main" class="active">主赛</button><button id="mix">变距测试</button></div><span class="muted" id="sample"></span></nav>
-<div id="scores"></div><div id="grid"></div>
-<section><div class="row"><h2 id="match"></h2><span class="muted">选择上方对阵，查看攻防细节</span></div>
-<div id="range"><div id="strip"></div><div class="row muted" id="scale"></div></div>
-<div class="details"><div class="panel"><h2>场均表现</h2><table id="stats"></table><small>命中包含破防。补给统计成功换弹或重新开盾的次数。大招终击只计处置、葬礼的最后一击。</small></div>
-<div class="panel"><div class="row"><h2 id="gap"></h2><span class="muted" id="index"></span></div>
-<input id="pick" type="range" aria-label="选择开局距离" min="0" value="0">
-<div id="spot"></div><small>每个间距交换左右各打一局。剩余生命旁的加号表示护盾，超时只比较生命。用时包含受击停顿和特写。</small></div></div></section>
-<footer>主赛和变距测试分别计分。固定脚本和开局可能重演相同战况，换边用于检查站位影响。以上结果只代表本次对阵。<br>
-打开 Watch.cmd 可顺播主赛每组的首局。空格暂停，方向键切换场次，R 重播，Esc 返回游戏。</footer>
+<nav aria-label="筛选场景"><div id="filters"></div><span class="muted" id="sample"></span></nav>
+<div id="scores"></div>
+<div id="grid" role="group" aria-label="选择对阵"></div>
+<section><div class="row"><h2 id="match"></h2><span class="muted" id="summary"></span></div>
+<div class="details">
+<div class="panel">
+  <div class="row"><h2>场均表现</h2><span class="muted" id="scope"></span></div>
+  <table id="stats"></table>
+  <small>命中包含破防。补给统计成功换弹或重新开盾的次数。大招终击只计处置、葬礼的最后一击。</small>
+</div>
+<div class="panel">
+  <div id="scenes" role="group" aria-label="按场景查看换边结果"></div>
+  <div class="row"><h2 id="setting"></h2><span class="muted" id="replay"></span></div>
+  <div id="spot"></div>
+  <small>剩余生命旁的加号表示护盾。超时只比较生命。用时包含停顿和特写。</small>
+</div>
+</div></section>
+<footer>每组对阵在相同场景交换左右席位，各打一局。固定脚本和开局可能重演相同战况。以上结果只代表本次对阵。<br>
+打开 Watch.cmd 可顺播各场景的首局。空格暂停，方向键切换场次，R 重播，Esc 返回游戏。</footer>
 </main><script>
 'use strict';
 const data=/*RESULTS*/;
 const el=id=>document.getElementById(id), rounds=data.rounds;
-for(const r of rounds)for(const s of [r.a,r.b])s.label=s.author+' · '+(s.role==='瓦伦希娜'?'瓦':'维');
 const who=(r,i)=>r.s?(i?r.a:r.b):(i?r.b:r.a),W=r=>r.s?-r.w:r.w;
+const arena=r=>r.p?'高台':'平地';
+const sceneName=r=>arena(r)+' · '+(data.matrix?(r.d===data.edge?'两端':'四分位'):'间距 '+r.d);
+const victory=r=>r.w===0?'平局':(r.w>0?r.a:r.b).label;
+const time=t=>(t/60).toFixed(2)+' 秒';
+let replay=0;
+for(const [i,r] of rounds.entries()){
+  r.scene=sceneName(r);
+  r.pair=who(r,0).id+' '+who(r,1).id;
+  r.number=i+1;
+  if(!r.s)r.film=++replay;
+  for(const s of [r.a,r.b])s.label=s.author+' · '+(s.role==='瓦伦希娜'?'瓦':'维');
+}
 const authors=[...new Set(rounds.flatMap(r=>[r.a.author,r.b.author]))];
-let mixed=false,selected=0,position=0;
-el('format').textContent=(data.platforms?'双平台':'平地')+'　/　零豆开局　/　99 秒　/　'+rounds.length+' 场回放核对通过';
-el('mix').hidden=!rounds.some(r=>r.d!==data.gap);
+const scenes=[...new Set(rounds.map(r=>r.scene))];
+const pairs=[...new Set(rounds.map(r=>r.pair))];
+let filter='',pair=pairs[0],spot=scenes[0];
+el('format').innerHTML='零豆开局　/　99 秒　/　'+rounds.length+' 场回放核对通过<br>对手信息延迟 '+data.delay+' 帧（'+data.delay/60+' 秒）　·　自身状态和输入即时';
 const pct=(x,n)=>100*x/n+'%';
 function bar(a,b,n){return '<div class="rule"><i style="width:'+pct(a,n)+'"></i><i style="width:'+pct(b,n)+'"></i></div>'}
+function choice(parent,text,action){
+  const btn=document.createElement('button');
+  btn.innerHTML=text;
+  btn.onclick=action;
+  el(parent).append(btn);
+  return btn;
+}
+const tabs=(!data.matrix?[]:['',...scenes]).map(name=>choice('filters',name||'总成绩',()=>{
+  filter=name;
+  if(filter)spot=name;
+  render();
+}));
 function render(){
- const rows=rounds.filter(r=>(r.d!==data.gap)===mixed);
- const ds=[...new Set(rows.map(r=>r.d))], pairs=new Map();
- el('main').classList.toggle('active',!mixed);el('mix').classList.toggle('active',mixed);
- el('sample').textContent=(mixed?ds.length+' 种间距':'开局间距 '+data.gap)+'　/　'+rows.length+' 场　/　'+rows.filter(r=>!r.k).length+' 场超时';
- for(const r of rows){const key=who(r,0).id+' '+who(r,1).id;if(!pairs.has(key))pairs.set(key,[]);pairs.get(key).push(r)}
+ const rows=rounds.filter(r=>!filter||r.scene===filter);
+ tabs.forEach((btn,i)=>{
+   const active=i===0?!filter:scenes[i-1]===filter;
+   btn.classList.toggle('active',active);
+   btn.setAttribute('aria-pressed',active);
+ });
+ el('sample').textContent=(data.matrix?'':scenes[0]+'　/　')+rows.length+' 场　/　'+rows.filter(r=>!r.k).length+' 场超时';
  const tally=authors.map(name=>{
    const v=rows.filter(r=>r.a.author===name||r.b.author===name);
    return {name,w:v.filter(r=>r.w!==0&&(r.w>0?r.a:r.b).author===name).length,n:v.length,t:v.filter(r=>!r.w).length}
@@ -66,38 +111,68 @@ function render(){
    '<div class="row muted"><span>同角色 '+rows.filter(r=>r.a.role===r.b.role).length+' 场</span><span>不同角色 '+rows.filter(r=>r.a.role!==r.b.role).length+' 场</span></div>';
  }else if(tally.length===1){el('scores').textContent=x.name+'　内部对练 · '+rows.length+' 场'}
  else{el('scores').innerHTML='<h2>各队战绩</h2><table><tr><th>操作者</th><th>胜</th><th>平</th><th>负</th><th>胜率</th></tr>'+tally.map(z=>'<tr><td>'+z.name+'</td><td>'+z.w+'</td><td>'+z.t+'</td><td>'+(z.n-z.w-z.t)+'</td><td>'+(100*z.w/z.n).toFixed(1)+'%</td></tr>').join('')+'</table>'}
+ const groups=new Map(pairs.map(id=>[id,[]]));
+ for(const r of rows)groups.get(r.pair).push(r);
  el('grid').replaceChildren();
- [...pairs.values()].forEach((g,i)=>{
+ for(const [id,g] of groups){
    const a=who(g[0],0),b=who(g[0],1),u=g.filter(r=>W(r)>0).length,v=g.filter(r=>W(r)<0).length;
-   const btn=document.createElement('button');btn.setAttribute('aria-pressed',i===selected);
-   btn.innerHTML='<div class="row"><span class="a">'+a.author+'<small>'+a.role+'</small></span><strong>'+u+' ∶ '+v+'</strong><span class="b">'+b.author+'<small>'+b.role+'</small></span></div>'+bar(u,v,g.length)+'<small>主赛第 '+(i+1)+' 组　·　'+(g.length-u-v)+' 平</small>';
-   btn.onclick=()=>{selected=i;render()};el('grid').append(btn);
- });
- const games=[...pairs.values()][selected],aa=who(games[0],0),bb=who(games[0],1);
- el('match').textContent=aa.label+'　×　'+bb.label;
- const avg=(k,n)=>(games.reduce((v,r)=>v+who(r,n).stats[k],0)/games.length).toFixed(2);
- el('stats').innerHTML='<tr><th>每局</th><th>'+aa.label+'</th><th>'+bb.label+'</th></tr>'+
- Object.entries({Hits:'命中',Parry:'完美格挡',Dodge:'完美闪避',Escape:'主动解控',Ammo:'耗弹',Supply:'补给',Finish:'大招终击命中'}).map(([k,l])=>'<tr><td>'+l+'</td><td>'+avg(k,0)+'</td><td>'+avg(k,1)+'</td></tr>').join('');
- const pick=el('pick');el('range').hidden=pick.hidden=!mixed;
- pick.max=ds.length-1;
- function show(i){
-   position=i;pick.value=i;el('gap').textContent='间距 '+ds[i];el('index').textContent=(i+1)+' / '+ds.length;
-   const v=games.filter(r=>r.d===ds[i]);
-   el('spot').innerHTML=v.map((r,j)=>'<b>'+(j?'换边':'首局')+'</b>　'+(r.w===0?'平局':(r.w>0?r.a:r.b).label+' 获胜')+'<small>'+(r.k?'KO':'超时')+'　·　'+(r.t/60).toFixed(2)+' 秒</small><table><tr><th>席位</th><th>余血</th><th>命中</th><th>完美格挡</th></tr>'+[r.a,r.b].map((s,h)=>'<tr><td>P'+(h+1)+' '+s.label+'</td><td>'+s.hp+(s.shield?' +'+s.shield:'')+'</td><td>'+s.stats.Hits+'</td><td>'+s.stats.Parry+'</td></tr>').join('')+'</table><br>').join('');
- }
- pick.oninput=()=>show(+pick.value);
- el('strip').replaceChildren();
- if(mixed){
-   ds.forEach((d,i)=>{
-     const v=games.filter(r=>r.d===d),k=v.reduce((s,r)=>s+W(r),0);
-     const btn=document.createElement('button');btn.style.background=k===2?'var(--a)':k===-2?'var(--b)':'var(--x)';
-     btn.title='间距 '+d;btn.setAttribute('aria-label',btn.title);btn.onclick=()=>show(i);el('strip').append(btn);
+   const heading='<div class="row"><span class="a">'+a.author+'<small>'+a.role+'</small></span><strong>'+u+' ∶ '+v+'</strong><span class="b">'+b.author+'<small>'+b.role+'</small></span></div>';
+   const btn=choice('grid',heading+bar(u,v,g.length)+'<small>'+g.length+' 局　·　'+(g.length-u-v)+' 平</small>',()=>{
+      pair=id;
+      details(groups);
    });
-   el('scale').innerHTML='<span>'+ds[0]+'</span><span><span class="a">'+aa.label+' 双胜</span>　灰色为其他结果　<span class="b">'+bb.label+' 双胜</span></span><span>'+ds[ds.length-1]+'</span>';
+   btn.dataset.pair=id;
  }
- show(Math.min(position,ds.length-1));
+ details(groups);
 }
-el('main').onclick=()=>{mixed=false;position=0;render()};
-el('mix').onclick=()=>{mixed=true;position=0;render()};
+const fields={Hits:'命中',Combo:'最高连击',Clash:'拼刀占优',Parry:'完美格挡',Block:'普通格挡',Dodge:'完美闪避',Escape:'主动解控',Stagger:'陷入混乱',Ammo:'耗弹',Supply:'补给',Rabbit:'解兔末段命中',Kick:'闭嘴命中',Heat:'高温扣血',Super:'大招启动',Finish:'大招终击命中'};
+function statsTable(a,b,read){
+ return '<tr><th>指标</th><th>'+a.label+'</th><th>'+b.label+'</th></tr>'+
+   Object.entries(fields).map(([k,l])=>'<tr><td>'+l+'</td><td>'+read(k,0)+'</td><td>'+read(k,1)+'</td></tr>').join('');
+}
+function details(groups){
+ for(const btn of el('grid').children)btn.setAttribute('aria-pressed',btn.dataset.pair===pair);
+ const games=groups.get(pair),aa=who(games[0],0),bb=who(games[0],1);
+ el('match').textContent=aa.label+'　×　'+bb.label;
+ const mean=f=>games.reduce((v,r)=>v+f(r),0)/games.length;
+ el('summary').textContent=games.length+' 局　·　场均 '+time(mean(r=>r.t))+'　·　场均拼刀 '+mean(r=>r.c).toFixed(2)+' 次';
+ el('scope').textContent=filter||(data.matrix?'全部场景':scenes[0]);
+ el('stats').innerHTML=statsTable(aa,bb,(k,n)=>mean(r=>who(r,n).stats[k]).toFixed(2));
+ const options=el('scenes');
+ options.replaceChildren();
+ options.hidden=!data.matrix||!!filter;
+ if(!options.hidden){
+   options.innerHTML='<div class="muted"><span>点选查看</span><span>首局胜方</span><span>换边胜方</span></div>';
+   for(const name of scenes){
+     const result=games.filter(r=>r.scene===name);
+     const win=swap=>{
+       const r=result.find(r=>r.s===swap);
+       return '<span class="'+(W(r)>0?'a':W(r)<0?'b':'muted')+'">'+victory(r)+'</span>';
+     };
+     const btn=choice('scenes','<span>'+name+'</span>'+win(false)+win(true),()=>{
+       spot=name;
+       showRound(games);
+     });
+     btn.dataset.scene=name;
+   }
+ }
+ showRound(games);
+}
+function showRound(games){
+ for(const btn of el('scenes').querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.scene===spot);
+ const current=games.filter(r=>r.scene===spot);
+ const first=current.find(r=>!r.s);
+ el('setting').textContent=spot;
+ el('replay').textContent=(data.matrix?'间距 '+first.d+'　·　':'')+'首局回放 #'+first.film;
+ el('spot').innerHTML=current.map(r=>{
+   const header='<div class="row"><span><b>'+(r.s?'换边':'首局')+'</b>　'+(r.w===0?'平局':victory(r)+' 获胜')+'</span><span class="muted">'+(r.k?'KO':'超时')+'　·　'+time(r.t)+'　·　'+r.c+' 次拼刀</span></div>';
+   const seats=[r.a,r.b];
+   const table='<table><tr><th>席位</th><th>余血</th><th>命中</th><th>最高连击</th></tr>'+seats.map((s,h)=>'<tr><td>P'+(h+1)+' '+s.label+'</td><td>'+s.hp+(s.shield?' +'+s.shield:'')+'</td><td>'+s.stats.Hits+'</td><td>'+s.stats.Combo+'</td></tr>').join('')+'</table>';
+   const timing=(k,n)=>seats[n].stats[k]||'—';
+   const times='<tr><td>首击帧</td><td>'+timing('First',0)+'</td><td>'+timing('First',1)+'</td></tr><tr><td>绽放完成帧</td><td>'+timing('Shift',0)+'</td><td>'+timing('Shift',1)+'</td></tr>';
+   const more='<details><summary>攻防明细　·　逐局表 #'+r.number+'</summary><table>'+statsTable(r.a,r.b,(k,n)=>seats[n].stats[k])+times+'</table></details>';
+   return '<article>'+header+table+more+'</article>';
+ }).join('');
+}
 render();
 </script></body></html>

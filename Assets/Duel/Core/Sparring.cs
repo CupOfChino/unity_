@@ -2,7 +2,33 @@ using System;
 
 namespace Duel.Core
 {
-    // Reads the previous completed frame and only emits the same buttons as a player.
+    // Both examples estimate ground distance from the last visible stride.
+    // Keep the observed side even if a long dash would project past us.
+    internal static class GroundRead
+    {
+        public static int Distance(in StrategyFrame m)
+        {
+            var seen = m.Opponent;
+            int dx = seen.X - m.Self.X, gap = Math.Abs(dx);
+            int frames = m.Frame - m.OpponentFrame;
+            if (frames <= 0 || seen.Airborne || m.Self.Airborne) return gap;
+            int speed;
+            if (seen.Mode == Motion.Dash)
+            {
+                frames = Math.Min(frames, Math.Max(0, seen.Length - seen.Age - 1));
+                speed = Fight.DashSpeed;
+            }
+            else if (seen.Mode == Motion.Walk && !seen.Supplying)
+                speed = seen.Direction != seen.Face ? Fight.BackSpeed : seen.Running ? Fight.RunSpeed : Fight.WalkSpeed;
+            else return gap;
+            int travel = frames * speed * (100 + seen.Speed) / 100;
+            if (dx * seen.Direction < 0) return Math.Max(Fight.Gap, gap - travel);
+            int room = seen.Direction > 0 ? Fight.Right - seen.X : seen.X - Fight.Left;
+            return gap + Math.Min(room, travel);
+        }
+    }
+
+    // Reads only the supplied strategy view and emits ordinary player inputs.
     public struct Sparring : IDuelStrategy
     {
         uint random;
@@ -27,8 +53,6 @@ namespace Duel.Core
             dashTicks = 3;
             return held = 0;
         }
-
-        public Key Next(Match m) => Next(new StrategyFrame(m,false));
 
         public Key Next(StrategyFrame m)
         {
@@ -79,10 +103,14 @@ namespace Duel.Core
                 if (self.Confirm) ticks = 0;
                 return held;
             }
+            // Our confirm is live. Keep the buffered chord through thaw instead of
+            // replacing it with another random press before the link can start.
+            if (self.Confirm && (self.Buffer & Key.Attacks) != 0) return held = Key.None;
+            int d = GroundRead.Distance(m);
             // A rising blade can intercept a high opponent before a flat stab could reach.
             if (self.Free && !self.Airborne && self.JumpStart==0 && self.LandLag==0 &&
                 other.Airborne && !other.Stunned && other.Y>self.Y+Fight.BodyHeight && other.SpeedY>=-12 &&
-                Math.Abs(self.X-other.X)<480 && self.Kit.Command(-1,Key.K,self.Charged)==Route.Burn &&
+                d<480 && self.Kit.Command(-1,Key.K,self.Charged)==Route.Burn &&
                 self.Stamina>=Roster.RouteOf(Route.Burn).Cost)
             {
                 dashTicks=ticks=0;
@@ -95,7 +123,7 @@ namespace Duel.Core
             }
             if (self.Free && self.CanResupply && !other.Staggered &&
                 (self.Shield == 0 && self.Kit.BloodShield || self.Kit.Weapon == Weapon.Palermo && self.Ammo <= 2) &&
-                (self.ResupplyTicks > 0 || Math.Abs(self.X - other.X) > 1180))
+                (self.ResupplyTicks > 0 || d > 1180))
             {
                 dashTicks = ticks = 0;
                 if(self.SpecialUsed) return held=0;
@@ -121,7 +149,6 @@ namespace Duel.Core
             if (--ticks > 0) return held;
 
             ticks = 7 + Roll(7);
-            int d = Math.Abs(self.X - other.X);
             var forward = self.X < other.X ? Key.Right : Key.Left;
             var away = self.X < other.X ? Key.Left : Key.Right;
             int roll = Roll(100);

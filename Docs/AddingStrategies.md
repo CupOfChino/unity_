@@ -1,6 +1,6 @@
 # 给角色接入对战策略
 
-**只参加八角笼时**，请按[临时投稿说明](../Octagon/README.md)交文件。下方示例可直接将类和文件都改名为 ExampleVerg，放到 Octagon 即可。只有需要长期加入游戏菜单时才用以下注册流程。
+**只参加八角笼时**，请按[临时投稿说明](../Octagon/README.md)交文件。下方示例可直接将类和文件都改名为 ExampleVerg，放到 `Octagon/参赛区` 即可。练习用 [Octagon/样例区](../Octagon/样例区)。只有需要长期加入游戏菜单时才用以下注册流程。
 
 每名作者可以单独维护一个 C# 文件。先看[策略接口与注册表](../Assets/Duel/Core/Strategies.cs)，通用策略可参考[简单陪练](../Assets/Duel/Core/PracticePartner.cs)的停步、出招和两次轻击。专属策略见[白龙娘的瓦伦希娜](../Assets/Duel/Core/WhiteDragon.cs)。战斗规则和角色数值仍由游戏统一处理。
 
@@ -45,13 +45,13 @@ new Strategy("示范", Role.Verg, () => new ExampleStrategy()),
 
 ## 逐帧决策
 
-- 游戏每秒推进 60 个逻辑帧。两边都读取上一帧的状态副本，`Self` 永远是自己，`Opponent` 是对方。`Left` 和 `Right` 始终指向屏幕左、右，换边后要重新判断前进方向。
+- 游戏每秒推进 60 个逻辑帧。`Self` 即时，`Opponent` 固定延迟 12 帧（0.2 秒）。`OpponentFrame` 是对手快照的帧号。开局前 12 帧只见初始状态。自己命中就看 `Self.Confirm` 预输入。自测使用[同一份视角历史](StrategyDuel.md#在同一规则下自测)。`Left` 和 `Right` 始终指向屏幕左、右，换边后要重新判断前进方向。
 - 返回本帧按住的[逻辑动作](../Assets/Duel/Core/MoveBook.cs)。`Key.None` 表示松开所有键，`Key.K | Key.L` 表示同时按重击和技能，`Key.Special` 对应默认 W。角色卡里的 special 技能仍用 `Key.L`。手动接段需要重新按键，详见[手搓与预输入](Design.md#手搓与预输入)。
 - `Stop` 是命中停顿剩余帧，停顿中仍可预输入。`Intro` 是特写剩余帧，特写中 `IntroSide` 为 1 表示己方发动，−1 表示对方发动。特写会记录哪些键已松开，不会保存下一招的输入。此时可返回 `Key.None`，结束后再按。
-- 每帧通过 `m.Self.Kit` 读取当前形态。用 `Kit.Stats` 和 `Kit.GetMove(skill)` 查基础配置。对方已出招时读 `m.Opponent.Move` 才包含前摇缩短和 W 强化。用 `AttackLevel`、`DefenseLevel`、`Speed` 读取实时等级和速度。读取[已装备状态](AddingFighters.md#平台状态)时可以在策略实例内复用数组。
+- 每帧通过 `m.Self.Kit` 读取当前形态。用 `Kit.Stats` 和 `Kit.GetMove(skill)` 查基础配置。对方已出招时读 `m.Opponent.Move` 才包含前摇缩短和 W 强化。用 `AttackLevel`、`DefenseLevel`、`Speed` 读取该快照中的等级和速度。读取[已装备状态](AddingFighters.md#平台状态)时可以在策略实例内复用数组。
 - 防守直接看 `m.Self.Stamina`。接刀时满 `Fight.GuardCost`（8 点）才能普通格挡，承受 20% 直接伤害。体力不足时仍可尝试完美格挡。当前评级给出的能量获取效率读 `m.Self.Style.PowerEfficiency`，范围 100 到 118。受击获得的能量只按对手直接攻击造成的实际失血计算。
 - `m.Self.CanResupply` 表示缺弹，或护盾已破且禁盾时间已过。补给时持续返回 `Key.Special`，可附带后退方向。装满五发需要 `PlatformEffects.ReloadTime`（42 个有效帧），开盾需要 `PlatformEffects.ResupplyTime`（60 帧）。进度看 `ResupplyTicks`，禁盾看 `ShieldLock`。格挡、出招、闪避、疾冲、起跳、受击和松键都会清空进度。
-- `m.Self.CanEscape(m.Opponent)` 同时检查受击窗口、至少 1 颗能量豆和 5 秒冷却。窗口内要新按一次 `Key.Guard`。解控扣 1 颗，下一颗的积攒进度不变。可比较当前血量和对方剩余段数，再决定是否留到 3 颗开大。
+- `m.Self.CanEscape(m.Opponent)` 同时检查受击窗口、至少 1 颗能量豆和 5 秒冷却。窗口内要新按一次 `Key.Guard`。解控扣 1 颗，下一颗的积攒进度不变。对手剩余段数有 12 帧延迟，解控能否成功按实际状态结算。可比较当前血量和对方预估剩余段数，再决定是否留到 3 颗开大。
 - `EnergyCount` 为整颗数量，`EnergyRemainder` 为下一颗的进度，每颗为 10000 单位。总量 `EnergyUnits = EnergyCount * Fight.EnergyUnit + EnergyRemainder`，上限 30000。`Power` 和 `PowerFraction` 仅提供兼容旧格式的百分比读数，会截去尾数。判断解控请用 `CanEscape`，判断满 3 颗且当前形态有大招请用 `Charged`。
 - 把连招进度、冷却计数和随机种子存在实例字段里。用 `m.Frame` 计时，避免依赖系统时间、Unity 渲染帧或共享可变状态。策略只交按键，不修改 `Fight` 或角色配置。
 

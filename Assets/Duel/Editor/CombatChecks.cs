@@ -1166,13 +1166,16 @@ public static partial class CombatChecks
         UntilContact(ref m,Key.L,0);
         Check(m.P1.X < m.P2.X && m.P2.X<=Fight.Right, "no wall cross");
         var bot = new Sparring(321);
+        var aiViews = new StrategyViews();
         m = Match.New();
         Match past = default;
-        var keys = new Key[360];
+        // Allow the opening shield to break before checking for HP damage.
+        var keys = new Key[Fight.Rate * 10];
         for (int i = 0; i < keys.Length; i++)
         {
             if (i == 97) past = m;
-            keys[i] = bot.Next(m);
+            aiViews.Read(m,out _,out var aiView);
+            keys[i] = bot.Next(aiView);
             Fight.Step(ref m, i % 54 < 30 ? Key.Right : Key.J, keys[i]);
             Check(Math.Abs(m.P2.X - m.P1.X) >= Fight.Gap ||
                   Math.Abs(m.P2.Y - m.P1.Y)>=Fight.BodyHeight, "separation");

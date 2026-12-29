@@ -38,6 +38,7 @@ public static class PaceReport
         {
             var a = new Sparring(1663 + seed * 13);
             var b = new Sparring(743 + seed * 17);
+            var views = new StrategyViews();
             var m = Match.New(seed % 2 == 1);
             replay.Clear();
             bool ready=false, otherReady=false, funeral=false;
@@ -45,7 +46,8 @@ public static class PaceReport
             bool escaped=false;
             while (!m.Over && !m.Knockout)
             {
-                var e = Fight.Step(ref m,a.Next(new StrategyFrame(m,true)),b.Next(new StrategyFrame(m,false)));
+                views.Read(m,out var one,out var two);
+                var e = Fight.Step(ref m,a.Next(one),b.Next(two));
                 if(e.Kind==Contact.Escape)
                 {
                     escaped=true;

@@ -56,14 +56,16 @@ namespace Octagon
             Start=m;
             var p=Left.Strategy.Create();
             var q=Right.Strategy.Create();
+            var views=new StrategyViews();
             var keys=new List<(Key A,Key B)>(5500);
             var audit=Start;
             while(!m.Over)
             {
                 if(m.Frame>=30000) throw new InvalidDataException("超过 30000 帧仍未结束。");
                 var old=m;
-                Key x=Next(Left,p,m,true);
-                Key y=Next(Right,q,m,false);
+                views.Read(m,out var aView,out var bView);
+                Key x=Next(Left,p,aView);
+                Key y=Next(Right,q,bView);
                 var fx=Fight.Step(ref m,x,y);
                 keys.Add((x,y));
                 if(fx.Kind==Contact.Clash) Clashes++;
@@ -75,25 +77,29 @@ namespace Octagon
             if(tape!=null) { p=Left.Strategy.Create(); q=Right.Strategy.Create(); }
             foreach(var k in keys)
             {
-                if(tape!=null && (k.A!=Next(Left,p,audit,true) || k.B!=Next(Right,q,audit,false)))
-                    throw new InvalidDataException($"第 {audit.Frame+1} 帧重新开局后输入不同，请检查随机种子和共享状态。");
+                if(tape!=null)
+                {
+                    views.Read(audit,out var aView,out var bView);
+                    if(k.A!=Next(Left,p,aView) || k.B!=Next(Right,q,bView))
+                        throw new InvalidDataException($"第 {audit.Frame+1} 帧重新开局后输入不同，请检查随机种子和共享状态。");
+                }
                 Fight.Step(ref audit,k.A,k.B);
             }
             if(!audit.Equals(m)) throw new InvalidDataException("回放终局不一致。");
             End=m;
             if(tape!=null) Record(tape,keys);
         }
-        static Key Next(Entry entry,IDuelStrategy strategy,in Match match,bool first)
+        static Key Next(Entry entry,IDuelStrategy strategy,in StrategyFrame view)
         {
             try
             {
-                var key=strategy.Next(new StrategyFrame(match,first));
+                var key=strategy.Next(view);
                 if((key&~Valid)!=0) throw new ArgumentException("包含未定义按键");
                 return key;
             }
             catch(Exception e)
             {
-                throw new InvalidDataException($"{entry.Id} 第 {match.Frame+1} 帧决策出错。",e);
+                throw new InvalidDataException($"{entry.Id} 第 {view.Frame+1} 帧决策出错。",e);
             }
         }
         void Record(BinaryWriter w,List<(Key A,Key B)> keys)

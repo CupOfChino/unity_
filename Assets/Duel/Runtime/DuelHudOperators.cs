@@ -8,7 +8,8 @@ namespace Duel.View
     {
         readonly Dictionary<(string,bool),Texture2D> portraits=new Dictionary<(string,bool),Texture2D>();
         static string Controller(Strategy s,string fallback) =>
-            s?.Portrait=="Dot"?"小 Dot":s?.Portrait=="Cat"?"猫猫":s?.Name??fallback;
+            s?.Portrait=="Dot"?"小 Dot":s?.Portrait=="Cat"?"猫猫":
+            s?.Name=="FishVal" || s?.Name=="FishVerg" ? "大肥鱼" : s?.Name??fallback;
 
         // Bake the seat rim at the same time as the portrait. No per-frame sampling.
         Texture2D Portrait(Strategy strategy,bool firstSeat)

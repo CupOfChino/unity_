@@ -16,7 +16,7 @@ namespace Duel.View
             =new List<(long,int,Match,StrategyPlan)>();
         public int Count => index.Count;
 
-        static Strategy Seat(string name,Role role)
+        internal static Strategy Seat(string name,Role role)
         {
             foreach(var s in Strategies.All)
             {
@@ -24,6 +24,14 @@ namespace Duel.View
                 if(s.FixedRole.HasValue && s.FixedRole!=role)
                     throw new InvalidDataException("Wrong fighter for "+name);
                 return s;
+            }
+            // Legacy tapes store display names. Keep their portraits without shipping old AI code.
+            switch(name)
+            {
+                case "Dot·瓦伦希娜": name="DotVal"; break;
+                case "Dot·维吉里乌斯": name="DotVerg"; break;
+                case "猫猫瓦": name="CatVal"; break;
+                case "猫猫维": name="CatVerg"; break;
             }
             // A new contestant is just a label. Never load a type, script or resource
             // by a name read from disk. Only built-in competitors have portraits.
@@ -35,7 +43,9 @@ namespace Duel.View
             for(int i=1;i<length;i++)
                 if(!char.IsLetterOrDigit(name[i]) && name[i]!='_')
                     throw new InvalidDataException("Invalid replay name");
-            return new Strategy(name,role,()=>throw new InvalidOperationException("Replay-only seat"));
+            var author=name.Substring(0,length);
+            string portrait=author=="Dot" || author=="Cat" ? author : null;
+            return new Strategy(name,role,()=>throw new InvalidOperationException("Replay-only seat"),portrait);
         }
 
         public DuelTape(string directory,bool cup)

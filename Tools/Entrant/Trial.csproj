@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net$([System.Text.RegularExpressions.Regex]::Match('$(NETCoreSdkVersion)', '^\d+')).0</TargetFramework>
+    <StartupObject>Entrant.Trial</StartupObject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <UseAppHost>false</UseAppHost>
+    <NuGetAudit>false</NuGetAudit>
+    <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+    <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Trial.cs" />
+    <Compile Include="Core/*.cs" />
+    <Compile Include="样例区/Sparring.cs" />
+    <Compile Include="样例区/WhiteDragon.cs" />
+    <Compile Include="参赛区/*.cs" />
+  </ItemGroup>
+</Project>

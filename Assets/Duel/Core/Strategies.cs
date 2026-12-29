@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Duel.Core
 {
-    // One decision per logical tick. Both sides see the same completed tick.
+    // One decision per logical tick. Own state and the public clock are live.
     public interface IDuelStrategy
     {
         Key Next(StrategyFrame frame);
@@ -12,14 +12,18 @@ namespace Duel.Core
     public readonly struct StrategyFrame
     {
         public readonly Fighter Self, Opponent;
-        public readonly int Frame, Remaining, Stop, Intro, IntroSide;
+        public readonly int Frame, OpponentFrame, Remaining, Stop, Intro, IntroSide;
         public readonly bool Over, Knockout, Training, Platforms;
 
-        public StrategyFrame(Match match, bool first)
+        // Raw snapshots are useful in isolated probes. Actual play uses StrategyViews.
+        public StrategyFrame(Match match, bool first) : this(match,match,first) {}
+
+        internal StrategyFrame(in Match match,in Match seen,bool first)
         {
             Self=first?match.P1:match.P2;
-            Opponent=first?match.P2:match.P1;
+            Opponent=first?seen.P2:seen.P1;
             Frame=match.Frame;
+            OpponentFrame=seen.Frame;
             Remaining=match.Remaining;
             Stop=match.Stop;
             Intro=match.Intro;
@@ -28,6 +32,27 @@ namespace Duel.Core
             Knockout=match.Knockout;
             Training=match.Training;
             Platforms=match.Platforms;
+        }
+    }
+
+    // One history per match. Include hit-stop and cut-ins, but never menu time.
+    // The latest opponent input, action, position and resources all age together.
+    public sealed class StrategyViews
+    {
+        public const int DelayFrames=Fight.Rate/5;
+        readonly Match[] history=new Match[DelayFrames+1];
+        int next;
+
+        public void Read(in Match current,out StrategyFrame left,out StrategyFrame right)
+        {
+            if(current.Frame!=0 && current.Frame!=next)
+                throw new InvalidOperationException("Read strategy views once per tick, starting at frame zero.");
+            history[current.Frame%history.Length]=current;
+            int frame=Math.Max(0,current.Frame-DelayFrames);
+            ref readonly var seen=ref history[frame%history.Length];
+            left=new StrategyFrame(current,seen,true);
+            right=new StrategyFrame(current,seen,false);
+            next=current.Frame+1;
         }
     }
 
@@ -163,20 +188,12 @@ namespace Duel.Core
         public static readonly Strategy Dragon=new Strategy("白龙娘",Role.Val,()=>new WhiteDragon());
         public static readonly Strategy Computer=new Strategy("原版电脑",null,()=>new Sparring(731));
         public static readonly Strategy Practice=new Strategy("简单陪练",null,()=>new PracticePartner());
-        public static readonly Strategy DotVal=new Strategy("Dot·瓦伦希娜",Role.Val,()=>new DotVal(),"Dot");
-        public static readonly Strategy DotVerg=new Strategy("Dot·维吉里乌斯",Role.Verg,()=>new DotVerg(),"Dot");
-        public static readonly Strategy CatVal=new Strategy("猫猫瓦",Role.Val,()=>new CatVal(),"Cat");
-        public static readonly Strategy CatVerg=new Strategy("猫猫维",Role.Verg,()=>new CatVerg(),"Cat");
 
         // Register additional strategies here. Both selectors use this list.
         public static readonly IReadOnlyList<Strategy> All=Array.AsReadOnly(new[] {
             Dragon,
             Computer,
             Practice,
-            DotVal,
-            DotVerg,
-            CatVal,
-            CatVerg,
         });
     }
 

@@ -14,6 +14,7 @@ namespace Duel.View
         Stage stage;
         DuelHud hud;
         readonly StrategyMenu strategies=new StrategyMenu();
+        readonly StrategyViews views=new StrategyViews();
         IDuelStrategy leftBot, rightBot;
         Match match;
         Role first=Role.Val, second=Role.Verg;
@@ -234,9 +235,13 @@ namespace Duel.View
             }
             else
             {
-                // Read both decisions before advancing either fighter.
-                if(leftBot!=null) key=leftBot.Next(new StrategyFrame(match,true));
-                cpu=training?DummyKey():rightBot.Next(new StrategyFrame(match,false));
+                if(training) cpu=DummyKey();
+                else
+                {
+                    views.Read(match,out var left,out var right);
+                    if(leftBot!=null) key=leftBot.Next(left);
+                    cpu=rightBot.Next(right);
+                }
                 dummyAttack=false;
                 tape.Add(new DuelInput(key,cpu));
             }
@@ -267,7 +272,11 @@ namespace Duel.View
         {
             for(int i=0;i<5;i++) yield return null;
             yield return Capture(directory,"arena");
-            strategies.SetLineup(new StrategyPlan(Strategies.DotVal,Role.Val,Strategies.CatVerg,Role.Verg));
+            // Exercise portraits using only the public examples. Tapes never need entrant code.
+            Strategy Example(string id, Role role) =>
+                new Strategy(id,role,role==Role.Val?Strategies.Dragon.Create:Strategies.Computer.Create,
+                    DuelTape.Seat(id,role).Portrait);
+            strategies.SetLineup(new StrategyPlan(Example("DotVal",Role.Val),Role.Val,Example("CatVerg",Role.Verg),Role.Verg));
             BeginSelected();
             yield return Capture(directory,"operators");
             strategies.Open(hud.Pointer);
@@ -280,7 +289,7 @@ namespace Duel.View
             if(!duel.Equals(match) || leftBot!=null || rightBot!=null)
                 { Debug.LogError("Strategy tape mismatch"); Application.Quit(63); yield break; }
             yield return Capture(directory,"operatorReplay");
-            strategies.SetLineup(new StrategyPlan(Strategies.CatVal,Role.Val,Strategies.DotVal,Role.Val));
+            strategies.SetLineup(new StrategyPlan(Example("CatVal",Role.Val),Role.Val,Example("DotVal",Role.Val),Role.Val));
             BeginSelected();
             match.P1.X=2070; match.P2.X=1730;
             Step(Key.Jump,0);
