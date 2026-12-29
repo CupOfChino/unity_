@@ -118,6 +118,7 @@
 - [CardChecks.cs](Assets/Duel/Editor/CardChecks.cs) 用旧版角色包和 [JSON 样例](Tools/FighterExample.json) 检查属性继承、倍率、派生、非法配置和角色之间的隔离。测试只编译角色定义，避免占用实际角色 ID。
 - 同一入口校验资源导入与战斗逻辑。对 100 条按键路径分别检查中央、左墙和右墙。另测同键长按、松手不追、最后一帧接招、空中续击、墙角反冲、格挡与闪避、穿身限制、击飞落地再结算、时间结束和状态重演。多条按键路径可以共用动作。
 - [MechanicChecks.cs](Assets/Duel/Editor/MechanicChecks.cs) 与 [FormChecks.cs](Assets/Duel/Editor/FormChecks.cs) 覆盖整颗解控、余量保留、满 3 颗发动变身、强化与补给、预知眼与过热、血之洗礼、蓄力、盲血转换和两侧墙角路线。同步检查格挡不能补给、解控和完美防守、禁盾与血泪、燃烧和多次引爆、体力收支、取消边界、混乱回落与一次追伤。
+- 按[招式与震颤](Docs/PartnerMechanics.md#招式与震颤)核对每一段的转化和引爆资格。先用子弹贯穿引爆普通震颤，再试解鹿双爆后用子弹贯穿引爆剩余灼热。两次的额外伤害分别为 0 和当次引爆所加混乱值的 3 倍，先扣盾。检查本段只叠层时没有引爆，灼热保留原衰减计时，引爆耗尽或自然衰减到 0 层时清除。归零后重新叠加应从普通震颤开始。
 - 菜单 **Duel → Build Windows** 覆盖当前的 `Builds/Windows`。命令行可在关闭同工程的编辑器后，用本机 Unity 可执行文件搭配 `-batchmode -nographics -quit -projectPath <工程绝对路径> -executeMethod DuelEditor.Build -logFile <日志绝对路径>`。
 - 检查护盾时对照 `shieldHalfHp` 和 `shieldLowHp`。蓝条和当前生命共用最大生命刻度，左、右席镜像。检查 `armor` 中的正面轻击和出手存续，`blind` 中的受术者跟随特效。韧性按招式模板的 LightArmor 配置，技能倍率覆写和加速弹生成的变体必须继承该标记。盲血演出以 Feedback.BlindHits 为准，避免凭层数变化推断伤害。
 - 独立程序冒烟检查使用参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的空目录>`。程序逐段验证后退出。检查开局与键位、走跑与停步、拼刀与闪身、追击与墙角、混乱和解控。新截图重点看 `energy` 的能量豆、`boost` 与 `supply` 的弹槽、`baptism` 与 `transformed` 的形态切换、`bloodcharge` 的蓄力进度和 `funeralprompt` 的逐拍提示。此检查会静音，部分用例预置压力或形态以覆盖指定情况。人工试玩还要听音效、检查真实按键与连招手感。

@@ -808,7 +808,8 @@ public static partial class CombatChecks
             Fight.Step(ref m,m.P1.Confirm && m.Stop==3?Key.J:0,0);
             Check(!m.P2.CanEscape(m.P1),"no mid-super escape");
         }
-        Check(m.P2.Hp==m.P2.MaxHp-279 && m.P2.Shield==0 && m.P2.Tremor==7 && m.P1.Power==0 && m.P1.Combo==5,"execution damage");
+        Check(m.P2.Hp==m.P2.MaxHp-279 && m.P2.Shield==0 && m.P2.Tremor==7 && m.P2.HotTremor &&
+            m.P1.Power==0 && m.P1.Combo==5,"execution damage and persistent hot tremor");
         m=Match.New(Role.Val,Role.Val);
         m.P2.Power=Fight.MaxPower;
         Fight.Step(ref m,0,Key.Right|Key.J);
@@ -952,8 +953,9 @@ public static partial class CombatChecks
         var replay = m;
         hit = UntilContact(ref m, Key.L, 0);
         Check(hit.Move1 == Skill.Sever && hit.HotBurst && hit.BurstLoad == 8 && m.P2.Load == replay.P2.Load + 50 + 8 &&
-            m.P2.Tremor == 2 && !m.P2.HotTremor && m.P1.AttackLevel == 81, "both bursts use pre-hit tremor");
+            m.P2.Tremor == 2 && m.P2.HotTremor && m.P1.AttackLevel == 81, "both bursts use pre-hit tremor");
         Check(UntilContact(ref replay, Key.L, 0).Equals(hit) && replay.Equals(m), "burst replay");
+        PersistentTremor(m);
 
         m = Close(true);
         Check(m.P1.Shield == 600, "initial blood shield");

@@ -380,7 +380,7 @@ namespace Duel.View
                 case StatusKind.DefenseLevelDown: return "降低防御等级，等级差每 3 级影响 1% 伤害。";
                 case StatusKind.Burn: return "每 0.5 秒受到等于层数的伤害，最多 5 层。";
                 case StatusKind.Tremor: return "每次引爆增加等同于当前层数的混乱值，最多 10 层，每 5 秒减 1 层。";
-                case StatusKind.HotTremor: return "下次引爆时额外受到本次引爆混乱值 3 倍的伤害，随后恢复普通震颤。";
+                case StatusKind.HotTremor: return "每次引爆额外受到引爆混乱值 3 倍的伤害。染色保留至震颤归零。";
                 case StatusKind.Bleed: return "每次出刀失去层数 ×2 的生命，移动不触发。最多 5 层，持续 5 秒。";
                 case StatusKind.Blind: return "每次出刀失去层数 ×3 的生命。流血转为盲血，最多 5 层，持续 5 秒。";
                 default: return "";

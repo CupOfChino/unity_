@@ -174,10 +174,66 @@ public static partial class CombatChecks
             var fx = UntilContact(ref m, i == 4 ? Key.J | Key.Special : Key.J, 0);
             if (i == 3) Check(m.P2.HotTremor && m.P2.Tremor == 8, "impale primes eight hot stacks");
             if (i == 4)
-                Check(fx.HotBurst && fx.Bursts == 3 && fx.BurstLoad == 30 && !m.P2.HotTremor &&
+                Check(fx.HotBurst && fx.Bursts == 3 && fx.BurstLoad == 30 && m.P2.HotTremor &&
                     m.P2.Tremor == 7 && m.P1.Move.Wind == 21 && m.P1.Move.Multiplier == 92941 &&
                     m.P1.Ammo == 4, "execute single round, capped boost and grouped hot burst");
         }
+    }
+
+    // Start immediately after L, L, L leaves two hot stacks. Chase and fire
+    // K, J+K, K using only combat inputs. None of those three moves recolors.
+    static void PersistentTremor(Match m)
+    {
+        var decay = m;
+        Ticks(ref decay, decay.Stop + decay.P2.TremorTime);
+        Check(decay.P2.HotTremor && decay.P2.Tremor == 1 && decay.P2.TremorTime == PlatformEffects.Duration,
+            "natural decay preserves hot tremor while any stacks remain");
+        Ticks(ref decay, PlatformEffects.Duration);
+        Check(!decay.P2.HotTremor && decay.P2.Tremor == 0 && decay.P2.TremorTime == 0,
+            "natural decay clears color on the last stack");
+
+        ApproachAfterBurst(ref m);
+        var plain = m;
+        plain.P2.HotTremor = false;
+        var point = UntilContact(ref m, Key.K, 0);
+        UntilContact(ref plain, Key.K, 0);
+        Check(point.Move1 == Skill.Point && !point.HotBurst && point.Bursts == 0 &&
+            m.P2.Hp == plain.P2.Hp && m.P2.Tremor == 3 && m.P2.HotTremor,
+            "first uncolored stacking hit gains no hot damage");
+        Fight.Step(ref m, 0, 0);
+        Fight.Step(ref plain, 0, 0);
+        var twin = UntilContact(ref m, Key.J | Key.K, 0);
+        UntilContact(ref plain, Key.J | Key.K, 0);
+        Check(twin.Move1 == Skill.Twin && !twin.HotBurst && twin.Bursts == 0 &&
+            m.P2.Hp == plain.P2.Hp && m.P2.Tremor == 4 && m.P2.HotTremor,
+            "second stacking hit joins the hot pool without extra damage");
+        Fight.Step(ref m, 0, 0);
+        int hp = m.P2.Hp;
+        int direct = Fight.Damage(m.P1, m.P2, m.P1.Kit.GetMove(Skill.Bullet), 80, 110);
+        var last = m;
+        var bullet = UntilContact(ref m, Key.K, 0);
+        Check(bullet.Move1 == Skill.Bullet && bullet.HotBurst && bullet.BurstLoad == 4 &&
+            m.P2.Tremor == 3 && m.P2.HotTremor && hp - m.P2.Hp == direct + 12,
+            "bullet inherits hot damage and leaves the remaining stacks hot");
+
+        // Isolate the one-stack boundary without changing the attack.
+        last.P2.Tremor = 1;
+        var final = UntilContact(ref last, Key.K, 0);
+        Check(final.HotBurst && hp - last.P2.Hp == direct + 3 &&
+            last.P2.Tremor == 0 && last.P2.TremorTime == 0 && !last.P2.HotTremor,
+            "last hot stack deals damage then clears color");
+        ApproachAfterBurst(ref last);
+        UntilContact(ref last, Key.J, 0);
+        Check(last.P2.Tremor == 1 && !last.P2.HotTremor && last.P2.TremorTime == PlatformEffects.Duration,
+            "fresh tremor after depletion starts uncolored");
+    }
+
+    static void ApproachAfterBurst(ref Match m)
+    {
+        Ticks(ref m, m.Stop + 40);
+        for (int i = 0; i < 80 && Math.Abs(m.P1.X - m.P2.X) > 245; i++)
+            Fight.Step(ref m, m.P1.X < m.P2.X ? Key.Right : Key.Left, 0);
+        Fight.Step(ref m, 0, 0);
     }
 
     static void StarterArmor()
@@ -328,6 +384,6 @@ public static partial class CombatChecks
         preBurst.OffenseUp = default;
         direct = Fight.Damage(preBurst, m.P2, m.P1.Move, 80);
         Check(fx.HotBurst && fx.Bursts == 2 && fx.BurstLoad == 8 && shield - m.P2.Shield == direct + 24 &&
-            m.P2.Hp == m.P2.MaxHp && !m.P2.HotTremor, "deer hot damage absorbed before HP");
+            m.P2.Hp == m.P2.MaxHp && m.P2.HotTremor, "deer hot damage absorbed before HP");
     }
 }

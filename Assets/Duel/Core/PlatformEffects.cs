@@ -132,8 +132,8 @@ namespace Duel.Core
             f.DefenseDown.Tick();
             if (f.TremorTime > 0 && --f.TremorTime == 0)
             {
-                if (--f.Tremor > 0) f.TremorTime = Duration;
-                else f.HotTremor = false;
+                RemoveTremor(ref f, 1);
+                if (f.Tremor > 0) f.TremorTime = Duration;
             }
             if (f.BurnTime > 0)
             {
@@ -222,6 +222,16 @@ namespace Duel.Core
             target.Tremor = Math.Min(TremorMax, target.Tremor + layers);
         }
 
+        // The stain belongs to the stack. A burst and natural decay both
+        // remove layers, but only the last layer takes the stain with it.
+        static void RemoveTremor(ref Fighter target, int count)
+        {
+            target.Tremor = Math.Max(0, target.Tremor - count);
+            if (target.Tremor != 0) return;
+            target.TremorTime = 0;
+            target.HotTremor = false;
+        }
+
         internal static void Burst(ref Fighter attacker, ref Fighter target, int count, ref Feedback fx)
         {
             int actual = Math.Min(target.Tremor, count);
@@ -233,10 +243,8 @@ namespace Duel.Core
             {
                 fx.HotBurst = true;
                 target.Hp = Math.Max(0, target.Hp - Absorb(ref target, 3 * fx.BurstLoad));
-                target.HotTremor = false;
             }
-            target.Tremor -= actual;
-            if (target.Tremor == 0) target.TremorTime = 0;
+            RemoveTremor(ref target, actual);
             if (attacker.Kit.Weapon == Weapon.Palermo)
                 attacker.OffenseUp.Apply(EffectSource.Palermo, 2 * actual);
         }
