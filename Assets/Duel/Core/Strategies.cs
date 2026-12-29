@@ -147,12 +147,14 @@ namespace Duel.Core
         public readonly string Name;
         public readonly Role? FixedRole;
         public readonly Func<IDuelStrategy> Create;
+        public readonly string Portrait;
 
-        public Strategy(string name, Role? fixedRole, Func<IDuelStrategy> create)
+        public Strategy(string name, Role? fixedRole, Func<IDuelStrategy> create, string portrait=null)
         {
             Name=name;
             FixedRole=fixedRole;
             Create=create;
+            Portrait=portrait;
         }
     }
 
@@ -161,12 +163,20 @@ namespace Duel.Core
         public static readonly Strategy Dragon=new Strategy("白龙娘",Role.Val,()=>new WhiteDragon());
         public static readonly Strategy Computer=new Strategy("原版电脑",null,()=>new Sparring(731));
         public static readonly Strategy Practice=new Strategy("简单陪练",null,()=>new PracticePartner());
+        public static readonly Strategy DotVal=new Strategy("Dot·瓦伦希娜",Role.Val,()=>new DotVal(),"Dot");
+        public static readonly Strategy DotVerg=new Strategy("Dot·维吉里乌斯",Role.Verg,()=>new DotVerg(),"Dot");
+        public static readonly Strategy CatVal=new Strategy("猫猫瓦",Role.Val,()=>new CatVal(),"Cat");
+        public static readonly Strategy CatVerg=new Strategy("猫猫维",Role.Verg,()=>new CatVerg(),"Cat");
 
         // Register additional strategies here. Both selectors use this list.
         public static readonly IReadOnlyList<Strategy> All=Array.AsReadOnly(new[] {
             Dragon,
             Computer,
             Practice,
+            DotVal,
+            DotVerg,
+            CatVal,
+            CatVerg,
         });
     }
 

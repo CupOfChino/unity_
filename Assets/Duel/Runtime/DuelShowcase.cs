@@ -42,7 +42,8 @@ namespace Duel.View
             Time.captureFramerate=Fight.Rate;
             target=new RenderTexture(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
             Camera.main.targetTexture=target;
-            StartCoroutine(Showcase(args[i+1]));
+            int pipe=Array.IndexOf(args,"-duelVideoPipe");
+            StartCoroutine(Showcase(args[i+1],pipe>=0 && pipe+1<args.Length?args[pipe+1]:null));
             return true;
         }
 
@@ -95,7 +96,30 @@ namespace Duel.View
             }
         }
 
-        IEnumerator Showcase(string dir)
+        // Optional local encoder hand-off. Keep the original RGB file output for
+        // ordinary captures. No executable or shell command is run by the player.
+        static Stream VideoSink(string dir,string pipe)
+        {
+#if UNITY_STANDALONE_WIN
+            if(!string.IsNullOrEmpty(pipe))
+            {
+                var stream=new System.IO.Pipes.NamedPipeClientStream(".",pipe,System.IO.Pipes.PipeDirection.Out);
+                try { stream.Connect(15000); return stream; }
+                catch { stream.Dispose(); throw; }
+            }
+#endif
+            return new FileStream(Path.Combine(dir,"video.rgb"),FileMode.CreateNew,FileAccess.Write);
+        }
+
+        static Strategy Seat(string name,Role role)
+        {
+            foreach(var strategy in Strategies.All)
+                if(strategy.Name==name && (!strategy.FixedRole.HasValue || strategy.FixedRole==role))
+                    return strategy;
+            throw new InvalidDataException("Unknown strategy or wrong fighter: "+name);
+        }
+
+        IEnumerator Showcase(string dir,string pipe)
         {
             started=true;
             var screen=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
@@ -106,13 +130,16 @@ namespace Duel.View
             Debug.Log($"[Showcase] {target.width}x{target.height} audio 48000 Hz x 2");
             int frame=0;
             using var reader=new BinaryReader(File.OpenRead(Path.Combine(dir,"inputs.bin")));
-            using var video=new FileStream(Path.Combine(dir,"video.rgb"),FileMode.CreateNew,FileAccess.Write);
+            using var video=VideoSink(dir,pipe);
             using var audio=new FileStream(Path.Combine(dir,"audio.f32"),FileMode.CreateNew,FileAccess.Write);
             var mixer=new FrameAudio();
             stage.Voice.ExportSound=mixer.Add;
             try
             {
                 bool wide=DuelInput.ReadWideHeader(reader);
+                string seats=Path.Combine(dir,"lineups.tsv");
+                var lineups=File.Exists(seats)?File.ReadAllLines(seats):null;
+                int scene=0;
                 while(reader.BaseStream.Position<reader.BaseStream.Length)
                 {
                     // At scene boundaries only set seats, positions, gauges and arena.
@@ -122,7 +149,16 @@ namespace Duel.View
                     int x=reader.ReadUInt16(),y=reader.ReadUInt16();
                     int p=reader.ReadByte(),q=reader.ReadByte(),ticks=reader.ReadUInt16();
                     platforms=wide && reader.ReadBoolean();
-                    Begin(false);
+                    // Old tapes need no sidecar. Named exhibition rounds display
+                    // their authors and key flashes without calling the bots again.
+                    if(lineups!=null)
+                    {
+                        if(scene>=lineups.Length) throw new InvalidDataException("Missing lineup");
+                        var pair=lineups[scene++].Split('\t');
+                        if(pair.Length!=2) throw new InvalidDataException("Expected two strategy names");
+                        strategies.SetLineup(new StrategyPlan(Seat(pair[0],first),first,Seat(pair[1],second),second));
+                    }
+                    Begin(lineups!=null);
                     mixer.Reset();
                     started=true;
                     match.P1.X=x; match.P2.X=y;
@@ -148,6 +184,7 @@ namespace Duel.View
                         if(++frame%300==0) Debug.Log("[Showcase] frames "+frame);
                     }
                 }
+                if(lineups!=null && scene!=lineups.Length) throw new InvalidDataException("Unused lineup");
                 Debug.Log("[Showcase] complete "+frame);
             }
             finally

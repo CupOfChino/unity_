@@ -123,6 +123,14 @@ namespace Duel.View
             return true;
         }
 
-        public void Leave() => Active=null;
+        // Used by exports and smoke tests. Replay seats carry the same identity
+        // as a confirmed menu selection, independently of the current screen side.
+        internal void SetLineup(StrategyPlan plan)
+        {
+            Active=plan;
+            Visible=false;
+        }
+
+        public void Leave() => SetLineup(null);
     }
 }

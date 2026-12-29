@@ -7,6 +7,7 @@ public class DuelImporter : AssetPostprocessor
         var t = (TextureImporter)assetImporter;
         t.textureType = TextureImporterType.Default;
         t.npotScale = TextureImporterNPOTScale.None;
+        if(assetPath.StartsWith("Assets/Duel/Resources/Duel/Operators/")) t.isReadable=true;
         t.maxTextureSize = 4096;
         t.alphaIsTransparency = !assetPath.EndsWith("/Hall.png");
         t.mipmapEnabled = false;

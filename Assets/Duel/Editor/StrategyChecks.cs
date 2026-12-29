@@ -105,6 +105,37 @@ public static class StrategyChecks
         menu.Open(pointer);
         Check(Click(StrategyMenu.Ordinary) && menu.Active==null,"return to single player");
 
+        // Cycle through the actual menu. Portraits follow the operator even
+        // in a same-character match, with independent instances on restart.
+        void Select(int seat,Strategy target)
+        {
+            for(int i=0;i<Strategies.All.Count;i++)
+            {
+                if((seat==StrategyMenu.FirstBot?menu.Draft.Left:menu.Draft.Right)==target) return;
+                Click(seat);
+            }
+            throw new InvalidOperationException("Unreachable strategy: "+target.Name);
+        }
+        menu.Open(pointer);
+        Check(menu.Draft.Left.Portrait==null && menu.Draft.Right.Portrait==null,"default portraits");
+        Select(StrategyMenu.FirstBot,Strategies.DotVal);
+        Select(StrategyMenu.SecondBot,Strategies.CatVal);
+        Check(!menu.Enabled(StrategyMenu.FirstRole) && !menu.Enabled(StrategyMenu.SecondRole) &&
+            menu.Draft.First==Role.Val && menu.Draft.Second==Role.Val &&
+            menu.Draft.Left.Portrait=="Dot" && menu.Draft.Right.Portrait=="Cat" &&
+            menu.Draft.Left.Create() is DotVal && menu.Draft.Right.Create() is CatVal,"Val mirror operators");
+        Select(StrategyMenu.SecondBot,Strategies.CatVerg);
+        Check(Click(StrategyMenu.Start) && menu.Active.Second==Role.Verg &&
+            menu.Active.Right.Create() is CatVerg && menu.Active.Right.Portrait=="Cat","Cat changes fighter");
+        Round(menu.Active,true);
+        menu.Open(pointer);
+        Select(StrategyMenu.FirstBot,Strategies.CatVal);
+        Select(StrategyMenu.SecondBot,Strategies.DotVerg);
+        Check(Click(StrategyMenu.Start) && menu.Active.First==Role.Val && menu.Active.Second==Role.Verg &&
+            menu.Active.Right.Create() is DotVerg && menu.Active.Left.Portrait=="Cat" &&
+            menu.Active.Right.Portrait=="Dot","swap operators");
+        Round(menu.Active,true);
+
         var m=Match.New();
         m.Intro=12; m.IntroSide=1;
         var first=new StrategyFrame(m,true);
@@ -121,6 +152,6 @@ public static class StrategyChecks
         PracticeRound(Role.Verg);
         Round(new StrategyPlan(Strategies.Practice,Role.Val,Strategies.Practice,Role.Verg));
         Round(new StrategyPlan(Strategies.Practice,Role.Verg,Strategies.Practice,Role.Val));
-        return "selector, challenge, two-hit practice, cancel, relative views, both seats, mirrors, restart and replay";
+        return "selector, challenge, two-hit practice, cancel, relative views, Dot and Cat portraits, both seats, mirrors, restart and replay";
     }
 }

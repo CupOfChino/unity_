@@ -412,7 +412,7 @@ namespace Duel.View
             Label(x+19,297,607,detail,Fit(detail,18,607),ivory,TextAnchor.MiddleLeft);
         }
 
-        void FloatingStatus(in Match m,Stage stage,in Fighter f,StatusPanel side,bool left,float split)
+        void FloatingStatus(in Match m,Stage stage,in Fighter f,StatusPanel side,bool left,float split,bool portrait)
         {
             int n=side.Visible;
             if(n==0) return;
@@ -423,10 +423,10 @@ namespace Duel.View
             float min=left?12:split+5, max=left?split-5:1588;
             float actor=stage.ScreenX(f.X);
             bool burst=side.Rows.Count>0;
-            float offset=burst?173:64;
+            float offset=burst?173:portrait?126:64;
             float x=Mathf.Clamp(actor+(left?-offset:offset),min+halfWidth,max-halfWidth);
-            if(burst && Mathf.Abs(x-actor)<158)
-                x=Mathf.Clamp(actor+(left?173:-173),115,1485);
+            if((burst || portrait) && Mathf.Abs(x-actor)<offset-15)
+                x=Mathf.Clamp(actor+(left?offset:-offset),115,1485);
             float y=stage.GroundY-(324+f.Y)*stage.Projection-12;
             float top=303;
             float step=n>1?Mathf.Min(32,(638-top)/(n-1)):32;
@@ -494,9 +494,10 @@ namespace Duel.View
             var align=left?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
             var accent=f.Kit.Future?gold:red;
             float badge=left?64:1456;
+            var seat=strategies.Active==null?accent:left?gold:red;
             Box(badge,20,80,27,Hex(0x120e12,.92f));
-            Border(badge,20,80,27,accent);
-            Label(badge,33,80,controller,Fit(controller,16,74),accent,bold:true);
+            Border(badge,20,80,27,seat);
+            Label(badge,33,80,controller,Fit(controller,16,74),seat,bold:true);
             if(f.Transformed)
             {
                 float icon=left?155:1413;
@@ -768,8 +769,10 @@ namespace Duel.View
                 if(edgeR<1588) Gem(edgeR,stage.GroundY+18,9,brass);
                 bool showHelp=started && !spectating && !replay && !paused && !m.Over && !m.P2.IsSuper;
                 bool details=paused || debug;
-                Panel(m.P1,true,trail1,plan?.Left?.Name ?? "P 1",details,showHelp,m.Training);
-                Panel(m.P2,false,trail2,m.Training?"木 桩":plan?.Right.Name ?? "C P U",details);
+                bool badge1=!m.Over && OperatorBadge(stage,m.P1,m.P2,plan?.Left,true,first.Rows.Count>0);
+                bool badge2=!m.Over && OperatorBadge(stage,m.P2,m.P1,plan?.Right,false,second.Rows.Count>0);
+                Panel(m.P1,true,trail1,Controller(plan?.Left,"P 1"),details,showHelp,m.Training);
+                Panel(m.P2,false,trail2,m.Training?"木 桩":Controller(plan?.Right,"C P U"),details);
                 Gem(800,68,87,brass); Gem(800,68,84,coal); Gem(800,68,76,brass); Gem(800,68,73,Hex(0x21191b));
                 Label(736,65,128,m.Training?"∞":((m.Remaining+59)/60).ToString("D2"),44,ivory,bold:true,serif:true);
                 Gem(800,104,6,gold);
@@ -780,8 +783,8 @@ namespace Duel.View
                 {
                     bool firstLeft=m.P1.X<=m.P2.X;
                     float split=Mathf.Clamp(stage.ScreenX((m.P1.X+m.P2.X)*.5f),224,1376);
-                    FloatingStatus(m,stage,m.P1,first,firstLeft,split);
-                    FloatingStatus(m,stage,m.P2,second,!firstLeft,split);
+                    FloatingStatus(m,stage,m.P1,first,firstLeft,split,badge1);
+                    FloatingStatus(m,stage,m.P2,second,!firstLeft,split,badge2);
                 }
                 StaggerBadge(stage,m.P1);
                 StaggerBadge(stage,m.P2);

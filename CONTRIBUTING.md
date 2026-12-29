@@ -37,6 +37,7 @@
 | [Sparring.cs](Assets/Duel/Core/Sparring.cs) | 电脑只通过按键参与。使用确定的种子和前一帧状态作决策。若要从中途恢复电脑自主思考，还须保存 Sparring 的内部状态 |
 | [Strategies.cs](Assets/Duel/Core/Strategies.cs) 与 [WhiteDragon.cs](Assets/Duel/Core/WhiteDragon.cs) | 策略接口、注册表、角色限制和瓦伦希娜示例。按[策略接入指南](Docs/AddingStrategies.md)新增脚本 |
 | [StrategyMenu.cs](Assets/Duel/Runtime/StrategyMenu.cs) 与 [StrategyPanel.cs](Assets/Duel/Runtime/StrategyPanel.cs) | 观战与挑战的阵容草稿、键鼠选择、双方按键显示。策略和键位设置均从暂停菜单进入 |
+| [DuelHudOperators.cs](Assets/Duel/Runtime/DuelHudOperators.cs) | 从策略的 Portrait 查找操作者头像，分别为两席缓存金边和红边图。按世界坐标跟踪，渲染不参与判定 |
 | [DuelBindings.cs](Assets/Duel/Runtime/DuelBindings.cs) 与 [BindingMenu.cs](Assets/Duel/Runtime/BindingMenu.cs) | 20 个操作的单键映射、旧布局迁移、冲突交换和暂停菜单。Esc 固定保留，确认保存后写入本机 PlayerPrefs |
 | [DuelRunner.cs](Assets/Duel/Runtime/DuelRunner.cs) | 把键盘输入转换成逻辑动作，驱动 60 Hz 固定步进、模式切换、双人输入记录、回放和独立程序自动检查 |
 | [DuelShowcase.cs](Assets/Duel/Runtime/DuelShowcase.cs) | 独立程序按预设的双人输入逐帧导出画面、语音与音效。与玩家在局内用 F3 回看的内存记录分开 |
@@ -117,6 +118,7 @@
 - 基础资源取自 [CupOfChino/rengejieti 的 c34794e9](https://github.com/CupOfChino/rengejieti/tree/c34794e98b1150cf875f2b37c1a6feb4b06dfd5b)，绽放资源与新增状态图标取自 [ed5bd2d9](https://github.com/CupOfChino/rengejieti/tree/ed5bd2d902896892e401b52415ad4453e4457468)。原始路径、相对 `Assets/Duel/Resources/Duel/` 的目标路径、Git blob 哈希见清单。状态图标和震颤引爆音也按来源逐项校验。别把屏障的 bus97264_barrier 与护盾的 bus97264_bloodshield 混用。更新界面后核对对应截图。
 - 瓦伦希娜的旧模组目录混有罗佳人格持双刀张臂的素材（源文件 `skill1_7.png`）。不得将这张图用作瓦伦希娜的动作或剪影。拔刀命中使用 `finish_cut`，上挑预备使用 `finish_guard`。引入其他姿势时逐张核对人物特征和动作。
 - 拉取所需文件即可。新来源要补仓库、固定版本和清单。若修改源图或改编音效，记录变化并更新目标哈希，保留可追溯的原始版本指针。
+- 清单中的 `provided/` 表示项目委托人直接提供的原始文件。操作者图像 Cat 为「啥猫.png」，Dot 为四格待机图。两个文件均按原始字节入库，游戏只采样第一格的待机表情，不依赖桌面和临时文件目录。
 - Unity 资源和 .meta 一起新增、移动或删除，优先使用编辑器操作。Resources 下的内容随构建打包，字符串路径引用需同时查代码和配置，不能仅凭场景引用数为零就删除。工程依赖由 Packages 的 manifest 和 lock 文件共同记录。
 - 保留工程源文件、必要资源、文档和校验工具。不要提交凭据、个人路径、Unity 授权文件、本地缓存或可再生成的构建。
 
@@ -133,6 +135,7 @@
 - 在工程根目录执行 `./Tools/Verify-Resources.ps1`，使用 Git 核对清单内每个文件的字节内容。
 - Unity 菜单 **Duel → Run combat checks** 由 DuelEditor.Check 调用 [BindingChecks.cs](Assets/Duel/Editor/BindingChecks.cs) 检查键位。人工复测时先打一段连招，交换两个攻击键并取消。再交换并保存，先回看本局，再试双键连招。重启后确认键位仍生效，最后恢复默认并保存。
 - [StrategyChecks.cs](Assets/Duel/Editor/StrategyChecks.cs) 检查选择、取消、左右视角、镜像和重演。改动输入流程时从带 3 颗能量豆的训练切到策略观战，检查能量豆归零、R 自动重开和 F3 回放。再试「亲自挑战」下玩家控制左方，回普通对战后确认键位和阵容不变。
+- 独立版 smoke 的 `operators`、`operatorMenu`、`operatorReplay` 和 `operatorSwap` 用于核对头像、换边、空中位置与同角色识别。回放从按键恢复，不能重新调用策略。
 - [CardChecks.cs](Assets/Duel/Editor/CardChecks.cs) 用旧版角色包和 [JSON 样例](Tools/FighterExample.json) 检查属性继承、倍率、派生、非法配置和角色之间的隔离。测试只编译角色定义，避免占用实际角色 ID。
 - 同一入口校验资源导入与战斗逻辑。对 100 条按键路径分别检查中央、左墙和右墙。另测同键长按、松手不追、最后一帧接招、空中续击、墙角反冲、格挡与闪避、穿身限制、击飞落地再结算、时间结束和状态重演。多条按键路径可以共用动作。
 - [MechanicChecks.cs](Assets/Duel/Editor/MechanicChecks.cs) 与 [FormChecks.cs](Assets/Duel/Editor/FormChecks.cs) 覆盖整颗解控、余量保留、满 3 颗发动变身、强化与补给、预知眼与过热、血之洗礼、蓄力、盲血转换和两侧墙角路线。同步检查格挡不能补给、解控和完美防守、禁盾与血泪、燃烧和多次引爆、体力收支、取消边界、混乱回落与一次追伤。
@@ -152,6 +155,7 @@
 
 - 在 Windows 构建中传入 `-duelShowcase <空输出目录>`。事先在该目录放入 `inputs.bin`，输出文件 `video.rgb` 和 `audio.f32` 不能已经存在。新版文件开头写一次 ASCII `DUL2`。每场依次写双方角色编号各 1 字节、双方初始横坐标各 2 字节、初始能量百分比各 1 字节（0 至 100）、帧数 2 字节、双平台开关 1 字节。之后每帧按 P1、P2 顺序各写 2 字节，均为小端，位定义见 [Key](Assets/Duel/Core/MoveBook.cs)。没有文件头的旧录像仍按平地、无开关、每人每帧 1 字节读取。编号 0 为瓦伦希娜，1 为维吉里乌斯。战斗由 Fight.Step 驱动。
 - 画面是所选分辨率的 RGB24，第一行在下，每秒 60 帧。音频按游戏里的台词、音效触发帧和音量混合，48 kHz 双声道浮点小端。转码时垂直翻转画面，核对声画时长、双方攒满 3 颗时的同框效果、刀柄换弹、心焰和绽放特写。仅将 MP4 留在 Recordings，清理本次的原始帧和音轨。展示预置能量豆的段落与从 0 颗开始的对局须区分说明。
+- 导出策略对战时，可以在 `inputs.bin` 旁提供 UTF-8 的 `lineups.tsv`。每场一行，无表头，按 P1、P2 顺序写两个注册名，用制表符分隔。逐场核验角色和阵容，使用观战头像与双方按键栏。缺省时兼容旧录像。Windows 版可追加 `-duelVideoPipe 管道名`，由预先启动的本机命名管道服务接收同格式的 RGB 帧，边录边编码，不会写入巨大的 video.rgb。音轨仍输出到 audio.f32。
 - [绽放导入脚本](Tools/ImportEgo.cjs) 从用户模组提取图集和分镜，需要 Node.js 和 sharp。普通拉取工程无需重新生成。心焰当前沿用双方模组共有的旧版 20 帧 glow 序列，来源按维吉尔目录登记。新版双层心光待接入，见下文。交接时运行 `Tools/Verify-Resources.ps1` 核对资源清单，注意角色身份与动作所属形态。
 
 ### 新版心光的资源位置

@@ -35,6 +35,12 @@ new Strategy("示范", Role.Verg, () => new ExampleStrategy()),
 
 第二个参数指定角色。专用策略填 `Role.Verg` 或 `Role.Val`，通用策略填 `null`，允许在菜单选角色。每局每侧都要创建新实例。提交时带上 Unity 为脚本生成的 `.meta` 文件。
 
+## 给操作者挂头像
+
+可选的第四个参数为头像资源名，例如 `new Strategy("猫猫瓦", Role.Val, () => new CatVal(), "Cat")`。同一作者的不同策略可共用一张图。没有此参数时维持原来的文字显示。
+
+把透明正方形 PNG 放入 `Assets/Duel/Resources/Duel/Operators/`，文件名与参数一致。导入器只对这个目录开启像素读取，便于菜单和战斗共用缓存的圆形头像。普通图片居中取正方形。小 Dot 的四格图按[操作者头像](../Assets/Duel/Runtime/DuelHudOperators.cs)指定第一格的脸部范围。若换成不同排布的图集，同步更新取样范围和资源清单。
+
 ## 逐帧决策
 
 - 游戏每秒推进 60 个逻辑帧。两边都读取上一帧的状态副本，`Self` 永远是自己，`Opponent` 是对方。`Left` 和 `Right` 始终指向屏幕左、右，换边后要重新判断前进方向。

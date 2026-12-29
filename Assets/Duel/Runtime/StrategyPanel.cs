@@ -51,6 +51,8 @@ namespace Duel.View
                 var strategy=side==0?plan.Left:plan.Right;
                 Gem(x+7,340,10,side==0?gold:red);
                 Label(x+26,340,370,side==0?"P1   /   左方":"P2   /   右方",20,side==0?gold:red,TextAnchor.MiddleLeft,true);
+                var face=Portrait(strategy,side==0);
+                if(face!=null) Box(x+354,313,54,54,Color.white,0,face);
                 Choice(menu,control,strategy?.Name ?? "玩家","操控");
                 Choice(menu,control+1,Roster.Get(side==0?plan.First:plan.Second).Name,
                     strategy?.FixedRole!=null?"专属":"角色");

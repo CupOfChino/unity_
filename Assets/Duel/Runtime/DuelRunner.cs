@@ -251,6 +251,27 @@ namespace Duel.View
         {
             for(int i=0;i<5;i++) yield return null;
             yield return Capture(directory,"arena");
+            strategies.SetLineup(new StrategyPlan(Strategies.DotVal,Role.Val,Strategies.CatVerg,Role.Verg));
+            BeginSelected();
+            yield return Capture(directory,"operators");
+            strategies.Open(hud.Pointer);
+            yield return Capture(directory,"operatorMenu");
+            strategies.Handle(KeyCode.Escape,hud.Pointer,false);
+            for(int n=0;n<180;n++) Advance(0);
+            var duel=match;
+            Begin(true);
+            while(cursor<tape.Count) Advance(0);
+            if(!duel.Equals(match) || leftBot!=null || rightBot!=null)
+                { Debug.LogError("Strategy tape mismatch"); Application.Quit(63); yield break; }
+            yield return Capture(directory,"operatorReplay");
+            strategies.SetLineup(new StrategyPlan(Strategies.CatVal,Role.Val,Strategies.DotVal,Role.Val));
+            BeginSelected();
+            match.P1.X=2070; match.P2.X=1730;
+            Step(Key.Jump,0);
+            for(int n=0;n<21;n++) Step(0,0);
+            yield return Capture(directory,"operatorSwap");
+            strategies.Leave();
+            Begin(false);
             started=true;
             Step(Key.Jump,Key.Jump);
             for(int i=0;i<22;i++) Step(0,0);
