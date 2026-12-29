@@ -295,6 +295,12 @@ namespace Duel.View
             Step(Key.Jump,0);
             for(int n=0;n<21;n++) Step(0,0);
             yield return Capture(directory,"operatorSwap");
+            strategies.SetLineup(new StrategyPlan(Example("CatVerg",Role.Verg),Role.Verg,Example("FishVerg",Role.Verg),Role.Verg));
+            BeginSelected();
+            yield return Capture(directory,"operatorFish");
+            strategies.SetLineup(new StrategyPlan(Example("FishVal",Role.Val),Role.Val,Example("DotVal",Role.Val),Role.Val));
+            BeginSelected();
+            yield return Capture(directory,"operatorFishLeft");
             strategies.Leave();
             Begin(false);
             started=true;

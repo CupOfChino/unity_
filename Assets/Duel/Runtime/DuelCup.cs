@@ -44,7 +44,7 @@ namespace Duel.View
                 if(!char.IsLetterOrDigit(name[i]) && name[i]!='_')
                     throw new InvalidDataException("Invalid replay name");
             var author=name.Substring(0,length);
-            string portrait=author=="Dot" || author=="Cat" ? author : null;
+            string portrait=author=="Dot" || author=="Cat" || author=="Fish" ? author : null;
             return new Strategy(name,role,()=>throw new InvalidOperationException("Replay-only seat"),portrait);
         }
 
