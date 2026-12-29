@@ -47,6 +47,7 @@
 | [StageMarks.cs](Assets/Duel/Runtime/StageMarks.cs) | 预知眼跟随本体，血幕按 Shield 放映，血滴只读当前帧 |
 | [StageEffects.cs](Assets/Duel/Runtime/StageEffects.cs) | 将两套演出切成格斗招式，各自调节出手提前量、命中层、落点和余波 |
 | [ValencinaLayers.cs](Assets/Duel/Runtime/ValencinaLayers.cs) | 读取 VSL1 实战包的尺寸、支点、时间和图层，只解码用到的四招共享的十层 |
+| [DuelHudBursts.cs](Assets/Duel/Runtime/DuelHudBursts.cs) | 每次引爆排一组，独立计时。先画震颤提示和混乱数字，最后画双方的灼热图标和单次伤害。战斗层上方仍可打开暂停菜单 |
 | [DuelHudEnergy.cs](Assets/Duel/Runtime/DuelHudEnergy.cs) | 3 颗菱形能量豆、下一颗进度与悬停说明。读取 `EnergyCount` 和 `EnergyRemainder`，不从显示百分比反推可用颗数 |
 | [DuelHud.cs](Assets/Duel/Runtime/DuelHud.cs) | 顶部的生命与蓝盾、下方并排的体力与混乱条，状态图标、评分、受击提示、暂停及 F1 属性和调试信息。屏幕参考尺寸 1600 × 900 |
 | [DuelHudMagazine.cs](Assets/Duel/Runtime/DuelHudMagazine.cs) | 铳剑的五孔左轮弹槽。弹药数读 `Ammo`，转膛和补弹预览不参与战斗判定 |
@@ -119,6 +120,8 @@
 - 同一入口校验资源导入与战斗逻辑。对 100 条按键路径分别检查中央、左墙和右墙。另测同键长按、松手不追、最后一帧接招、空中续击、墙角反冲、格挡与闪避、穿身限制、击飞落地再结算、时间结束和状态重演。多条按键路径可以共用动作。
 - [MechanicChecks.cs](Assets/Duel/Editor/MechanicChecks.cs) 与 [FormChecks.cs](Assets/Duel/Editor/FormChecks.cs) 覆盖整颗解控、余量保留、满 3 颗发动变身、强化与补给、预知眼与过热、血之洗礼、蓄力、盲血转换和两侧墙角路线。同步检查格挡不能补给、解控和完美防守、禁盾与血泪、燃烧和多次引爆、体力收支、取消边界、混乱回落与一次追伤。
 - 按[招式与震颤](Docs/PartnerMechanics.md#招式与震颤)核对每一段的转化和引爆资格。先用子弹贯穿引爆普通震颤，再试解鹿双爆后用子弹贯穿引爆剩余灼热。两次的额外伤害分别为 0 和当次引爆所加混乱值的 3 倍，先扣盾。检查本段只叠层时没有引爆，灼热保留原衰减计时，引爆耗尽或自然衰减到 0 层时清除。归零后重新叠加应从普通震颤开始。
+- 对照[引爆飘字实机图](Docs/PartnerMechanics.md#读懂震颤引爆飘字)和框架 [Tremor.cs 第 861–895 行](https://github.com/CupOfChino/rengejieti/blob/ed5bd2d902896892e401b52415ad4453e4457468/mods/巴士战斗框架/src/Tremor.cs#L861-L895)。每爆一组，金色「震颤引爆！」标签固定不变，混乱数字黑字金边，灼热才加右侧图标和白边深红伤害数字。单次混乱取 `BurstLoad / Bursts`，单次追加伤害取战斗结算的 `HotDamagePerBurst`，当前为单次引爆混乱值的 3 倍。核对普通单爆、灼热双爆和三爆的组数，数字应在最上层，贴墙、换边和多组重叠时仍能辨认。
+- 框架 [BurstArt.cs](https://github.com/CupOfChino/rengejieti/blob/ed5bd2d902896892e401b52415ad4453e4457468/mods/巴士战斗框架/src/BurstArt.cs) 引用的 `tremor_burst_icon.png`、`scorch_burst_icon.png` 与[资源清单](Docs/Sources.tsv)中的 `buff_burst.png`、`buff_hottremor.png` 分别具有相同的 Git blob 哈希。直接复用工程内两张图标，避免重复导入。
 - 菜单 **Duel → Build Windows** 覆盖当前的 `Builds/Windows`。命令行可在关闭同工程的编辑器后，用本机 Unity 可执行文件搭配 `-batchmode -nographics -quit -projectPath <工程绝对路径> -executeMethod DuelEditor.Build -logFile <日志绝对路径>`。
 - 检查护盾时对照 `shieldHalfHp` 和 `shieldLowHp`。蓝条和当前生命共用最大生命刻度，左、右席镜像。检查 `armor` 中的正面轻击和出手存续，`blind` 中的受术者跟随特效。韧性按招式模板的 LightArmor 配置，技能倍率覆写和加速弹生成的变体必须继承该标记。盲血演出以 Feedback.BlindHits 为准，避免凭层数变化推断伤害。
 - 独立程序冒烟检查使用参数 `-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -duelSmoke <已有的空目录>`。程序逐段验证后退出。检查开局与键位、走跑与停步、拼刀与闪身、追击与墙角、混乱和解控。新截图重点看 `energy` 的能量豆、`boost` 与 `supply` 的弹槽、`baptism` 与 `transformed` 的形态切换、`bloodcharge` 的蓄力进度和 `funeralprompt` 的逐拍提示。此检查会静音，部分用例预置压力或形态以覆盖指定情况。人工试玩还要听音效、检查真实按键与连招手感。

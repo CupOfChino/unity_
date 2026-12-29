@@ -143,7 +143,9 @@ namespace Duel.Core
     public struct Feedback
     {
         public Contact Kind;
-        public bool Swing1, Swing2, StaggerHit, HotBurst, Armored;
+        public bool Swing1, Swing2, StaggerHit, Armored;
+        public int HotDamagePerBurst;
+        public bool HotBurst => HotDamagePerBurst > 0;
         public Skill Move1, Move2;
         public int Source, X, Direction, Pass, Cancels, PerfectDodges, GuardDelta;
         public int HeatDamage, BurstLoad, Bursts;

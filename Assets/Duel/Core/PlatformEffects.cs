@@ -241,8 +241,8 @@ namespace Duel.Core
             // The entire group reads the same pre-burst stack count and one hot flag.
             if (target.HotTremor)
             {
-                fx.HotBurst = true;
-                target.Hp = Math.Max(0, target.Hp - Absorb(ref target, 3 * fx.BurstLoad));
+                fx.HotDamagePerBurst = 3 * target.Tremor;
+                target.Hp = Math.Max(0, target.Hp - Absorb(ref target, actual * fx.HotDamagePerBurst));
             }
             RemoveTremor(ref target, actual);
             if (attacker.Kit.Weapon == Weapon.Palermo)

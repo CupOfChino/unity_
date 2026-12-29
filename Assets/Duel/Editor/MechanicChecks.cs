@@ -174,7 +174,7 @@ public static partial class CombatChecks
             var fx = UntilContact(ref m, i == 4 ? Key.J | Key.Special : Key.J, 0);
             if (i == 3) Check(m.P2.HotTremor && m.P2.Tremor == 8, "impale primes eight hot stacks");
             if (i == 4)
-                Check(fx.HotBurst && fx.Bursts == 3 && fx.BurstLoad == 30 && m.P2.HotTremor &&
+                Check(fx.HotBurst && fx.Bursts == 3 && fx.BurstLoad == 30 && fx.HotDamagePerBurst == 30 && m.P2.HotTremor &&
                     m.P2.Tremor == 7 && m.P1.Move.Wind == 21 && m.P1.Move.Multiplier == 92941 &&
                     m.P1.Ammo == 4, "execute single round, capped boost and grouped hot burst");
         }
@@ -212,14 +212,19 @@ public static partial class CombatChecks
         int direct = Fight.Damage(m.P1, m.P2, m.P1.Kit.GetMove(Skill.Bullet), 80, 110);
         var last = m;
         var bullet = UntilContact(ref m, Key.K, 0);
-        Check(bullet.Move1 == Skill.Bullet && bullet.HotBurst && bullet.BurstLoad == 4 &&
+        Fight.Step(ref plain, 0, 0);
+        var cold = UntilContact(ref plain, Key.K, 0);
+        Check(cold.Move1 == Skill.Bullet && cold.Bursts == 1 && cold.BurstLoad == 4 &&
+            cold.HotDamagePerBurst == 0 && hp - plain.P2.Hp == direct,
+            "ordinary burst only displays stagger gain");
+        Check(bullet.Move1 == Skill.Bullet && bullet.HotDamagePerBurst == 12 && bullet.BurstLoad == 4 &&
             m.P2.Tremor == 3 && m.P2.HotTremor && hp - m.P2.Hp == direct + 12,
             "bullet inherits hot damage and leaves the remaining stacks hot");
 
         // Isolate the one-stack boundary without changing the attack.
         last.P2.Tremor = 1;
         var final = UntilContact(ref last, Key.K, 0);
-        Check(final.HotBurst && hp - last.P2.Hp == direct + 3 &&
+        Check(final.HotDamagePerBurst == 3 && hp - last.P2.Hp == direct + 3 &&
             last.P2.Tremor == 0 && last.P2.TremorTime == 0 && !last.P2.HotTremor,
             "last hot stack deals damage then clears color");
         ApproachAfterBurst(ref last);
@@ -383,7 +388,7 @@ public static partial class CombatChecks
         var preBurst = m.P1;
         preBurst.OffenseUp = default;
         direct = Fight.Damage(preBurst, m.P2, m.P1.Move, 80);
-        Check(fx.HotBurst && fx.Bursts == 2 && fx.BurstLoad == 8 && shield - m.P2.Shield == direct + 24 &&
+        Check(fx.HotBurst && fx.Bursts == 2 && fx.HotDamagePerBurst == 12 && fx.BurstLoad == 8 && shield - m.P2.Shield == direct + 24 &&
             m.P2.Hp == m.P2.MaxHp && m.P2.HotTremor, "deer hot damage absorbed before HP");
     }
 }

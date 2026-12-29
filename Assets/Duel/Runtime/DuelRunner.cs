@@ -393,6 +393,15 @@ namespace Duel.View
             }
             for(int j=0;j<12;j++) Advance(0);
             yield return Capture(directory,"wind");
+            // Exercise the damage overlay on top of the stagger badge at the wall.
+            Begin(false); started=true;
+            match.P1.X=Fight.Right-235; match.P2.X=Fight.Right;
+            match.P2.Load=match.P2.LoadLimit-10; match.P2.LoadQuiet=Fight.LoadDelay;
+            for(int n=0;n<130 && !match.P2.Staggered;n++) Step(Key.L,0);
+            if(!match.P2.Staggered || !match.P2.HotTremor || match.P2.Tremor!=2)
+                { Debug.LogError("Missing hot burst on stagger"); Application.Quit(56); yield break; }
+            for(int n=0;n<10;n++) Step(0,0);
+            yield return Capture(directory,"hotStagger");
             Begin(false); started=true;
             Advance(Key.J|Key.Special);
             if(!match.P1.Boosted || match.P1.Ammo!=PlatformEffects.Magazine-1)

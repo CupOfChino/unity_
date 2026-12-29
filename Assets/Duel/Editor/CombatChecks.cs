@@ -863,7 +863,7 @@ public static partial class CombatChecks
         UntilContact(ref m,Key.L,0);
         UntilContact(ref m,Key.L,0);
         var fx=UntilContact(ref m,Key.L,0);
-        Check(fx.Bursts==2 && fx.BurstLoad==20 && m.P2.Tremor==8,"10 layers twice, then consume two");
+        Check(fx.Bursts==2 && fx.BurstLoad==20 && fx.HotDamagePerBurst==30 && m.P2.Tremor==8,"10 layers twice, then consume two");
         m=Close(true);
         m.P1.HeatCooldown=1;
         m.P2.Shield=300;
@@ -952,7 +952,7 @@ public static partial class CombatChecks
         Check(UntilContact(ref m, Key.L, 0).Move1 == Skill.Return && m.P2.Tremor == 4, "second tremor");
         var replay = m;
         hit = UntilContact(ref m, Key.L, 0);
-        Check(hit.Move1 == Skill.Sever && hit.HotBurst && hit.BurstLoad == 8 && m.P2.Load == replay.P2.Load + 50 + 8 &&
+        Check(hit.Move1 == Skill.Sever && hit.HotBurst && hit.HotDamagePerBurst == 12 && hit.BurstLoad == 8 && m.P2.Load == replay.P2.Load + 50 + 8 &&
             m.P2.Tremor == 2 && m.P2.HotTremor && m.P1.AttackLevel == 81, "both bursts use pre-hit tremor");
         Check(UntilContact(ref replay, Key.L, 0).Equals(hit) && replay.Equals(m), "burst replay");
         PersistentTremor(m);

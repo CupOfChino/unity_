@@ -85,10 +85,8 @@ namespace Duel.View
                 if(fx.HeatDamage>0) target.Show(StatusKind.Heat,-fx.HeatDamage,m.Frame);
                 if(fx.Bursts>0)
                 {
-                    target.Bursts=fx.Bursts;
-                    target.HotBurst=fx.HotBurst;
-                    target.BurstFrame=m.Frame;
-                    target.BurstNumber=(fx.BurstLoad/fx.Bursts).ToString();
+                    var row=new BurstPopup(fx,m.Frame);
+                    for(int i=0;i<fx.Bursts;i++) target.Rows.Add(row);
                 }
             }
             if(m.Stop>0)return;
@@ -218,9 +216,8 @@ namespace Duel.View
             public readonly StatusView[] Row=new StatusView[PlatformEffects.Capacity];
             public readonly StatusEntry[] Entries=new StatusEntry[KindCount];
             public readonly StatusChange[] Changes=new StatusChange[KindCount];
-            public int Count,Visible,Bursts,BurstFrame,ShotFrames,Stocks,Glow;
-            public bool HotBurst;
-            public string BurstNumber;
+            public int Count,Visible,ShotFrames,Stocks,Glow;
+            public readonly List<BurstPopup> Rows=new List<BurstPopup>(4);
 
             // One moving line per effect. Another hit refreshes it with that hit's actual delta.
             public void Show(StatusKind kind,int delta,int frame)
@@ -242,12 +239,18 @@ namespace Duel.View
 
         void ReadStatus(StatusPanel side,in Fighter f,int frame,bool reset=false)
         {
-            if(reset) side.Visible=side.Bursts=side.ShotFrames=0;
+            if(reset)
+            {
+                side.Visible=side.ShotFrames=0;
+                side.Rows.Clear();
+            }
             else if(side.ShotFrames>0) side.ShotFrames--;
             if(reset || f.EnergyCount<side.Stocks) side.Glow=0;
             else if(f.EnergyCount>side.Stocks) side.Glow=15;
             else if(side.Glow>0) side.Glow--;
             side.Stocks=f.EnergyCount;
+            while(side.Rows.Count>0 && frame-side.Rows[0].Frame>=BurstLifetime*Fight.Rate)
+                side.Rows.RemoveAt(0);
             while(side.Visible>0 && frame-side.Changes[0].Frame>=FloatTime) side.Remove(0);
 
             // Converting a stack changes its icon. Carry the amount across so the popup
@@ -421,7 +424,7 @@ namespace Duel.View
             const float halfWidth=103;
             float min=left?12:split+5, max=left?split-5:1588;
             float actor=stage.ScreenX(f.X);
-            bool burst=side.Bursts>0 && m.Frame-side.BurstFrame<62;
+            bool burst=side.Rows.Count>0;
             float offset=burst?173:64;
             float x=Mathf.Clamp(actor+(left?-offset:offset),min+halfWidth,max-halfWidth);
             if(burst && Mathf.Abs(x-actor)<158)
@@ -593,34 +596,6 @@ namespace Duel.View
             }
             if(linger[side]>0)
                 Label(tx,240,400,count[side]+"  连击",29,ivory,align,true);
-        }
-
-        // Match TremorBurstDisplay in the partner mod. Each burst owns one row.
-        // The first frame starts at the target's body, and the group follows the launch.
-        void BurstRows(Stage stage,in Fighter f,StatusPanel side,int frame)
-        {
-            if(side.Bursts==0) return;
-            float age=(frame-side.BurstFrame)/(float)Fight.Rate;
-            if(age>=1.03f) return;
-            float alpha=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,1.03f,age));
-            float wobble=Mathf.Sin(age*63f)*6.67f*(1-Mathf.Clamp01(age/.44f));
-            float rise=24f*Mathf.Clamp01(age/1.03f);
-            float x=Mathf.Clamp(stage.ScreenX(f.X),92,1508);
-            float center=stage.GroundY-(156+f.Drift.Height)*stage.Projection;
-            float y=Mathf.Clamp(center-58-rise,321+78*(side.Bursts-1),640);
-            var amber=Hex(side.HotBurst?0xff7353:0xffd645,alpha);
-            var ink=Hex(0x130d09,alpha);
-            Color white=new Color(1,1,1,alpha);
-            float numberWidth=side.BurstNumber.Length*29;
-            for(int j=0;j<side.Bursts;j++,y-=78)
-            {
-                Box(x-numberWidth*.5f-24,y-22,44,44,white,0,nib);
-                Label(x-53,y,152,side.BurstNumber,49,ink,bold:true);
-                StrokeLast(amber,2.8f);
-                StatusIcon(side.HotBurst?StatusKind.HotTremor:StatusKind.Burst,x-65+wobble,y+25,22,white);
-                Label(x-44+wobble,y+36,111,side.HotBurst?"灼热引爆！":"震颤引爆！",21,amber,bold:true);
-                StrokeLast(ink,1.5f);
-            }
         }
 
         void StrokeLast(Color tint,float width)
@@ -810,11 +785,6 @@ namespace Duel.View
                     FloatingStatus(m,stage,m.P1,first,firstLeft,split);
                     FloatingStatus(m,stage,m.P2,second,!firstLeft,split);
                 }
-                if(!m.Over)
-                {
-                    BurstRows(stage,m.P1,first,m.Frame);
-                    BurstRows(stage,m.P2,second,m.Frame);
-                }
                 StaggerBadge(stage,m.P1);
                 StaggerBadge(stage,m.P2);
             }
@@ -893,6 +863,7 @@ namespace Duel.View
                     m.Training || paused?Layout.Hint(m.P1.Kit.Hint):"";
                 if(hint.Length>0) Label(120,763,1360,hint,Fit(hint,18,1360),m.P1.Stamina<20?gold:pale);
             }
+            if(paused && m.Intro==0 && !m.Over) BurstOverlay(m,stage);
             if((paused || m.Over) && !bindings.Visible && !strategies.Visible)
             {
                 Box(0,0,1600,818,Hex(0x080608,.52f));
@@ -922,6 +893,7 @@ namespace Duel.View
                     else if(hovered.HasValue || hoverBaptism) ExplainStatus(hoverFirst?m.P1:m.P2);
                 }
             }
+            if(!paused && m.Intro==0 && !m.Over) BurstOverlay(m,stage);
             if(strategies.Visible) PaintStrategies(strategies);
             if(bindings.Visible) PaintBindings(bindings);
             for(int i=cursor;i<items.Count;i++)
