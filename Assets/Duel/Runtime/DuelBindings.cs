@@ -6,19 +6,21 @@ using UnityEngine;
 
 namespace Duel.View
 {
-    // The first eight indices follow the bits in Duel.Core.Key. Never put physical codes on tape.
+    // Combat actions through Down follow the bits in Duel.Core.Key.
     public enum DuelAction
     {
-        Left, Right, Light, Heavy, Skill, Guard, Dodge, Special, Dummy,
-        Swap, Restart, Debug, Training, Replay, Player, Opponent, Charge
+        Left, Right, Light, Heavy, Skill, Guard, Dodge, Special, Jump, Down,
+        Dummy, Swap, Restart, Debug, Training, Replay, Player, Opponent, Charge, Arena
     }
 
     public sealed class DuelBindings
     {
-        const string Pref = "ProjectDuel.Keyboard.v2", LegacyPref = "ProjectDuel.Keyboard.v1";
+        const string Pref = "ProjectDuel.Keyboard.v3", PreviousPref = "ProjectDuel.Keyboard.v2",
+            LegacyPref = "ProjectDuel.Keyboard.v1";
         static readonly KeyCode[] Defaults = {
             KeyCode.A, KeyCode.D, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.U, KeyCode.I, KeyCode.W, KeyCode.Space,
-            KeyCode.Tab, KeyCode.R, KeyCode.F1, KeyCode.F2, KeyCode.F3, KeyCode.F4, KeyCode.F5, KeyCode.F6
+            KeyCode.S, KeyCode.T, KeyCode.Tab, KeyCode.R, KeyCode.F1, KeyCode.F2, KeyCode.F3, KeyCode.F4,
+            KeyCode.F5, KeyCode.F6, KeyCode.F7
         };
         public static int Count => Defaults.Length;
         readonly KeyCode[] codes;
@@ -56,29 +58,42 @@ namespace Duel.View
         {
             if(string.IsNullOrEmpty(data) || data.Length>Count*5) return new DuelBindings();
             var parts=data.Split(',');
-            bool legacy=parts.Length==Count-1;
-            if(!legacy && parts.Length!=Count) return new DuelBindings();
+            bool v1=parts.Length==16, old=v1 || parts.Length==17;
+            if(!old && parts.Length!=Count) return new DuelBindings();
             var result=new KeyCode[Count];
-            const int special=(int)DuelAction.Special;
             for(int i=0;i<parts.Length;i++)
             {
                 if(!int.TryParse(parts[i],out int n)) return new DuelBindings();
                 var code=(KeyCode)n;
                 if(!Allowed(code) || Array.IndexOf(result,code)>=0) return new DuelBindings();
-                result[legacy && i>=special?i+1:i]=code;
+                int index=v1 && i>=(int)DuelAction.Special?i+1:i;
+                if(old && index>=(int)DuelAction.Jump) index+=2;
+                result[index]=code;
             }
-            if(legacy)
+            if(old)
             {
-                // Preserve all sixteen old keys, including W if it was previously bound.
-                foreach(var candidate in new[]{KeyCode.W,KeyCode.E,KeyCode.Q,KeyCode.LeftShift})
-                    if(Array.IndexOf(result,candidate)<0) { result[special]=candidate; break; }
-                if(result[special]==KeyCode.None)
-                    result[special]=Array.Find(Defaults,k=>Array.IndexOf(result,k)<0);
+                // Only move the old default dummy binding. Custom assignments always win.
+                if(result[(int)DuelAction.Dummy]==KeyCode.Space)
+                    result[(int)DuelAction.Dummy]=KeyCode.None;
+                void Assign(DuelAction action, params KeyCode[] alternatives)
+                {
+                    int slot=(int)action;
+                    if(result[slot]!=KeyCode.None) return;
+                    bool Available(KeyCode k) => Array.IndexOf(result,k)<0;
+                    result[slot]=Available(Defaults[slot])?Defaults[slot]:Array.Find(alternatives,Available);
+                    if(result[slot]==KeyCode.None) result[slot]=Array.Find(Defaults,Available);
+                }
+                Assign(DuelAction.Special,KeyCode.E,KeyCode.Q,KeyCode.LeftShift);
+                Assign(DuelAction.Jump,KeyCode.LeftShift,KeyCode.UpArrow);
+                Assign(DuelAction.Down,KeyCode.DownArrow);
+                Assign(DuelAction.Dummy,KeyCode.G,KeyCode.H);
+                Assign(DuelAction.Arena,KeyCode.F8,KeyCode.F9);
             }
             return new DuelBindings(result);
         }
 
-        public static DuelBindings Load() => Parse(PlayerPrefs.GetString(Pref,PlayerPrefs.GetString(LegacyPref,"")));
+        public static DuelBindings Load() => Parse(PlayerPrefs.GetString(Pref,
+            PlayerPrefs.GetString(PreviousPref,PlayerPrefs.GetString(LegacyPref,""))));
         public void Save()
         {
             PlayerPrefs.SetString(Pref,Serialize());

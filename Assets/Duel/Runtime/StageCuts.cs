@@ -70,7 +70,7 @@ namespace Duel.View
                 (previous.Skill==f.Skill && previous.Age==f.Age))return;
             if(f.Age==6 || f.Age==14 || f.Age==20)
             {
-                float h=148+target.Drift.Height;
+                float h=148+target.Y;
                 Spawn("flare",target.X,h,f.Face,145+f.Age*8,8,0,.96f,8);
                 Spawn("streak",target.X,h,f.Face,320,9,36,.73f,8);
                 Spawn("streak",target.X,h,f.Face,290,9,-36,.77f,8);
@@ -158,7 +158,13 @@ namespace Duel.View
                 case Skill.Execute:
                     Tracks(885129,26,40,x,target,dir,connected,.96f);
                     Rays(x+dir*98,target,dir,1220);
-                    if(connected)Detonation(target,dir);
+                    if(connected)
+                    {
+                        // The delayed explosion is attached to the wound, not the sword.
+                        bladeY+=hitOffset;
+                        bladeOwner=0;
+                        Detonation(target,dir);
+                    }
                     break;
                 default:return false;
             }

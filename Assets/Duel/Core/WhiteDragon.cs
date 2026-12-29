@@ -7,6 +7,7 @@ namespace Duel.Core
     {
         int attacks, dashes, reads;
         Key dash;
+        AirTactics air=new AirTactics(173);
         public Key Next(StrategyFrame m)
         {
             Fighter a=m.Self, b=m.Opponent;
@@ -14,13 +15,17 @@ namespace Duel.Core
             int d=Math.Abs(a.X-b.X);
             Key front=a.X<b.X?Key.Right:Key.Left;
             Key back=a.Face>0?Key.Left:Key.Right;
-            if(m.Intro>0) return m.IntroSide<0 && m.Intro==1?Key.Guard:0;
+            if(m.Intro>0) return !a.Airborne && m.IntroSide<0 && m.Intro==1?Key.Guard:0;
             if(a.CanEscape(b) && b.Chasing && !a.EscapeQueued && !b.Spent) return Key.Guard;
             // Send a fresh chord during the hit stop, then release between beats.
             if(a.Confirm && m.Stop==3)
             {
-                if(a.ManualStep>0) return a.FullRoute?0:a.RouteKey |
-                    (a.Ammo>0 && (a.Manual==Route.Elephant || a.Manual==Route.Execution) ? Key.Special : 0);
+                if(a.ManualStep>0)
+                {
+                    if(a.FullRoute || !AirTactics.CanLink(m,MoveBook.Manual(a.Manual,a.ManualStep))) return 0;
+                    bool boost=a.Ammo>0 && (a.Manual==Route.Elephant || a.Manual==Route.Execution);
+                    return boost ? a.RouteKey|Key.Special : a.RouteKey;
+                }
                 if(a.Move.Ender) return 0;
                 var z=a.Kit.Branch(a.Skill);
                 if(z!=null && a.Stamina>=z.Cost) return z.Chord;
@@ -29,6 +34,7 @@ namespace Duel.Core
                 return a.RouteKey;
             }
             if(m.Stop>0) return 0;
+            if(air.Decide(m,out Key movement)){dashes=0;return movement;}
             if(a.Free && a.CanResupply && a.Ammo<=2 && !b.Staggered && (a.ResupplyTicks>0 || d>1400))
             { dashes=0; return a.SpecialUsed ? Key.None : Key.Special|back; }
             if(a.EarlyCounter && a.RabbitTime>1 && d<820) return Key.J;

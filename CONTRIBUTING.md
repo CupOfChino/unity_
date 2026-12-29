@@ -29,12 +29,15 @@
 | [Signature.cs](Assets/Duel/Runtime/Signature.cs) | 双方共用实战特写镜头、大招提示、逐拍按键和字幕 |
 | [VoiceDirector.cs](Assets/Duel/Runtime/VoiceDirector.cs) | 事件选声、优先级、淡出与字幕时序。音频不参与模拟 |
 | [Fight.cs](Assets/Duel/Core/Fight.cs) | Match 和 Fighter 保存一帧完整战斗状态。Fight.Step 接受双方输入，更新站位、受击、资源与胜负，返回一次性的 Feedback |
+| [AirCombat.cs](Assets/Duel/Core/AirCombat.cs) | 平台区间、跳跃轨迹、离地、落地、受击、逐段空中许可和下劈加速。所有 Y 都从大厅主地板量起 |
+| [BladeGeometry.cs](Assets/Duel/Core/BladeGeometry.cs) | 按有效帧计算刀锋高度、扫过的相对距离、完美闪避和拼刀的交点 |
+| [StagePlatforms.cs](Assets/Duel/Runtime/StagePlatforms.cs) | 只读取战场尺寸、平台开关和脚底高度绘制平台与投影 |
 | [CombatRules.cs](Assets/Duel/Core/CombatRules.cs) | 体力、取消资格、混乱阈值与时长、保护、U 解控和评分。结算前的评级影响能量获取效率，禁止用评分改变伤害或判定 |
 | [MoveBook.cs](Assets/Duel/Core/MoveBook.cs) | 起手、后续分支、前摇、生效时长、总帧、攻击距离、前移、伤害倍率、拼刀值、击退距离、抛起高度及持续帧数。Skill 的数值和 Table 下标一一对应 |
 | [Sparring.cs](Assets/Duel/Core/Sparring.cs) | 电脑只通过按键参与。使用确定的种子和前一帧状态作决策。若要从中途恢复电脑自主思考，还须保存 Sparring 的内部状态 |
 | [Strategies.cs](Assets/Duel/Core/Strategies.cs) 与 [WhiteDragon.cs](Assets/Duel/Core/WhiteDragon.cs) | 策略接口、注册表、角色限制和瓦伦希娜示例。按[策略接入指南](Docs/AddingStrategies.md)新增脚本 |
 | [StrategyMenu.cs](Assets/Duel/Runtime/StrategyMenu.cs) 与 [StrategyPanel.cs](Assets/Duel/Runtime/StrategyPanel.cs) | 观战与挑战的阵容草稿、键鼠选择、双方按键显示。策略和键位设置均从暂停菜单进入 |
-| [DuelBindings.cs](Assets/Duel/Runtime/DuelBindings.cs) 与 [BindingMenu.cs](Assets/Duel/Runtime/BindingMenu.cs) | 17 个操作的单键映射、旧布局迁移、冲突交换和暂停菜单。Esc 固定保留，确认保存后写入本机 PlayerPrefs |
+| [DuelBindings.cs](Assets/Duel/Runtime/DuelBindings.cs) 与 [BindingMenu.cs](Assets/Duel/Runtime/BindingMenu.cs) | 20 个操作的单键映射、旧布局迁移、冲突交换和暂停菜单。Esc 固定保留，确认保存后写入本机 PlayerPrefs |
 | [DuelRunner.cs](Assets/Duel/Runtime/DuelRunner.cs) | 把键盘输入转换成逻辑动作，驱动 60 Hz 固定步进、模式切换、双人输入记录、回放和独立程序自动检查 |
 | [DuelShowcase.cs](Assets/Duel/Runtime/DuelShowcase.cs) | 独立程序按预设的双人输入逐帧导出画面、语音与音效。与玩家在局内用 F3 回看的内存记录分开 |
 | [Choreography.cs](Assets/Duel/Runtime/Choreography.cs) | 常态动作的姿势序列和出招音。命中停顿时动作帧冻结 |
@@ -55,9 +58,15 @@
 | [DuelHudMagazine.cs](Assets/Duel/Runtime/DuelHudMagazine.cs) | 铳剑的五孔左轮弹槽。弹药数读 `Ammo`，转膛和补弹预览不参与战斗判定 |
 | [Editor](Assets/Duel/Editor) | DuelImporter 管理贴图导入。DuelEditor 提供校验和构建菜单。CombatChecks 包含纯逻辑检查 |
 
-**保持判定可重演。** Duel.Core 不引用 Unity。规则只接收按键和整数逻辑帧，禁止从实际帧率、动画回调、相机位置、音效播放状态读取战斗结果。局内回放每帧用一个 `ushort` 保存双方逻辑输入，低 8 位是 P1，高 8 位是 P2。两侧的 8 位均已用满，W 占各自的第 8 位。若增加独立战斗按键，同步调整 `Key` 的底层类型、记录格式、重演解码、策略栏和录屏读写。F3 从相同开局重演，不会再次调用策略。当前只支持本机本局。
+**保持判定可重演。** Duel.Core 不引用 Unity。规则只接收按键和整数逻辑帧，禁止从实际帧率、动画回调、相机位置、音效播放状态读取战斗结果。局内回放每帧用 `DuelInput` 保存双方逻辑输入，每人一个 `ushort`。跳跃为 256，下穿为 512。F3 以原场地和阵容重演，不会再次调用策略。F7 切换场地并清空本局记录。核心层的 `Match.New` 保持默认平地，游戏由 DuelRunner 在开始时设置 `Platforms`，默认开启。
 
-**改键只影响输入和提示。** 角色包的 button、chord 沿用 J、K、L 表示轻击、重击、技能。卡里的 special 是 L，`Key.Special` 是强化和补给用的 W。启动先读本机 `ProjectDuel.Keyboard.v2`，没有时加载 v1，保留旧 16 项，把第一个空闲的 W、E、Q、左 Shift 或其他默认键分给新操作。保存后写 v2。更新提示时核对实战和观战底栏、双键派生、补给、解控、训练、特写和字幕，确认旧配置已经占用 W 时也能正常换键。开场、训练及暂停时显示全键位，交战时底栏只留战斗键和 Esc。
+**改键只影响输入和提示。** 角色包的 button、chord 沿用 J、K、L 表示轻击、重击、技能。卡里的 special 是 L，`Key.Special` 是强化和补给用的 W。启动先读本机 `ProjectDuel.Keyboard.v3`，再依次尝试 v2、v1。迁移时把原默认空格木桩移到 T，新按键避开自定义绑定。保存后写 v3。更新时检查 20 个操作、观战双侧提示、训练木桩、空格跳跃、S 下穿、F7 切场及旧键位冲突。
+
+## 修改空战
+
+1. 给新招式核对 `CanAir`、`AirPath` 和 `StrikeBand`。需要踩地的段在启动前拦截，禁止吃掉体力、能量或弹药。未来确需滞空时在 AirPath 配置有限的 HangFrames，现有角色都为 0。动画播放和镜头只能读取结果。
+2. 高度统一读 `Fighter.Y`。不要再叠加 `Drift.Height`。起手跟脚点，命中火花跟 `Feedback.Y`，残影留在采样时的世界坐标。利用 F1、训练和录像校对真实刀光与判定外框。
+3. 每次改动运行 [AirChecks.cs](Assets/Duel/Editor/AirChecks.cs) 所在的 CombatChecks、键位和策略回放检查。看独立版 smoke 的 jump、platform、platformExit、airBoxes、airClash。试一次双平台落地、下穿、墙角越身和 F7 平地重开。固定输入比较高处和地面的效果，确认命中停顿不中途落地，空挥不触发完美闪。
 
 ## 增加一段动作
 
@@ -75,7 +84,7 @@
 
 - 解象从 L、子弹贯穿从 K、完整「闭嘴」从 J 命中派生。禁止再加方向直出。其他路线看 [招式表](Docs/Design.md#手搓与预输入)。方向起手和命中双键分叉最多同时按两个键。解兔只由瓦伦希娜完美闪避后派生，空闪、纯绕背、普通 L 和普通接段都不能触发。由 MoveBook.Manual 决定每一拍，下一拍只读新按键。按住 L 不应自动打完。旧的普通单键长按路线要保持可用。
 - K 的后半段前摇不能撤回。普通取消即使穿身也要满 20 帧，完美闪避或主动绕背第 11 帧起可攻击。完美判定在穿身改站位前检查正面武器与本体、起点两处的交集。提前出刀的角色不能保留无敌。
-- U 复用防御输入。格挡不能打断其他动作。U 预输入保留 5 个非停顿帧，只能普通防御。完美格挡须在自由状态新按下。主动解控只认窗口内新按下的一次。停顿内短按要记录，持续按住不能在第三击自动触发。用 `EscapeWindow` 检查第三击后的时机，用 `CanEscape` 同时检查能量豆和冷却。成功扣 1 颗，保留下一颗的进度和受击结算余数，冷却 300 个有效战斗帧，停顿和特写期间冻结。训练木桩的长按空格路线和电脑都要走真实按键与输入回放。
+- U 复用防御输入。格挡不能打断其他动作。U 预输入保留 5 个非停顿帧，只能普通防御。完美格挡须在自由状态新按下。主动解控只认窗口内新按下的一次。停顿内短按要记录，持续按住不能在第三击自动触发。用 `EscapeWindow` 检查第三击后的时机，用 `CanEscape` 同时检查能量豆和冷却。成功扣 1 颗，保留下一颗的进度和受击结算余数，冷却 300 个有效战斗帧，停顿和特写期间冻结。训练木桩的长按 T 路线和电脑都要走真实按键与输入回放。
 - 格挡用体力。先判完美格挡，体力为 0 也能无伤恢复 10 点。普通格挡时体力至少 8 点则扣 8 点，按本段已取整的直接伤害乘 20% 向下取整，正伤害至少为 1，先扣护盾。只给防守方格挡收益，不重复结算命中或受击的能量，不触发武器命中效果。体力不足 8 点则扣至 0，破防承受完整一击、40 帧硬直及命中效果。重点复测 7 点和 8 点体力、零伤害与 1 至 4 点伤害的边界。
 - 举防回体应慢于正常走位。验证完美闪避时，先确认攻击生效、方向和距离，连续多帧只返一次体力。
 - **分清 W 和 U。** U 只负责格挡与解控。W 配合攻击可强化一段，长按不重复扣弹。松开后在站立、走动时重新长按，缺弹时用 30 个有效帧装满五发，破盾禁盾结束后用 60 帧开 600 点盾。持有两种能力的角色先装弹，再从零计开盾进度。复测边后退边装弹、最后一帧受击或改按防御、禁盾 480 帧和提前松键。左轮预亮时不能提前发放弹药。
@@ -139,7 +148,7 @@
 
 ## 实机录制与表现检查
 
-- 在 Windows 构建中传入 `-duelShowcase <空输出目录>`。事先在该目录放入 `inputs.bin`，输出文件 `video.rgb` 和 `audio.f32` 不能已经存在。按场次依次写入小端字节流，每场头部为双方角色编号各 1 字节、双方初始横坐标各 2 字节、双方初始能量各 1 字节（兼容旧格式，写 0 至 100 的整数百分比，50 表示 1.5 颗，100 表示 3 颗）和帧数 2 字节。之后每帧按 P1、P2 顺序各 1 字节，位定义见 [Key](Assets/Duel/Core/MoveBook.cs)。角色编号 0 为瓦伦希娜，1 为维吉里乌斯。战斗仍由 Fight.Step 驱动。
+- 在 Windows 构建中传入 `-duelShowcase <空输出目录>`。事先在该目录放入 `inputs.bin`，输出文件 `video.rgb` 和 `audio.f32` 不能已经存在。新版文件开头写一次 ASCII `DUL2`。每场依次写双方角色编号各 1 字节、双方初始横坐标各 2 字节、初始能量百分比各 1 字节（0 至 100）、帧数 2 字节、双平台开关 1 字节。之后每帧按 P1、P2 顺序各写 2 字节，均为小端，位定义见 [Key](Assets/Duel/Core/MoveBook.cs)。没有文件头的旧录像仍按平地、无开关、每人每帧 1 字节读取。编号 0 为瓦伦希娜，1 为维吉里乌斯。战斗由 Fight.Step 驱动。
 - 画面是所选分辨率的 RGB24，第一行在下，每秒 60 帧。音频按游戏里的台词、音效触发帧和音量混合，48 kHz 双声道浮点小端。转码时垂直翻转画面，核对声画时长、双方攒满 3 颗时的同框效果、刀柄换弹、心焰和绽放特写。仅将 MP4 留在 Recordings，清理本次的原始帧和音轨。展示预置能量豆的段落与从 0 颗开始的对局须区分说明。
 - [绽放导入脚本](Tools/ImportEgo.cjs) 从用户模组提取图集和分镜，需要 Node.js 和 sharp。普通拉取工程无需重新生成。心焰当前沿用双方模组共有的旧版 20 帧 glow 序列，来源按维吉尔目录登记。新版双层心光待接入，见下文。交接时运行 `Tools/Verify-Resources.ps1` 核对资源清单，注意角色身份与动作所属形态。
 

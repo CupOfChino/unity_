@@ -8,9 +8,11 @@ namespace Duel.Core
         uint random;
         int ticks, dashTicks;
         Key held, dash;
+        AirTactics air;
         public Sparring(uint seed)
         {
             random = seed; ticks = dashTicks = 0; held = dash = 0;
+            air = new AirTactics(seed);
         }
 
         int Roll(int n)
@@ -34,7 +36,7 @@ namespace Duel.Core
             Fighter self = m.Self, other = m.Opponent;
             if (m.Intro > 0)
             {
-                if (m.Intro == 1 && self.Free && other.IsSuper)
+                if (m.Intro == 1 && self.Free && !self.Airborne && other.IsSuper)
                 {
                     ticks = 22; dashTicks = 0;
                     return held = Roll(100) < 40 ? Key.Guard : 0;
@@ -55,6 +57,7 @@ namespace Duel.Core
                 {
                     var fork=self.ManualStep==1 ? self.Kit.Branch(self.Skill) : null;
                     if(fork!=null && self.Stamina>=fork.Cost && Roll(2)==0) return held=fork.Chord;
+                    if(!AirTactics.CanLink(m,MoveBook.Manual(self.Manual,self.ManualStep))) return held=0;
                     if(self.Manual==Route.Elephant && self.ManualStep==2 && self.Ammo>0)
                         return held=self.RouteKey|Key.Special;
                     return held=self.RouteKey;
@@ -75,6 +78,20 @@ namespace Duel.Core
             {
                 if (self.Confirm) ticks = 0;
                 return held;
+            }
+            // A rising blade can intercept a high opponent before a flat stab could reach.
+            if (self.Free && !self.Airborne && self.JumpStart==0 && self.LandLag==0 &&
+                other.Airborne && !other.Stunned && other.Y>self.Y+Fight.BodyHeight && other.SpeedY>=-12 &&
+                Math.Abs(self.X-other.X)<480 && self.Kit.Command(-1,Key.K,self.Charged)==Route.Burn &&
+                self.Stamina>=Roster.RouteOf(Route.Burn).Cost)
+            {
+                dashTicks=ticks=0;
+                return held=Key.K | (self.X<other.X?Key.Left:Key.Right);
+            }
+            if (air.Decide(m,out Key movement))
+            {
+                dashTicks=ticks=0;
+                return held=movement;
             }
             if (self.Free && self.CanResupply && !other.Staggered &&
                 (self.Shield == 0 && self.Kit.BloodShield || self.Kit.Weapon == Weapon.Palermo && self.Ammo <= 2) &&
@@ -110,14 +127,21 @@ namespace Duel.Core
             int roll = Roll(100);
             if (self.Attacking)
             {
+                if (self.Confirm && !self.Move.Ender && self.Airborne)
+                {
+                    if (AirTactics.CanLink(m,self.Move.Chain(self.RouteKey))) return held=self.RouteKey;
+                    return held=self.Stamina>=5 && Fight.CanAir(self.Move.Light)?Key.J:Key.None;
+                }
                 if (self.Confirm && !self.Move.Ender && self.Stamina < 15)
                     return held = self.RouteKey;
-                if (!self.Move.Ender && self.Spent && roll >= 91 && self.Stamina >= 40 && self.DodgeLock == 0)
+                if (!self.Move.Ender && self.Spent && roll >= 91 && self.Stamina >= 40 && self.DodgeLock == 0 &&
+                    (!self.Airborne || !self.AirDodgeUsed))
                     return held = Key.Dodge | away;
                 if (self.Confirm && !self.Move.Ender && roll < 82)
                     return held = roll < 29 ? Key.J : roll < 56 ? Key.K : Key.L;
                 return held = 0;
             }
+            if (self.Airborne) return held=0;
             if (self.Free && self.Stamina < 15)
             {
                 if (other.Attacking && d < 490 && roll < 65) return held = Key.Guard;

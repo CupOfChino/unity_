@@ -33,7 +33,7 @@ namespace Duel.View
             float scale=249*EgoUnit/Mathf.Max(frameArt.rect.width,frameArt.rect.height);
             float opacity=m.Intro>0?.18f:f.Attacking||f.Stunned?.33f:
                           f.Charged?.54f:f.Shield>0?.68f:.76f;
-            ReadyLayer(view,frameArt,-4,f.X,f.Drift.Height+82*EgoUnit,scale,0,
+            ReadyLayer(view,frameArt,-4,f.X,f.Y+82*EgoUnit,scale,0,
                        opacity*actor.color.a,f.Face<0);
         }
 
@@ -66,14 +66,14 @@ namespace Duel.View
                 if(f.Charged)
                 {
                     int n=m.Frame*16/Fight.Rate%48;
-                    float y=f.Drift.Height+.025f*Height;
+                    float y=f.Y+.025f*Height;
                     ReadyLayer(view,readyRear[n],-2,f.X,y,Height/128f,0,1);
                     ReadyLayer(view,readyFront[n],6,f.X,y,Height/128f,0,1);
                     if(actor.sprite==poses[0]["idle"])
                     {
                         // The edge shimmer in the source atlas is cropped from (-12,286).
                         float x=f.X+(actor.flipX?-1:1)*(66-actor.sprite.pivot.x)*BodyScale;
-                        float bladeY=f.Drift.Height+(actor.sprite.rect.height-369-actor.sprite.pivot.y)*BodyScale;
+                        float bladeY=f.Y+(actor.sprite.rect.height-369-actor.sprite.pivot.y)*BodyScale;
                         ReadyLayer(view,readyBlade[n],5,x,bladeY,BodyScale,0,1,actor.flipX);
                     }
                 }
@@ -91,7 +91,7 @@ namespace Duel.View
             float progress=f.ResupplyTicks/(float)PlatformEffects.ReloadTime;
             int frame=(int)(progress*48)%48;
             float x=f.X-f.Face*(running?108:124)*BodyScale;
-            float y=f.Drift.Height+(running?222:246)*BodyScale;
+            float y=f.Y+(running?222:246)*BodyScale;
             float scale=.58f+.25f*Mathf.Sin(progress*Mathf.PI);
             float spin=progress*2*Mathf.PI;
             float rise=y-19+progress*36;
@@ -124,7 +124,7 @@ namespace Duel.View
                 float squeeze=side*gap<=0?0:1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.7f,1.6f,Mathf.Abs(gap)/Height));
                 float x=f.X+side*Height*radius*(1-.62f*squeeze);
                 width*=1-.28f*squeeze;
-                float y=f.Drift.Height+Height*(rise*1.42f-.065f);
+                float y=f.Y+Height*(rise*1.42f-.065f);
                 float opacity=fade*(f.Attacking?.72f:1f);
                 int order=depth>0 && squeeze<.6f?6:-2;
                 var pearl=EgoSprite("ego-pearl",5+(int)(pulse*15));

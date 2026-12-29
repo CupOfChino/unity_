@@ -1,13 +1,33 @@
+using System.IO;
+using Duel.Core;
 #if !UNITY_EDITOR
 using System;
 using System.Collections;
-using System.IO;
-using Duel.Core;
 using System.Collections.Generic;
 using UnityEngine;
+#endif
 
 namespace Duel.View
 {
+    // Keep each player's complete logical mask on replay, including Jump and Down.
+    public readonly struct DuelInput
+    {
+        public readonly Key One, Two;
+        public DuelInput(Key one,Key two) { One=one; Two=two; }
+
+        // DUL2 is a single file prefix. Legacy showcases used headerless pairs of bytes.
+        public static bool ReadWideHeader(BinaryReader reader)
+        {
+            if(reader.ReadUInt32()==0x324C5544) return true;
+            reader.BaseStream.Position-=4;
+            return false;
+        }
+        public static DuelInput Read(BinaryReader reader,bool wide) => wide
+            ? new DuelInput((Key)reader.ReadUInt16(),(Key)reader.ReadUInt16())
+            : new DuelInput((Key)reader.ReadByte(),(Key)reader.ReadByte());
+    }
+
+#if !UNITY_EDITOR
     public sealed partial class DuelRunner
     {
         // Optional deterministic footage export. No external executable is launched by the game.
@@ -92,14 +112,16 @@ namespace Duel.View
             stage.Voice.ExportSound=mixer.Add;
             try
             {
+                bool wide=DuelInput.ReadWideHeader(reader);
                 while(reader.BaseStream.Position<reader.BaseStream.Length)
                 {
-                    // At scene boundaries only set seats, positions and starting gauges.
+                    // At scene boundaries only set seats, positions, gauges and arena.
                     // All movement, form changes and damage must originate from live keys.
                     first=(Role)reader.ReadByte();
                     second=(Role)reader.ReadByte();
                     int x=reader.ReadUInt16(),y=reader.ReadUInt16();
                     int p=reader.ReadByte(),q=reader.ReadByte(),ticks=reader.ReadUInt16();
+                    platforms=wide && reader.ReadBoolean();
                     Begin(false);
                     mixer.Reset();
                     started=true;
@@ -108,8 +130,9 @@ namespace Duel.View
                     hud.Reset(match);
                     for(int i=0;i<ticks;i++)
                     {
-                        held=(Key)reader.ReadByte();
-                        Step(held,(Key)reader.ReadByte());
+                        var keys=DuelInput.Read(reader,wide);
+                        held=keys.One;
+                        Step(keys.One,keys.Two);
                         clock=frame/(float)Fight.Rate;
                         stage.Draw(match,clock);
                         yield return end;
@@ -136,5 +159,5 @@ namespace Duel.View
             Application.Quit();
         }
     }
-}
 #endif
+}

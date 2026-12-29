@@ -27,7 +27,7 @@ namespace Duel.View
             {
                 float x=BindingMenu.Area(BindingMenu.Rows*col).x;
                 Gem(x+7,179,10,gold);
-                Label(x+26,179,200,col==0?"战斗与训练":"对局与辅助",21,gold,TextAnchor.MiddleLeft,true);
+                Label(x+26,179,200,col==0?"战斗与移动":"对局与训练",21,gold,TextAnchor.MiddleLeft,true);
                 Box(x+152,178,308,2,Hex(0x594432));
             }
 

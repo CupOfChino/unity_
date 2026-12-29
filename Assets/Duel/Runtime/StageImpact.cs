@@ -52,15 +52,15 @@ namespace Duel.View
             impactLife=Mathf.Min(stop+3,12);
             kickDelay=kick ? stop : 0;
 
-            if(axis.y<-.5f)
+            if(axis.y<-.5f && (target.Y==0 || target.OnPlatform))
             {
                 // Continue the cut into the floor, under the characters.
                 for(int side=-1;side<=1;side+=2)
-                    Spawn("dust",target.X+side*82,29,side,heavy?470:290,-1,0,.84f,17,2);
+                    Spawn("dust",target.X+side*82,target.Y+29,side,heavy?470:290,-1,0,.84f,17,2);
             }
             if(kick)
             {
-                Spawn("dust",target.X,34,source.Face,630,-1,0,.88f,17,stop);
+                if(!source.Airborne)Spawn("dust",source.X+source.Face*134,source.Y+34,source.Face,630,-1,0,.88f,17,stop);
                 Spawn("streak",target.X+source.Face*152,height,source.Face,870,8,13*source.Face,.72f,9,stop);
             }
         }

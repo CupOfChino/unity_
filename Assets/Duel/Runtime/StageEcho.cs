@@ -43,7 +43,7 @@ namespace Duel.View
             public void Capture(Fighter f,Sprite sprite,bool flip)
             {
                 if(sprite==null) { Reset(); return; }
-                X=f.X; Y=f.Drift.Height;
+                X=f.X; Y=f.Y;
                 view.transform.localPosition=new Vector3(X,900-Floor+Y,0);
                 view.transform.localRotation=Quaternion.Euler(0,0,Lean(f));
                 material.mainTexture=sprite.texture;
@@ -150,7 +150,7 @@ namespace Duel.View
             Spawn("streak",x,y,-direction,1180,13,20*direction,.94f,11);
             Spawn("streak",x,y,direction,820,12,20*direction,.72f,14,2);
             Spawn("spark",x,y,-direction,484,10,22*direction,.73f,14);
-            Spawn("dust",x,38,-direction,425,-2,0,.83f,18,2);
+            if(!f.Airborne)Spawn("dust",x,echo.Y+38,-direction,425,-2,0,.83f,18,2);
         }
     }
 }

@@ -11,9 +11,10 @@ public static class StrategyChecks
         if(!ok) throw new InvalidOperationException("Strategy check failed: "+reason);
     }
 
-    static void Round(StrategyPlan plan)
+    static void Round(StrategyPlan plan,bool platforms=false)
     {
         var m=Match.New(plan.First,plan.Second);
+        m.Platforms=platforms;
         var replay=m;
         var left=plan.Left.Create();
         var right=plan.Right.Create();
@@ -29,8 +30,8 @@ public static class StrategyChecks
             var two=right.Next(b);
             Check(one==restart.Next(a) && two==again.Next(b),"deterministic input");
             Fight.Step(ref m,one,two);
-            ushort tape=(ushort)((int)one | ((int)two<<8));
-            Fight.Step(ref replay,(Key)(tape&255),(Key)(tape>>8));
+            var tape=new DuelInput(one,two);
+            Fight.Step(ref replay,tape.One,tape.Two);
         }
         Check(m.Over && m.Equals(replay),"round and tape");
     }
@@ -113,6 +114,7 @@ public static class StrategyChecks
         var mirror=new StrategyPlan(Strategies.Dragon,Role.Verg,Strategies.Dragon,Role.Verg);
         Check(mirror.First==Role.Val && mirror.Second==Role.Val,"dedicated fighters");
         Round(StrategyPlan.Watch());
+        Round(StrategyPlan.Watch(),true);
         Round(new StrategyPlan(Strategies.Computer,Role.Verg,Strategies.Dragon,Role.Val));
         Round(mirror);
         PracticeRound(Role.Val);

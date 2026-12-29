@@ -47,7 +47,7 @@ namespace Duel.View
             // Keep pairs together at either wall. Older groups move up when
             // another hit bursts within the same 1.03 second display window.
             x=Mathf.Clamp(x,122,1478);
-            float center=stage.GroundY-(156+f.Drift.Height)*stage.Projection;
+            float center=stage.GroundY-(156+f.Y)*stage.Projection;
             float age=(frame-rows[rows.Count-1].Frame)/(float)Fight.Rate;
             float rise=24f*Mathf.Clamp01(age/BurstLifetime);
             float scaleY=Mathf.Min(1,354f/(78*rows.Count));

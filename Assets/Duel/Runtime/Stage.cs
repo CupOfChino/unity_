@@ -10,6 +10,7 @@ namespace Duel.View
         [Serializable] class Rig { public Pose[] poses; }
         [Serializable] class Pose { public string key; public int x, y, gripX, gripY, eyeX, eyeY; }
         public const int Floor = 642;
+        const int MaxFloor = 716, TopMargin = 213;
         const float BodyScale = 0.66f;
         readonly Camera cam;
         readonly Transform parent;
@@ -45,7 +46,9 @@ namespace Duel.View
             bg = Renderer("Hall", -128);
             bg.sprite = Load("Hall");
             // Place the hall once in world space. Panning reveals more of the same continuous floor.
-            float roomScale=(Fight.Width+144f)/bg.sprite.rect.width;
+            // Leave ceiling for the highest dual-platform shot plus camera recoil.
+            float roomScale=Mathf.Max((Fight.Width+144f)/bg.sprite.rect.width,
+                (Fight.Width*MaxFloor/1600f+56)/(216+bg.sprite.rect.height*.5f));
             bg.transform.position = new Vector3(Fight.Width/2f,900-Floor+216*roomScale,0);
             bg.transform.localScale = Vector3.one * roomScale;
             var rig = JsonUtility.FromJson<Rig>(Resources.Load<TextAsset>("Duel/rig").text);
@@ -75,6 +78,7 @@ namespace Duel.View
                 shadow[i].sprite=contact;
                 shadow[i].transform.localScale=new Vector3(2.55f,1.48f,1);
             }
+            SetupGalleries();
             SetupEffects();
             SetupMotion();
             SetupCostumes();
@@ -109,7 +113,7 @@ namespace Duel.View
         }
         public void Reset()
         {
-            NoticeTime=launch=0; zoom=shake=viewWidth=contrast=0;
+            NoticeTime=launch=0; zoom=shake=viewWidth=viewLift=contrast=0;
             last1=last2=default;
             snapshots[0]=snapshots[1]=default;
             foreach(var p in particles) { p.duration=0; p.renderer.enabled=false; }
@@ -147,7 +151,7 @@ namespace Duel.View
             contrast*=.86f;
             Winding(m.P1,1); Winding(m.P2,2);
             Fuse(m.P1,m.P2,last1); Fuse(m.P2,m.P1,last2);
-            bool touching=Math.Abs(m.P1.X-m.P2.X)<=Fight.Gap+2;
+            bool touching=Math.Abs(m.P1.X-m.P2.X)<=Fight.Gap+2 && Math.Abs(m.P1.Y-m.P2.Y)<Height;
             bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
             BreakableEcho(0,m.P1,last1,(e.PerfectDodges&1)!=0,e.Kind==Contact.Escape && e.Source>0);
             BreakableEcho(1,m.P2,last2,(e.PerfectDodges&2)!=0,e.Kind==Contact.Escape && e.Source<0);
@@ -180,15 +184,15 @@ namespace Duel.View
             shake*=.77f; zoom*=.86f;
             if(e.Kind!=Contact.Clash && e.Kind!=Contact.Parry)
             {
-                if (e.Swing1) Swing(e.Move1,m.P1,m.P2,e);
-                if (e.Swing2) Swing(e.Move2,m.P2,m.P1,e);
+                if (e.Swing1) Swing(e.Move1,m.P1,m.P2,e,1);
+                if (e.Swing2) Swing(e.Move2,m.P2,m.P1,e,2);
             }
             StepDust(m.P1); StepDust(m.P2);
             if(e.Kind==Contact.None) return;
             if(e.Kind==Contact.Escape)
             {
                 var actor=e.Source>0?m.P1:m.P2;
-                int center=actor.Drift.Height+145;
+                int center=actor.Y+145;
                 Notice=e.Source>0?"解控  ·  震退":"对手  ·  解控";
                 NoticeTime=42;
                 contrast=.85f; shake=17; zoom=.072f;
@@ -198,7 +202,7 @@ namespace Duel.View
                     Spawn("ink",e.X+dir*148,center,dir,480,-2,dir*13,.69f,15);
                     Spawn("spark",e.X,center,dir,540,6,dir*33,.72f,14);
                     Spawn("streak",e.X+dir*210,center,dir,935,7,dir*5,.63f,11);
-                    Spawn("dust",e.X+dir*370,38,dir,680,-1,0,.95f,23,6);
+                    if(!actor.Airborne)Spawn("dust",e.X+dir*370,actor.Y+38,dir,680,-1,0,.95f,23,6);
                 }
                 Voice.Sound(sounds["heavy"],.52f);
                 Voice.Sound(sounds["counter"],.36f);
@@ -208,8 +212,7 @@ namespace Duel.View
             bool hard=m.Stop>=8;
             Fighter source=e.Source>0?m.P1:m.P2;
             var victim=e.Source>0?m.P2:m.P1;
-            int lift=e.Source>0?m.P2.Drift.Height:m.P1.Drift.Height;
-            int height=steel?176:(m.Stop==14?183:151)+lift/2;
+            int height=e.Y>0?e.Y:steel?176+(source.Y+victim.Y)/2:victim.Y+(m.Stop==14?183:151);
             if(interrupted) StrikeImpact(source,victim,m.Stop,height,e);
             else
             {
@@ -251,7 +254,7 @@ namespace Duel.View
                 Spawn("streak",e.X,height,1,920,7,-12,.68f,12);
                 Spawn("streak",e.X,height,-1,605,8,58,.63f,10);
                 Spawn("spark",e.X,height,-1,840,9,80,.92f,21);
-                Native(val.Tracks(885121)[3],e.X,24,m.P1.Kit.Rig==0?m.P1.Face:m.P2.Face,.73f,0,.9f);
+                Native(val.Tracks(885121)[3],e.X,height-152,m.P1.Kit.Rig==0?m.P1.Face:m.P2.Face,.73f,0,.9f);
             }
             if (steel) Voice.Sound(sounds["heavy"],.54f);
             else if(m.Stop!=14) Voice.Sound(sounds["impact"],e.Kind==Contact.Block?.16f:.31f);
@@ -276,8 +279,8 @@ namespace Duel.View
 
         void StepDust(Fighter f)
         {
-            if(f.Age==1 && (f.Mode==Motion.Dash && f.Stride>0 || f.Mode==Motion.Evade || f.Attacking && f.Move.Travel>120))
-                Spawn("dust",f.X,50,f.Face,280,-1);
+            if(!f.Airborne && f.Age==1 && (f.Mode==Motion.Dash && f.Stride>0 || f.Mode==Motion.Evade || f.Attacking && f.Move.Travel>120))
+                Spawn("dust",f.X,f.Y+50,f.Face,280,-1);
         }
 
         public void Draw(Match m, float time)
@@ -287,10 +290,16 @@ namespace Duel.View
             cam.rect=ratio>1?new Rect((1-1/ratio)*.5f,0,1/ratio,1):new Rect(0,(1-ratio)*.5f,1,ratio);
             float cx=(m.P1.X+m.P2.X)*.5f;
             int distance=Math.Abs(m.P1.X-m.P2.X);
-            float width=Mathf.Max(2592+Mathf.Max(0,distance-480)*.26f,distance+450);
+            // Keep the hall floor fixed for ordinary hit arcs. A full jump from a
+            // balcony needs additional headroom above the ordinary camera envelope.
+            float high=Mathf.Max(m.P1.Y,m.P2.Y);
+            float headroom=(high+Height+8)*1600/(MaxFloor-TopMargin);
+            float width=Mathf.Max(3024+Mathf.Max(0,distance-480)*.28f,Mathf.Max(distance+450,headroom));
+            width=Mathf.Min(width,Fight.Width);
             float blend=viewWidth==0 ? 1 : 1-Mathf.Exp(-Time.unscaledDeltaTime*11);
             viewWidth=Mathf.Lerp(viewWidth,width,blend);
             viewX=Mathf.Lerp(viewX,cx,blend);
+            viewLift=Mathf.Lerp(viewLift,Mathf.Clamp((high-140)*.145f,0,MaxFloor-Floor),blend);
             var finisher=m.P1.IsSuper?m.P1:m.P2;
             float punch=finisher.IsSuper && finisher.FullRoute && !finisher.Spent
                 ? Mathf.SmoothStep(0,.39f,finisher.Age/(float)finisher.Move.Wind) : 0;
@@ -298,32 +307,35 @@ namespace Duel.View
                 punch=Mathf.SmoothStep(0,.26f,finisher.Age/36f);
             if(finisher.Skill==Skill.FuneralEnd && finisher.Attacking && !finisher.Spent)
                 punch=Mathf.Lerp(.26f,.39f,finisher.Age/(float)finisher.Move.Wind);
-            float actual=Mathf.Clamp(viewWidth/(1+zoom+punch),distance+404,Fight.Width);
+            float minimum=Mathf.Min(Fight.Width,Mathf.Max(distance+404,headroom));
+            float actual=Mathf.Clamp(viewWidth/(1+zoom+punch),minimum,Fight.Width);
             // Bound tracking lag by the actual room and both fighter positions.
             float margin=(actual-distance)*.5f-180;
             viewX=Mathf.Clamp(viewX,cx-margin,cx+margin);
             viewX=Mathf.Clamp(viewX,actual*.5f,Fight.Width-actual*.5f);
             cam.orthographicSize=actual*9f/32;
             var offset=ImpactOffset();
+            float framing=Mathf.Max(viewLift,Mathf.Min(MaxFloor-Floor,TopMargin+(high+Height)*Projection-Floor));
             cam.transform.position=new Vector3(viewX+offset.x+shake*Mathf.Sin(m.Frame*7.3f),
-                900-Floor+(Floor-450)/Projection+offset.y+shake*.6f*Mathf.Cos(m.Frame*5.4f),-10);
+                900-Floor+(Floor+framing-450)/Projection+offset.y+shake*.6f*Mathf.Cos(m.Frame*5.4f),-10);
             bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
-            bool touching=distance<=Fight.Gap+2;
-            DrawActor(0,m.P1,time,bind,touching);
-            DrawActor(1,m.P2,time+1.7f,bind,touching);
+            bool touching=distance<=Fight.Gap+2 && Math.Abs(m.P1.Y-m.P2.Y)<Height;
+            DrawGalleries(m);
+            DrawActor(0,m.P1,time,bind,touching,m.Platforms);
+            DrawActor(1,m.P2,time+1.7f,bind,touching,m.Platforms);
             DrawEgo(0,m,m.P1,m.P2);
             DrawEgo(1,m,m.P2,m.P1);
             if(m.Intro>0) Focus(m);
         }
-        void DrawActor(int i,Fighter f,float t,bool bind,bool touching)
+        void DrawActor(int i,Fighter f,float t,bool bind,bool touching,bool platforms)
         {
             var r=body[i];
             var pose=Appearance(f,bind,touching);
             r.sprite=pose.sprite;
             r.flipX=pose.flip;
             r.sortingOrder=f.Attacking?3:f.Stunned?0:1;
-            float breath=f.Mode==Motion.Idle?Mathf.Sin(t*3)*.007f:0;
-            float lift=f.Drift.Height;
+            float breath=f.Mode==Motion.Idle && !f.Airborne ? Mathf.Sin(t*3)*.007f:0;
+            float lift=f.Y;
             r.transform.SetPositionAndRotation(new Vector3(f.X,900-Floor+lift,0),
                 Quaternion.Euler(0,0,Lean(f)));
             r.transform.localScale=new Vector3(1-breath*.4f,1+breath,1)*BodyScale;
@@ -336,8 +348,9 @@ namespace Duel.View
                 float opacity=.55f+.45f*(1-Mathf.Cos(phase*Mathf.PI*2))*.5f;
                 r.color=new Color(1,1,1,opacity);
             }
-            shadow[i].transform.position=new Vector3(f.X,900-Floor-2,0);
-            float size=1-Mathf.Min(.38f,lift*.002f);
+            float surface=ShadowHeight(f,platforms);
+            shadow[i].transform.position=new Vector3(f.X,900-Floor+surface-2,0);
+            float size=1-Mathf.Min(.46f,(lift-surface)*.0013f);
             shadow[i].transform.localScale=new Vector3(2.55f*size,1.48f*size,1);
             shadow[i].color=new Color(1,1,1,size);
         }

@@ -60,7 +60,11 @@ namespace Duel.View
 
         static float Lean(Fighter f)
         {
-            float lift=Mathf.Min(27,f.Drift.Height*.17f);
+            // Pitch tracks velocity, not absolute altitude. Standing on a balcony
+            // must not cause a permanent knockback angle.
+            if(f.Airborne && (f.Mode==Motion.Idle || f.Mode==Motion.Walk))
+                return f.Face*Mathf.Clamp(7+f.SpeedY*.31f,-9,21);
+            float lift=f.Airborne && f.Stunned ? Mathf.Min(27,f.Drift.Height*.17f):0;
             if(!f.Staggered)return f.Face*lift;
             float landing=Mathf.Max(0,f.Age-22);
             float stagger=f.Kit.Rig==0?7:11;
@@ -76,6 +80,19 @@ namespace Duel.View
 
         PoseSample Appearance(Fighter f,bool bind,bool touching)
         {
+            if(!bind && (f.Mode==Motion.Idle || f.Mode==Motion.Walk) &&
+                (f.Airborne || f.JumpStart>0 || f.LandLag>0))
+            {
+                // Reserve sword swings, guard and hit poses for actual actions.
+                // The leap holds a single tucked stride instead of running in air.
+                if(f.Transformed)
+                    return new PoseSample {flip=f.Face<0,sprite=EgoSprite(
+                        !f.Airborne?"ego-brace":f.Rising?"ego-run":"ego-sink")};
+                bool val=f.Kit.Rig==0;
+                string key=val ? (f.Rising?"dash1":f.Airborne?"dash2":"finish_dash") :
+                    (!f.Airborne?"brace":f.Rising?"run":"sink");
+                return new PoseSample {sprite=ResolvePose(f,key),flip=Mirrored(f)};
+            }
             if (f.Transformed || f.Transforming) return EgoAppearance(f,bind,touching);
             var pose=bind?(f.Kit.Rig==0?"guard":"edge"):Beat.PoseOf(f);
             bool moving=f.Mode==Motion.Walk || f.Mode==Motion.Dash;
@@ -93,7 +110,7 @@ namespace Duel.View
         // Sample per combat tick, even if multiple ticks occur between rendered frames.
         void Echo(Fighter f,PoseSample pose,int life,float opacity,bool linear=false)
         {
-            var p=New(f.X,f.Drift.Height,pose.flip?-1:1,-1,life);
+            var p=New(f.X,f.Y,pose.flip?-1:1,-1,life);
             p.ghost=pose.sprite;
             p.angle=Lean(f);
             p.linearFade=linear;
@@ -107,8 +124,17 @@ namespace Duel.View
             PoseSample prior=snapshots[index],current=Appearance(now,bind,touching);
             snapshots[index]=current;
             int travel=now.X-previous.X;
-            if(previous.Drift.Height>0 && now.Drift.Height==0)
-                Spawn("dust",now.X,24,-now.Face,380,-1,0,.89f,18);
+            if(previous.Airborne && !now.Airborne)
+            {
+                bool crash=previous.Stunned && previous.SpeedY<-28;
+                for(int sign=-1;sign<=1;sign+=2)
+                    Spawn("dust",now.X+sign*41,now.Y+24,sign,crash?470:272,-1,0,crash?.96f:.72f,17);
+            }
+            if(previous.JumpStart>0 && now.Rising)
+            {
+                Spawn("dust",previous.X,previous.Y+22,-now.Face,385,-1,0,.87f,18);
+                Spawn("trail",previous.X,previous.Y+78,1,286,-2,90,.36f,8);
+            }
             if(prior.sprite!=null)
             {
                 bool passed=now.Crossed && (!previous.Crossed ||
@@ -144,27 +170,27 @@ namespace Duel.View
                     Fighter middle=previous;
                     middle.X=(now.X+previous.X)/2;
                     Echo(middle,prior,8,.62f,true);
-                    Spawn("trail",middle.X,152,now.Direction,970,4,0,.86f,11);
-                    Spawn("streak",middle.X,146,now.Direction,1150,8,now.Direction*4,.93f,10);
+                    Spawn("trail",middle.X,middle.Y+152,now.Direction,970,4,0,.86f,11);
+                    Spawn("streak",middle.X,middle.Y+146,now.Direction,1150,8,now.Direction*4,.93f,10);
                     Voice.Sound(sounds["rush"],.51f);
                 }
                 if(passed)
                 {
-                    Spawn("streak",(previous.X+now.X)*.5f,118,now.Direction,790,-1,0,.92f,12);
-                    Spawn("dust",now.X,31,now.Direction,350,-2,0,.92f,16);
+                    Spawn("streak",(previous.X+now.X)*.5f,now.Y+118,now.Direction,790,-1,0,.92f,12);
+                    if(!now.Airborne)Spawn("dust",now.X,now.Y+31,now.Direction,350,-2,0,.92f,16);
                 }
-                if(chase && Math.Abs(travel)>=38 && previous.Age==now.Move.Wind-5)
-                    Spawn("dust",previous.X,40,now.Face,410,-1,0,.88f,14);
+                if(chase && !previous.Airborne && Math.Abs(travel)>=38 && previous.Age==now.Move.Wind-5)
+                    Spawn("dust",previous.X,previous.Y+40,now.Face,410,-1,0,.88f,14);
                 if(quick && (tick%3==0 || Math.Abs(travel)>105))
                 {
                     int sign=Math.Sign(travel);
                     float span=Mathf.Max(320,Mathf.Abs(travel)+125);
-                    Spawn("trail",now.X-sign*span*.43f,115+now.Drift.Height,sign,span,-2,0,chase?.73f:.42f,8);
+                    Spawn("trail",now.X-sign*span*.43f,115+now.Y,sign,span,-2,0,chase?.73f:.42f,8);
                     if(chase && Math.Abs(travel)>70)
-                        Spawn("streak",now.X-sign*span*.66f,84+tick%3*35,sign,span*1.6f,-1,0,.55f,7);
+                        Spawn("streak",now.X-sign*span*.66f,now.Y+84+tick%3*35,sign,span*1.6f,-1,0,.55f,7);
                 }
-                if(step && travel!=0 && !touching)
-                    Spawn("dust",previous.X-60*now.Face,23,now.Face,215,-2,0,.70f,18);
+                if(step && travel!=0 && !touching && !previous.Airborne)
+                    Spawn("dust",previous.X-60*now.Face,previous.Y+23,now.Face,215,-2,0,.70f,18);
             }
             previous=now;
         }

@@ -9,7 +9,8 @@ namespace Duel.View
 {
     public sealed partial class DuelRunner : MonoBehaviour
     {
-        readonly List<ushort> tape = new List<ushort>(7200);
+        readonly List<DuelInput> tape = new List<DuelInput>(7200);
+        bool platforms=true;
         Stage stage;
         DuelHud hud;
         readonly StrategyMenu strategies=new StrategyMenu();
@@ -65,6 +66,7 @@ namespace Duel.View
             if(!fromTape) tape.Clear();
             var plan=strategies.Active;
             match=Match.New(plan?.First ?? first,plan?.Second ?? second,training);
+            match.Platforms=platforms;
             if(training && stock) match.P1.EnergyUnits=Fight.EnergyCapacity;
             leftBot=rightBot=null;
             if(!fromTape && !training)
@@ -163,6 +165,7 @@ namespace Duel.View
 
             var layout=bindings.Active;
             if(WasPressed(layout[DuelAction.Debug])) debug=!debug;
+            if(WasPressed(layout[DuelAction.Arena])) { platforms=!platforms; Begin(false); return; }
             // A role-specific strategy must never inherit the ordinary role rotation.
             if(strategies.Active==null)
             {
@@ -209,9 +212,9 @@ namespace Duel.View
             if(replay)
             {
                 if(cursor>=tape.Count) { pause=true; return; }
-                ushort both=tape[cursor++];
-                key=(Key)(both&255);
-                cpu=(Key)(both>>8);
+                var both=tape[cursor++];
+                key=both.One;
+                cpu=both.Two;
             }
             else
             {
@@ -219,7 +222,7 @@ namespace Duel.View
                 if(leftBot!=null) key=leftBot.Next(new StrategyFrame(match,true));
                 cpu=training?DummyKey():rightBot.Next(new StrategyFrame(match,false));
                 dummyAttack=false;
-                tape.Add((ushort)((int)key|((int)cpu<<8)));
+                tape.Add(new DuelInput(key,cpu));
             }
             Step(key,cpu);
         }
@@ -248,6 +251,34 @@ namespace Duel.View
         {
             for(int i=0;i<5;i++) yield return null;
             yield return Capture(directory,"arena");
+            started=true;
+            Step(Key.Jump,Key.Jump);
+            for(int i=0;i<22;i++) Step(0,0);
+            if(!match.P1.Airborne || match.P1.Y<=Fight.PlatformHeight)
+                { Debug.LogError("Jump apex missing"); Application.Quit(57); yield break; }
+            yield return Capture(directory,"jump");
+            for(int i=0;i<33;i++) Step(0,0);
+            if(!match.P1.OnPlatform || !match.P2.OnPlatform)
+                { Debug.LogError("Missing platform landing"); Application.Quit(58); yield break; }
+            yield return Capture(directory,"platform");
+            Step(Key.Down,Key.Jump);
+            for(int i=0;i<12;i++) Step(0,0);
+            if(match.P1.Y>=Fight.PlatformHeight || match.P2.Y<=Fight.PlatformHeight)
+                { Debug.LogError("Platform exit missing"); Application.Quit(59); yield break; }
+            yield return Capture(directory,"platformExit");
+            Begin(false); started=true;
+            match.P1.X=1710; match.P2.X=2090;
+            Step(Key.Jump,Key.Jump);
+            for(int i=0;i<12;i++) Step(0,0);
+            Step(Key.J,Key.J);
+            for(int i=0;i<5;i++) Step(0,0);
+            debug=true;
+            yield return Capture(directory,"airBoxes");
+            debug=false;
+            Step(0,0);
+            yield return Capture(directory,"airClash");
+            platforms=false;
+            Begin(false);
             // Full, partially spent and low-health shields on the two mirrored bars.
             started=true;
             match.P2.Hp=1500;
@@ -320,12 +351,14 @@ namespace Duel.View
                 Debug.Log("[Duel] Third fighter fixture passed");
                 Begin(false);
             }
-            started=true;
-            for(int n=0;n<235;n++) Advance(n%54<30?Key.Right:Key.J|Key.Special);
+            platforms=true;
+            Begin(false); started=true;
+            for(int n=0;n<235;n++) Advance(n==0?Key.Jump:n==48?Key.Down:n<54?0:n%54<30?Key.Right:Key.J|Key.Special);
             Match original=match;
             Begin(true);
             while(cursor<tape.Count && !match.Over) Advance(0);
             if(!original.Equals(match)) { Debug.LogError("Replay mismatch"); Application.Quit(5); yield break; }
+            platforms=false;
             Begin(false);
             started=true;
             for(int n=0;n<12;n++) Step(Key.Left,Key.Right);

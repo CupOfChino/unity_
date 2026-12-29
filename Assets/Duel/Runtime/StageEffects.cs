@@ -32,7 +32,9 @@ namespace Duel.View
             public float angle;
         }
         readonly Particle[] particles=new Particle[128];
-        int windingBody;
+        // The original timelines use local offsets from the feet. Only while
+        // sampling those tracks, project them from the actor or contact plane.
+        int bladeOwner,bladeY,hitOffset;
         Material regular, silhouette;
 
         void SetupEffects()
@@ -55,8 +57,8 @@ namespace Duel.View
             slot=(slot+1)%particles.Length;
             if(p.ghost!=null) p.renderer.sharedMaterial=regular;
             p.linearFade=false;
-            p.frames=null; p.native=null; p.ghost=null; p.follow=windingBody;
-            p.face=face; p.x=x; p.y=y; p.growth=p.dx=p.dy=p.angle=0;
+            p.frames=null; p.native=null; p.ghost=null; p.follow=bladeOwner;
+            p.face=face; p.x=x; p.y=y+bladeY; p.growth=p.dx=p.dy=p.angle=0;
             p.duration=life; p.tick=-delay; p.stretch=1; p.tint=Color.white;
             p.flip=p.vertical=false;
             p.renderer.enabled=false;
@@ -119,8 +121,11 @@ namespace Duel.View
                 {
                     var f=p.follow==1?m.P1:m.P2;
                     var old=p.follow==1?last1:last2;
-                    if(f.Attacking && f.Skill==old.Skill && f.Face==old.Face && f.Age<=f.Move.Wind)
-                        p.x+=f.X-old.X;
+                    if(f.Attacking && f.Skill==old.Skill && f.Face==old.Face && f.Age<f.Move.Wind+f.Move.Active)
+                    {
+                        if(f.Age<=f.Move.Wind)p.x+=f.X-old.X;
+                        p.y+=f.Y-old.Y;
+                    }
                     else p.follow=0;
                 }
                 if(++p.tick>=p.duration){p.duration=0;p.renderer.enabled=false;}
@@ -137,6 +142,7 @@ namespace Duel.View
             // Keep the broad red wash behind the fighters. The cutting edge stays in front.
             int order=track.Group==2?10:track.Layer==4 || track.Layer==8?-2:5;
             var p=New(origin,elevation,face,order,life,delay);
+            if(track.Group==2){p.y+=hitOffset;p.follow=0;}
             p.native=frames; p.pivot=track.Pivot;
             p.width=NativeUnit*scale*track.Scale; p.tint.a=alpha;
             Show(p);
@@ -146,7 +152,8 @@ namespace Duel.View
             var prior=actor==1?last1:last2;
             if(!f.Attacking || f.Age>=f.Move.Wind || prior.Skill==f.Skill && prior.Age==f.Age)return;
             if (egoParts.ContainsKey(f.Skill) || f.Transforming) return;
-            windingBody=actor;
+            bladeOwner=actor;
+            bladeY=f.Y;
             int before=f.Move.Wind-f.Age;
             if(f.Kit.Rig==0)
             {
@@ -160,9 +167,9 @@ namespace Duel.View
                 // Anchor the pre-swing ribbon to the advancing body.
                 foreach(var c in score[f.Skill])
                     if(c.delay<0 && Mathf.Min(-c.delay,f.Move.Wind)==before)
-                        VergCue(c,f.X,f.X+f.Face*190,f.Face,false,0);
+                        VergCue(c,f.X,f.X+f.Face*190,f.Face,false,0,f.Airborne);
             }
-            windingBody=0;
+            bladeOwner=bladeY=0;
         }
         void ValStrike(Skill id,Fighter f,int target,int dir,bool connected)
         {
@@ -193,38 +200,44 @@ namespace Duel.View
             if(id==Skill.Hare || id==Skill.Rabbit)
             {
                 Native(val.Tracks(885124)[3],origin,0,dir,.79f,0,.9f);
-                Spawn("spark",target,142,dir,455,9);
+                Spawn("spark",target,142+hitOffset,dir,455,9);
             }
         }
 
-        void VergCue(Cue c,int actor,int target,int dir,bool hit,int wait)
+        void VergCue(Cue c,int actor,int target,int dir,bool hit,int wait,bool airborne)
         {
             if(c.anchor==1 && !hit)return;
+            if(airborne && c.id=="dust")return;
             float factor=474*BodyScale/184f;
             bool haze=c.id=="heat" || c.id=="light";
             float x=(c.anchor==0?actor:target)+dir*c.x*factor;
             bool under=c.back || c.id=="bands" || c.id=="kick" || (c.id=="lance" && c.size<225);
             int order=under?-2:c.id=="ink"?7:c.anchor==1?9:6;
             var p=New(x,c.y*factor,dir,order,c.life,wait);
+            if(c.anchor==1){p.y+=hitOffset;p.follow=0;}
             p.frames=clips[c.id]; p.angle=c.angle*dir; p.width=c.size*factor;
             p.flip=c.flip; p.vertical=c.vertical; p.stretch=c.stretch;
             p.dx=c.travel*factor*dir*.55f;p.dy=c.rise*factor*.55f;
             p.tint.a=c.alpha*(haze?.55f:c.id=="streak"?.68f:1);
             Show(p);
         }
-        void Swing(Skill skill,Fighter f,Fighter other,Feedback e)
+        void Swing(Skill skill,Fighter f,Fighter other,Feedback e,int actor)
         {
             if (egoParts.ContainsKey(skill) || skill==Skill.Baptism) return;
             int dir=MoveBook.Passes(skill) && f.Confirm ? e.Direction:f.Face;
             int target=f.Confirm?other.X:f.X+dir*Mathf.Min(f.Move.Reach,220);
+            bladeOwner=actor;
+            bladeY=f.Y;
+            hitOffset=f.Confirm ? (e.Y>0?e.Y-150:other.Y)-bladeY : 0;
             if(f.Kit.Rig==0) ValStrike(skill,f,target,dir,f.Confirm);
             else
             {
                 foreach(var c in score[skill])
                     if(c.delay>=0 && (c.delay<8 || f.Confirm))
-                        VergCue(c,dir==f.Face?f.X:target-dir*150,target,dir,f.Confirm,c.delay);
+                        VergCue(c,dir==f.Face?f.X:target-dir*150,target,dir,f.Confirm,c.delay,f.Airborne);
                 if(skill==Skill.Silence && f.Confirm)launch=14;
             }
+            bladeOwner=bladeY=hitOffset=0;
             Voice.Sound(sounds[Beat.Of(skill).Sound],.52f);
         }
     }

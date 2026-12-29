@@ -3,10 +3,10 @@ using System;
 namespace Duel.Core
 {
     [Flags]
-    public enum Key : byte
+    public enum Key : ushort
     {
         None = 0, Left = 1, Right = 2, J = 4, K = 8, L = 16, Guard = 32, Dodge = 64, Special = 128,
-        Attacks = J | K | L
+        Jump = 256, Down = 512, Attacks = J | K | L
     }
 
     public enum Role { Val, Verg }

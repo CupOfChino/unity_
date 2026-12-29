@@ -31,9 +31,9 @@ namespace Duel.View
         DuelBindings Layout => bindings.Active;
         public Vector2 Pointer => BindingMenu.Pointer(canvas.worldCamera.pixelRect,Input.mousePosition);
         DuelBindings shown;
-        readonly string[] labels=new string[12];
-        readonly string[] tips = { "移动","轻击","重击","技能","格挡","闪避","强化","换人","训练","回放","重开","暂停" };
-        readonly Key[] keys = {Key.Left|Key.Right,Key.J,Key.K,Key.L,Key.Guard,Key.Dodge,Key.Special,0,0,0,0,0};
+        readonly string[] labels=new string[14];
+        readonly string[] tips = { "移动","轻击","重击","技能","格挡","闪避","强化","跳跃","下穿","换人","训练","回放","重开","暂停" };
+        readonly Key[] keys = {Key.Left|Key.Right,Key.J,Key.K,Key.L,Key.Guard,Key.Dodge,Key.Special,Key.Jump,Key.Down,0,0,0,0,0};
 
         static readonly string[] ranks = { "D","C","B","A","S","SS","SSS" };
         readonly Color[] colors = { Hex(0xb8a794), Hex(0xc0e5d6), Hex(0x8eddf6), Hex(0xffcd73),
@@ -427,7 +427,7 @@ namespace Duel.View
             float x=Mathf.Clamp(actor+(left?-offset:offset),min+halfWidth,max-halfWidth);
             if(burst && Mathf.Abs(x-actor)<158)
                 x=Mathf.Clamp(actor+(left?173:-173),115,1485);
-            float y=stage.GroundY-(324+f.Drift.Height)*stage.Projection-12;
+            float y=stage.GroundY-(324+f.Y)*stage.Projection-12;
             float top=303;
             float step=n>1?Mathf.Min(32,(638-top)/(n-1)):32;
             for(int i=0;i<n;i++)
@@ -579,7 +579,7 @@ namespace Duel.View
                 if(f.Attacking && f.Boosted) status="强化  ·  "+status;
                 Label(left?tx:tx+70,249,330,status,Fit(status,24,324),f.Protected?mint:accent,align,true);
             }
-            else if(showHelp && f.Free && f.CanResupply && (!f.NeedsAmmo || f.Ammo==0 || details || training)) SupplyHint(!f.NeedsAmmo,tx);
+            else if(showHelp && f.Free && !f.Airborne && f.CanResupply && (!f.NeedsAmmo || f.Ammo==0 || details || training)) SupplyHint(!f.NeedsAmmo,tx);
             if(f.Attacking && f.Skill==Skill.BloodBurst && (f.Age<=f.Move.Wind-6 || f.ChargeTicks>=16))
             {
                 float bx=left?tx+170:tx+98;
@@ -608,7 +608,7 @@ namespace Duel.View
         {
             if(!f.Staggered) return;
             float x=Mathf.Clamp(stage.ScreenX(f.X+f.Face*172),86,1514);
-            float y=stage.GroundY-(168+f.Drift.Height)*stage.Projection;
+            float y=stage.GroundY-(168+f.Y)*stage.Projection;
             float size=116+Mathf.Max(0,7-f.Age)*2;
             Box(x-size/2,y-size/2,size,size,Color.white,0,stagger);
             Label(x-81,y,162,"陷入混乱",22,Color.white,bold:true);
@@ -628,7 +628,7 @@ namespace Duel.View
             return units*size<=width?size:Mathf.Max(10,(int)(width/units));
         }
         string Button(DuelAction action) => Layout.Name(action);
-        void Legend(Key held,bool training,bool escape,in Fighter player,bool expanded)
+        void Legend(Key held,bool training,bool escape,in Fighter player,bool expanded,bool platforms)
         {
             Box(0,818,1600,82,Hex(0x0d0c10,.95f));
             Box(0,818,1600,2,Hex(0x876043));
@@ -636,32 +636,33 @@ namespace Duel.View
             {
                 shown=Layout;
                 labels[0]=Button(DuelAction.Left)+" "+Button(DuelAction.Right);
-                for(int i=1;i<=6;i++) labels[i]=Layout.Buttons(keys[i]);
-                labels[7]=Button(DuelAction.Swap);
-                labels[8]=Button(DuelAction.Training);
-                labels[9]=Button(DuelAction.Replay);
-                labels[10]=Button(DuelAction.Restart);
-                labels[11]="Esc";
+                for(int i=1;i<=8;i++) labels[i]=Layout.Buttons(keys[i]);
+                labels[9]=Button(DuelAction.Swap);
+                labels[10]=Button(DuelAction.Training);
+                labels[11]=Button(DuelAction.Replay);
+                labels[12]=Button(DuelAction.Restart);
+                labels[13]="Esc";
             }
             bool ammo=player.Kit.Weapon==Weapon.Palermo;
             bool special=ammo || player.Kit.BloodShield;
-            int count=(expanded?labels.Length:8)-(special?0:1)-(expanded && strategies.Active!=null?1:0);
+            int count=(expanded?labels.Length:10)-(special?0:1)-(platforms?0:1)-(expanded && strategies.Active!=null?1:0);
             float step=expanded?(1520-184-14)/(float)(count-1):142;
             float x=expanded?40:800-(170+step*(count-2)+96)*.5f;
             for(int i=0;i<labels.Length;i++)
             {
-                if(i==6 && !special || i==7 && strategies.Active!=null || !expanded && i>=7 && i!=labels.Length-1) continue;
+                if(i==6 && !special || i==8 && !platforms || i==9 && strategies.Active!=null ||
+                    !expanded && i>=9 && i!=labels.Length-1) continue;
                 bool down=(held&keys[i])!=0;
                 float width=i==0?Mathf.Clamp(labels[i].Length*13+16,55,118):
                     Mathf.Clamp(labels[i].Length*13+16,35,step-58);
                 Box(x,842,width,34,down?gold:Hex(0x231e1f));
                 Border(x,842,width,34,down?gold:brass);
                 Label(x,858,width,labels[i],Fit(labels[i],18,width-5),down?coal:gold,bold:true);
-                string tip=i==4&&escape?"解控":i==8&&training?"对战":
+                string tip=i==4&&escape?"解控":i==10&&training?"对战":
                     i==6 && !ammo?"开盾":i==6 && (player.ResupplyTicks>0 || player.Ammo==0)?"装弹":tips[i];
                 Label(x+width+8,858,44,tip,19,i==4&&escape?mint:ivory,TextAnchor.MiddleLeft);
                 x+=i==0?(expanded?184:170):step;
-                if(i==(special?6:5)) { Box(x-(expanded?3:25),842,1.5f,34,brass); if(expanded) x+=14; }
+                if(i==(platforms?8:7)) { Box(x-(expanded?3:25),842,1.5f,34,brass); if(expanded) x+=14; }
             }
         }
 
@@ -698,24 +699,26 @@ namespace Duel.View
         void DebugPanel(Stage stage,Fighter f,bool left)
         {
             float s=stage.Projection, y=stage.GroundY;
-            Border(stage.ScreenX(f.X-Fight.Gap/2),y-(285+f.Drift.Height)*s,Fight.Gap*s,285*s,f.Invincible?gold:mint,2);
+            Border(stage.ScreenX(f.X-Fight.Gap/2),y-(Fight.BodyHeight+f.Y)*s,Fight.Gap*s,Fight.BodyHeight*s,f.Invincible?gold:mint,2);
             if(f.Attacking)
             {
                 int x=f.X-(f.Face==-1?f.Move.Reach:0);
-                Box(stage.ScreenX(x),y-238*s,f.Move.Reach*s,167*s,f.Active?Hex(0xff4025,.32f):Hex(0xffce80,.12f));
-                Border(stage.ScreenX(x),y-238*s,f.Move.Reach*s,167*s,f.Active?red:brass,2);
+                Fight.StrikeBand(f,out int low,out int high);
+                Box(stage.ScreenX(x),y-high*s,f.Move.Reach*s,(high-low)*s,f.Active?Hex(0xff4025,.32f):Hex(0xffce80,.12f));
+                Border(stage.ScreenX(x),y-high*s,f.Move.Reach*s,(high-low)*s,f.Active?red:brass,2);
             }
             int px=left?58:1012;
             Box(px,703,530,104,Hex(0x000000,.86f));
-            if(f.Mode==Motion.Walk)
+            if(f.Mode==Motion.Walk && !f.Airborne)
             {
                 string gait=f.Stride==0?"停步":f.Running?"奔跑":f.Direction==f.Face?"行走":"后退";
-                Label(px,722,530,$"{gait}    持续 {f.Age+1} 帧    本段距离 {f.Stride}    X {f.X}",18,ivory);
+                Label(px,722,530,$"{gait}   持续 {f.Age+1} 帧   本段距离 {f.Stride}   X {f.X}   Y {f.Y}",18,ivory);
             }
             else
             {
                 string multiplier=f.Attacking?$"  ×{f.Move.Multiplier/(float)Move.MultiplierScale:0.####}":"";
-                string state=$"{f.Mode}  {f.Skill}{multiplier}   {f.Age} / {f.Length}    X {f.X}   Y {f.Drift.Height}";
+                string axis=f.JumpStart>0?"起跳":f.Airborne?(f.Rising?"上升":"下落"):f.OnPlatform?"平台":"地面";
+                string state=$"{axis}   {f.Mode}  {f.Skill}{multiplier}   {f.Age} / {f.Length}    X {f.X}   Y {f.Y}";
                 Label(px,722,530,state,Fit(state,18,514),ivory);
             }
             string resources=$"蓄能效率 {f.Style.PowerEfficiency}%    混乱 {f.Load}/{f.LoadLimit}    缓冲 {Layout.Buttons(f.Buffer)}/{f.GuardBuffer}    闪避 {f.DodgeLock}    评分 {f.Style.Points}";
@@ -793,7 +796,7 @@ namespace Duel.View
             {
                 DebugPanel(stage,m.P1,true); DebugPanel(stage,m.P2,false);
                 Label(611,721,378,$"FRAME  {m.Frame}   /   STOP  {m.Stop}",19,gold);
-                Label(611,752,378,$"间距  {Mathf.Abs(m.P1.X-m.P2.X)}",18,mint);
+                Label(611,752,378,$"间距  {Mathf.Abs(m.P1.X-m.P2.X)}    高差  {Mathf.Abs(m.P1.Y-m.P2.Y)}",18,mint);
             }
             else if(!started)
             {
@@ -802,6 +805,7 @@ namespace Duel.View
                 Label(540,714,520,m.Training?"自由练习":"移动或出招开始",21,ivory,bold:true);
                 string hint=m.Training?Button(DuelAction.Dummy)+" 让木桩出刀    ·    "+Button(DuelAction.Charge)+" 满豆重开":
                     "长按前进跑    ·    前方向 + "+Button(DuelAction.Dodge)+" 绕背";
+                hint+="    ·    "+Button(DuelAction.Arena)+(m.Platforms?" 切到平地":" 切到双平台");
                 hint+=plan!=null?"    ·    Esc 更换策略":
                     "    ·    "+Button(DuelAction.Player)+" / "+Button(DuelAction.Opponent)+" 切换角色    ·    Esc 键位设置 / 策略对战";
                 Label(230,765,1140,hint,Fit(hint,19,1140),pale);
@@ -872,16 +876,17 @@ namespace Duel.View
                 string hint=replay?watch+" 返回对战    ·    "+restart+" 重新开始":
                     m.Over?restart+" 再来一局    ·    "+watch+" 回看本局":
                     "Esc 继续    ·    "+restart+" 重开    ·    "+Button(DuelAction.Debug)+" 显示判定";
-                Label(200,486,1200,hint,22,ivory);
+                hint+="    ·    "+Button(DuelAction.Arena)+(m.Platforms?" 切到平地并重开":" 切到双平台并重开");
+                Label(200,486,1200,hint,Fit(hint,22,1180),ivory);
                 PaintPauseEntry(BindingMenu.Entry,paused?"Enter":"点击","键位设置");
                 PaintPauseEntry(StrategyMenu.Entry,paused?"→":"点击","策略对战");
                 Label(300,650,1000,"悬停图标查看状态     ·     解控消耗 1 颗能量     ·     攒满 3 颗可放大招",18,pale);
             }
-            Subtitle(stage.Voice);
+            Subtitle(stage.Voice,stage.GroundY,m.Intro>0);
             if(m.Intro==0)
             {
                 if(spectating) WatchLegend(plan,replay);
-                else Legend(replay || !interactive?flash1.Keys:held,m.Training,escape,m.P1,!started || m.Training || paused || debug || m.Over);
+                else Legend(replay || !interactive?flash1.Keys:held,m.Training,escape,m.P1,!started || m.Training || paused || debug || m.Over,m.Platforms);
                 if(!bindings.Visible && !strategies.Visible)
                 {
                     if(hoverEnergy) ExplainEnergy(hoverFirst?m.P1:m.P2);

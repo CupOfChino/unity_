@@ -184,11 +184,12 @@ namespace Duel.Core
         {
             if (!f.Dodging || f.Protection > 0 || f.Perfect || !other.Active) return false;
             int reach = other.Move.Reach;
-            bool blade = other.Face == -facing && Math.Abs(other.X - f.X) <= reach;
+            int distance=Math.Abs(other.X-f.X);
+            bool blade = other.Face == -facing && distance <= reach && BladeAt(other,f.Y,distance,out _);
             // An actual swing must intersect the body or the exact place it just vacated.
             // Cancel into empty space and crossing a mere wind-up give no perfect reward.
             int toEcho = (f.EvadeOrigin - other.X) * other.Face;
-            if (!blade && (toEcho < 0 || toEcho > reach)) return false;
+            if (!blade && (toEcho < 0 || toEcho > reach || !BladeAt(other,f.EvadeOriginY,toEcho,out _))) return false;
             f.Perfect = true;
             GainPower(ref f, PerfectPower);
             f.Stamina = Math.Min(100, f.Stamina + 8);
@@ -207,6 +208,8 @@ namespace Duel.Core
             f.Foresaw = f.Role == Role.Val && !f.EyeHot;
             f.CancelledAttack = cancel;
             f.EvadeOrigin = f.X;
+            f.EvadeOriginY = f.Y;
+            if(f.Airborne) f.AirDodgeUsed=true;
             f.Direction = dir == 0 ? -f.Face : dir;
             f.DodgeLock = 46;
             f.Buffer = 0;
@@ -237,6 +240,7 @@ namespace Duel.Core
 
         static void PushAway(ref Fighter f, int direction, int distance)
         {
+            ReleaseArc(ref f);
             f.Drift = new Impulse(direction * distance, EscapeTime - 1, 0, f.Drift.Height);
             Enter(ref f, Motion.Escape, EscapeTime);
             f.Face = -direction;

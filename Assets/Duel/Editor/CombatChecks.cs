@@ -1066,6 +1066,7 @@ public static partial class CombatChecks
 
     public static string Run()
     {
+        AirChecks();
         HitStopTiming();
         LinkFeedback();
         EnergyStocks();
@@ -1171,7 +1172,8 @@ public static partial class CombatChecks
             if (i == 97) past = m;
             keys[i] = bot.Next(m);
             Fight.Step(ref m, i % 54 < 30 ? Key.Right : Key.J, keys[i]);
-            Check(Math.Abs(m.P2.X - m.P1.X) >= Fight.Gap, "separation");
+            Check(Math.Abs(m.P2.X - m.P1.X) >= Fight.Gap ||
+                  Math.Abs(m.P2.Y - m.P1.Y)>=Fight.BodyHeight, "separation");
         }
         Check(m.P1.Hp < m.P1.MaxHp || m.P2.Hp < m.P2.MaxHp, "AI engagement");
         for (int i = 97; i < keys.Length; i++)

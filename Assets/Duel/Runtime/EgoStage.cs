@@ -49,7 +49,7 @@ namespace Duel.View
         {
             var view=egoViews[side];
             if(!f.Transformed)return;
-            if(f.Mode!=Motion.Idle)view.settle=0;
+            if(f.Mode!=Motion.Idle || f.Airborne || f.JumpStart>0)view.settle=0;
             else if(prior.Mode==Motion.Walk && prior.Stride>0)
             {
                 view.settle=1;
@@ -70,7 +70,7 @@ namespace Duel.View
             {
                 view.landed=true;
                 view.hitX=other.X;
-                view.hitHeight=other.Drift.Height;
+                view.hitHeight=other.Y;
             }
         }
 
@@ -90,7 +90,7 @@ namespace Duel.View
                 actor.sprite=baptism.Body(instant);
                 actor.flipX=f.Face<0;
                 actor.sortingOrder=12;
-                DrawLayers(view,baptism,instant,baptism.duration,0,f,f.Face,f.X,f.Drift.Height,true);
+                DrawLayers(view,baptism,instant,baptism.duration,0,f,f.Face,f.X,f.Y,true);
                 return;
             }
             if(!f.Attacking || !egoParts.TryGetValue(f.Skill,out var part))
@@ -127,7 +127,7 @@ namespace Duel.View
             float reach=Mathf.Min(f.Move.Reach,360);
             float distance=(other.X-f.X)*f.Face;
             float targetX=f.X+f.Face*Mathf.Clamp(distance,0,reach+96);
-            float targetY=0;
+            float targetY=f.Y;
             if(!intro && f.Confirm && view.landed)
             {
                 targetX=view.hitX;
@@ -141,7 +141,7 @@ namespace Duel.View
                 image.sprite=actor.sprite;
                 image.flipX=!actor.flipX;
                 float x=Mathf.Clamp(other.X+f.Face*206,Fight.Left,Fight.Right);
-                image.transform.SetPositionAndRotation(new Vector3(x,900-Floor,0),Quaternion.identity);
+                image.transform.SetPositionAndRotation(new Vector3(x,900-Floor+f.Y,0),Quaternion.identity);
                 image.transform.localScale=actor.transform.localScale;
                 image.color=new Color(1,.74f,.76f,.91f);
                 actor.color=new Color(1,.39f,.35f,.51f);
@@ -169,7 +169,7 @@ namespace Duel.View
                 var art=egoFrames[c.first+index];
                 float t=l.motionTime>0?Mathf.SmoothStep(0,1,dt/l.motionTime):0;
                 float x=impact?targetX:l.side=="left"?f.X:origin;
-                float y=impact?targetY:l.side=="left"?f.Drift.Height:-17*EgoUnit;
+                float y=impact || l.side=="left"?0:-17*EgoUnit;
                 // The mod locks the duelists in a fixed tableau while the blood gathers.
                 // In real time the first strike separates them. Re-anchor the ball and
                 // crossed threads to the sword tip (660,76), foot (200,448), then root
@@ -180,6 +180,8 @@ namespace Duel.View
                 x+=(l.x+l.travelX*t)*dir*EgoUnit;
                 y+=(l.y+l.travelY*t)*EgoUnit;
                 if(tether)y*=372*BodyScale/(137*EgoUnit);
+                // Elevation is a world offset, independent of the local tether scale.
+                y+=impact?targetY:f.Y;
                 float scale=l.size*EgoUnit*art.pixelsPerUnit/Mathf.Max(art.rect.width,art.rect.height);
                 bool veil=l.name=="ego-veil" || l.name=="baptism-dusk" || l.name=="baptism-lighten";
                 if(veil)

@@ -54,7 +54,7 @@ namespace Duel.View
         static Vector2 Pin(in Fighter actor,PoseSample pose,Vector2 local)
         {
             if(pose.flip)local.x=-local.x;
-            return local+new Vector2(actor.X,actor.Drift.Height);
+            return local+new Vector2(actor.X,actor.Y);
         }
 
         void LinkCue(int index,in Fighter actor,in Fighter target,Skill link)

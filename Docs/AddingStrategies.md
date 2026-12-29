@@ -4,6 +4,8 @@
 
 ## 写一份维吉里乌斯策略
 
+下面的入门示例只做地面接近和出刀。完整对战可参考 `AirTactics`，读取 `StrategyFrame.Platforms`、双方的 `Y`、`SpeedY`、`Airborne` 和 `OnPlatform` 估计出手后的高度差。跳跃和下穿分别使用 `Key.Jump`、`Key.Down`，松开后才能再次触发。起手或派生前用 `Fight.CanAir(skill)` 检查空中许可。
+
 在 `Assets/Duel/Core/ExampleStrategy.cs` 新建以下示例。它会走近对手，在距离不超过 320 时点一次轻击。320 是这份策略的出手选择，实际命中由游戏判定。
 
 ```csharp

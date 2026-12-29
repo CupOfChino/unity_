@@ -61,7 +61,7 @@ namespace Duel.View
             var frames=clips["blind"];
             var art=frames[(BlindDuration-remaining)*frames.Length/BlindDuration];
             float scale=252*EgoUnit*art.pixelsPerUnit/Mathf.Max(art.rect.width,art.rect.height);
-            ReadyLayer(view,art,6,f.X,f.Drift.Height+105*EgoUnit,scale,0,
+            ReadyLayer(view,art,6,f.X,f.Y+105*EgoUnit,scale,0,
                        .92f*Mathf.Clamp01(remaining/7f),mark.blindFlip);
         }
         void UpdateMarks(Match m,Feedback e)
@@ -75,7 +75,7 @@ namespace Duel.View
             if(a.Kit.Evasion!=null && a.Mode==Motion.Evade && (a.Role!=Role.Val || a.Foresaw))
             {
                 // Authored dodge pivot (210,477), light point (207,119). The echo never owns this mark.
-                float x=a.X+a.Face*3*BodyScale,y=a.Drift.Height+358*BodyScale;
+                float x=a.X+a.Face*3*BodyScale,y=a.Y+358*BodyScale;
                 float front=x+a.Face*.55f*Height,up=y+.1f*Height;
                 float opacity=Mathf.Clamp01((19-a.Age)/6f);
                 float size=.30f*Height;
@@ -89,11 +89,11 @@ namespace Duel.View
             // Read the effective dodge, including the last one before overheating.
             // Other cues are edges, so a hit stop cannot spawn the same flash twice.
             if(a.EyeHot && !prior.EyeHot)
-                Spawn("heat",a.X+a.Face*Height*.54f,Height*.84f,a.Face,165,12,0,.91f,14);
+                Spawn("heat",a.X+a.Face*Height*.54f,a.Y+Height*.84f,a.Face,165,12,0,.91f,14);
             if(a.Attacking && a.Boosted && (!prior.Boosted || prior.Skill!=a.Skill || a.Age<prior.Age))
             {
-                Spawn("streak",a.X-115*a.Face,118,a.Face,760,-1,4*a.Face,.91f,12);
-                Spawn("spark",a.X+65*a.Face,132,a.Face,305,7,13*a.Face,.88f,11);
+                Spawn("streak",a.X-115*a.Face,a.Y+118,a.Face,760,-1,4*a.Face,.91f,12);
+                Spawn("spark",a.X+65*a.Face,a.Y+132,a.Face,305,7,13*a.Face,.88f,11);
             }
             if(a.Transformed || a.Transforming)mark.blindTicks=0;
             else if(blindHit)
@@ -105,7 +105,7 @@ namespace Duel.View
             }
             else if(mark.blindTicks>0)mark.blindTicks--;
             if(a.HotTremor && !prior.HotTremor)
-                Spawn("heat",a.X,Height*.42f,a.Face,465,-1,0,.83f,16);
+                Spawn("heat",a.X,a.Y+Height*.42f,a.Face,465,-1,0,.83f,16);
             if(a.Shield>prior.Shield)mark.grantTicks=18;
             if(a.Shield<prior.Shield)mark.hitTicks=11;
             if(a.Shield>0)mark.fadeTicks=12;
@@ -117,7 +117,7 @@ namespace Duel.View
             {
                 float size=Height*1.66f*(1-.055f*mark.grantTicks/18f+.015f*mark.hitTicks/11f+.008f*Mathf.Sin(t*3)+.072f*(1-life));
                 mark.veil.sprite=blood[(int)(t*16)%24];
-                Place(mark.veil,a.X,a.Drift.Height+.46f*Height,size,size,3*Mathf.Sin(t*1.9f),
+                Place(mark.veil,a.X,a.Y+.46f*Height,size,size,3*Mathf.Sin(t*1.9f),
                     new Color(1,1,1,life*(.83f+.15f*mark.grantTicks/18f+.17f*mark.hitTicks/11f)));
             }
             for(int i=0;i<mark.drops.Length;i++)
@@ -128,7 +128,7 @@ namespace Duel.View
                 float angle=i*2.4f+.46f*s+t*.33f;
                 float radius=(.67f+.066f*s+.09f*(1-life))*Height;
                 float size=(.035f+.009f*(i%5))*Height;
-                Place(r,a.X+Mathf.Cos(angle)*radius,a.Drift.Height+.46f*Height+Mathf.Sin(angle)*radius,
+                Place(r,a.X+Mathf.Cos(angle)*radius,a.Y+.46f*Height+Mathf.Sin(angle)*radius,
                     size,size,0,new Color(1,1,1,Mathf.Sin(s*Mathf.PI)*.86f*life));
             }
             if(mark.hitTicks>0)mark.hitTicks--;

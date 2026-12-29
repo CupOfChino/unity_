@@ -26,7 +26,7 @@ namespace Duel.View
             // Keep the caster clear of the title even with an opponent at the wall.
             // Only the letterboxed camera may pan past the gameplay bounds.
             float x=actor.X+actor.Face*(ritual?.152f:.263f)*width;
-            var goal=new Vector3(x,900-Floor+185+actor.Drift.Height,-10);
+            var goal=new Vector3(x,900-Floor+185+actor.Y,-10);
             cam.transform.position=Vector3.Lerp(cam.transform.position,goal,focus);
             bg.color=Color.Lerp(bg.color,new Color(.41f,.19f,.25f),focus);
             body[1-i].color=Color.Lerp(body[1-i].color,new Color(.26f,.09f,.12f,.28f),focus);
@@ -42,11 +42,11 @@ namespace Duel.View
         void UltimateHint(in Fighter f,bool left)
         {
             var ult=f.Kit.Ultimate;
-            bool ready=f.Stamina>=ult.Cost;
+            bool ready=f.Stamina>=ult.Cost && !f.Airborne;
             float x=left?215:1155;
             Box(x,EnergyY-17,230,35,Hex(0x1c1114,.92f));
             Box(left?x:x+227,EnergyY-17,3,35,ready?gold:brass);
-            string hint=ShortName(ult)+"    "+(ready?Command(ult):"需 "+ult.Cost+" 体力");
+            string hint=ShortName(ult)+"    "+(f.Airborne?"需落地":ready?Command(ult):"需 "+ult.Cost+" 体力");
             Label(x+5,EnergyY,220,hint,Fit(hint,19,215),ready?gold:pale,bold:true);
         }
         void Title(Match m,Fighter f)
@@ -119,17 +119,18 @@ namespace Duel.View
             Label(left+w-236,y,222,message,Fit(message,21,222),linked?queued?mint:gold:ivory,bold:true);
         }
 
-        void Subtitle(VoiceDirector speech)
+        void Subtitle(VoiceDirector speech,float groundY,bool intro)
         {
             string text=speech.Caption;
             if(string.IsNullOrEmpty(text)) return;
             float speaker=Mathf.Clamp(speech.Speaker.Length*19+12,131,278);
             float w=Mathf.Min(1500,speaker+41+text.Length*24);
-            Box(800-w/2,654,w,46,Hex(0x0b080b,.89f));
-            Box(800-w/2,654,3,46,brass);
-            Label(806-w/2,677,speaker,speech.Speaker,Fit(speech.Speaker,18,speaker-5),gold,bold:true);
-            Box(804+speaker-w/2,665,1,24,brass);
-            Label(809+speaker-w/2,676,w-speaker-15,text,Fit(text,23,w-speaker-29),ivory,bold:true);
+            float y=intro?654:Mathf.Clamp(groundY+12,654,673);
+            Box(800-w/2,y,w,46,Hex(0x0b080b,.89f));
+            Box(800-w/2,y,3,46,brass);
+            Label(806-w/2,y+23,speaker,speech.Speaker,Fit(speech.Speaker,18,speaker-5),gold,bold:true);
+            Box(804+speaker-w/2,y+11,1,24,brass);
+            Label(809+speaker-w/2,y+22,w-speaker-15,text,Fit(text,23,w-speaker-29),ivory,bold:true);
         }
     }
 }

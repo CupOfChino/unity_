@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Duel.Core;
 using Duel.View;
 using UnityEngine;
@@ -14,7 +15,7 @@ public static class BindingChecks
     {
         var original=new DuelBindings();
         var defaults=new[]{KeyCode.A,KeyCode.D,KeyCode.J,KeyCode.K,KeyCode.L,KeyCode.U,KeyCode.I,KeyCode.W,
-            KeyCode.Space,KeyCode.Tab,KeyCode.R,KeyCode.F1,KeyCode.F2,KeyCode.F3,KeyCode.F4,KeyCode.F5,KeyCode.F6};
+            KeyCode.Space,KeyCode.S,KeyCode.T,KeyCode.Tab,KeyCode.R,KeyCode.F1,KeyCode.F2,KeyCode.F3,KeyCode.F4,KeyCode.F5,KeyCode.F6,KeyCode.F7};
         Check(DuelBindings.Count==defaults.Length,"operation count");
         for(int i=0;i<defaults.Length;i++)
         {
@@ -22,21 +23,32 @@ public static class BindingChecks
             Check(original[action]==defaults[i],"default "+action);
             var edited=original.With(action,KeyCode.X);
             Check(edited.Owner(KeyCode.X)==i && edited.Owner(defaults[i])<0,"replace "+action);
-            Check(edited.Combat(k=>k==KeyCode.X)==(i<8?(Key)(1<<i):Key.None),"combat bit "+action);
+            Check(edited.Combat(k=>k==KeyCode.X)==(i<10?(Key)(1<<i):Key.None),"combat bit "+action);
             Check(DuelBindings.Parse(edited.Serialize())[action]==KeyCode.X,"reload "+action);
         }
         Check(!DuelBindings.Allowed(KeyCode.Escape) && !DuelBindings.Allowed(KeyCode.None)
             && !DuelBindings.Allowed(KeyCode.Mouse0) && !DuelBindings.Allowed(KeyCode.JoystickButton0),"reserved keys");
         string standard=original.Serialize();
-        string Legacy(DuelBindings b)
+        string Legacy(DuelBindings b,bool v1=true)
         {
             var old=b.Serialize().Split(',');
-            return string.Join(",",old,0,7)+","+string.Join(",",old,8,old.Length-8);
+            return string.Join(",",old,0,v1?7:8)+","+(int)KeyCode.Space+","+string.Join(",",old,11,8);
         }
         Check(DuelBindings.Parse(Legacy(original)).Serialize()==standard,"v1 defaults");
+        Check(DuelBindings.Parse(Legacy(original,false)).Serialize()==standard,"v2 defaults");
         var oldKeys=original.With(DuelAction.Guard,KeyCode.W).With(DuelAction.Swap,KeyCode.E);
         var migrated=DuelBindings.Parse(Legacy(oldKeys));
         Check(Legacy(migrated)==Legacy(oldKeys) && migrated[DuelAction.Special]==KeyCode.Q,"v1 preserves W and E");
+        var custom=Legacy(original,false).Split(',');
+        custom[0]=((int)KeyCode.S).ToString(); custom[1]=((int)KeyCode.Space).ToString();
+        custom[8]=((int)KeyCode.M).ToString(); custom[9]=((int)KeyCode.F7).ToString();
+        var upgraded=DuelBindings.Parse(string.Join(",",custom));
+        Check(upgraded[DuelAction.Dummy]==KeyCode.M && upgraded[DuelAction.Left]==KeyCode.S &&
+            upgraded[DuelAction.Right]==KeyCode.Space && upgraded[DuelAction.Swap]==KeyCode.F7 &&
+            upgraded[DuelAction.Arena]==KeyCode.F8 && upgraded[DuelAction.Jump]==KeyCode.LeftShift &&
+            upgraded[DuelAction.Down]==KeyCode.DownArrow,"v2 keeps occupied controls");
+        Check(original.Combat(k=>k==KeyCode.Space || k==KeyCode.S)==(Key.Jump|Key.Down),"vertical keys");
+        Check(original.Buttons(Key.Jump|Key.Down)=="空格 + S","vertical names");
         Check(original.Combat(k=>k==KeyCode.W || k==KeyCode.J)==(Key.Special|Key.J),"simultaneous W + J");
         foreach(var bad in new[]{null,"","A,D,J",standard+",1","27"+standard.Substring(standard.IndexOf(',')),
             ((int)KeyCode.D)+standard.Substring(standard.IndexOf(','))})
@@ -54,9 +66,9 @@ public static class BindingChecks
 
         menu.Open(pointer);
         Handle(KeyCode.UpArrow); Handle(KeyCode.UpArrow);
-        Check(menu.Focus==(int)DuelAction.Dummy,"last row of combat column");
+        Check(menu.Focus==(int)DuelAction.Down,"last row of combat column");
         Handle(KeyCode.RightArrow); Handle(KeyCode.DownArrow);
-        Check(menu.Focus==BindingMenu.Save,"shorter auxiliary column");
+        Check(menu.Focus==BindingMenu.Save,"auxiliary column");
         menu.Open(pointer);
         Handle(KeyCode.DownArrow); Handle(KeyCode.DownArrow); Handle(KeyCode.Return);
         Check(menu.Listening && menu.Editing==2,"arrow navigation");
@@ -82,7 +94,7 @@ public static class BindingChecks
         var loaded=DuelBindings.Parse(saved);
         Check(loaded.Serialize()==menu.Active.Serialize(),"persist all");
         Check(loaded[DuelAction.Training]==KeyCode.F1 && loaded[DuelAction.Debug]==KeyCode.F2,"utility swap");
-        Check(loaded[DuelAction.Guard]==KeyCode.Space && loaded[DuelAction.Dummy]==KeyCode.U,"training swap");
+        Check(loaded[DuelAction.Guard]==KeyCode.Space && loaded[DuelAction.Jump]==KeyCode.U,"jump swap");
         Check(loaded.Hint("J → J+K → K   SKILL   U")=="K → K+J → J   SKILL   空格","single pass hint");
         Check(loaded.Buttons(Key.J|Key.K)=="K + J" && loaded.Buttons(Key.Guard)=="空格","key labels");
         Check(loaded.Hint("W + J   WINDOW")=="E + K   WINDOW" && loaded.Buttons(Key.Special)=="E","W prompts");
@@ -100,6 +112,21 @@ public static class BindingChecks
         }
         Check(match.Equals(replay) && match.P2.Shield<PlatformEffects.ShieldMax && match.P2.Hp==match.P2.MaxHp,"remapped attack and replay");
 
+        // Legacy files have no prefix. Probe without consuming scene data.
+        using(var reader=new BinaryReader(new MemoryStream(new byte[]{0,1,4,128})))
+        {
+            Check(!DuelInput.ReadWideHeader(reader) && reader.BaseStream.Position==0,"legacy header");
+            reader.BaseStream.Position=2;
+            var keys=DuelInput.Read(reader,false);
+            Check(keys.One==Key.J && keys.Two==Key.Special,"legacy input");
+        }
+        using(var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,50,129,1,8,2})))
+        {
+            Check(DuelInput.ReadWideHeader(reader),"DUL2 header");
+            var keys=DuelInput.Read(reader,true);
+            Check(keys.One==(Key.Left|Key.Special|Key.Jump) && keys.Two==(Key.Down|Key.K),"wide input");
+        }
+
         menu.Open(pointer);
         Click(BindingMenu.Reset); Handle(KeyCode.Escape);
         Check(menu.Active.Serialize()==saved,"cancel restore");
@@ -110,6 +137,6 @@ public static class BindingChecks
         var point=BindingMenu.Pointer(new Rect(100,50,1280,720),
             new Vector2(100+rect.center.x*.8f,770-rect.center.y*.8f));
         Check(rect.Contains(point),"letterboxed hit test");
-        return "17 bindings, v1 compatibility, menu, swap, rollback, reload, prompts, W hit and replay";
+        return "20 bindings, v1/v2 migration, menu, swap, rollback, reload, prompts, W hit, vertical keys and both tape formats";
     }
 }
