@@ -7,7 +7,7 @@ $outDir=[IO.Directory]::CreateDirectory($Output).FullName
 $source=Join-Path $root 'Assets\Duel\Core'
 function Read-KitFile([string]$Path){ [IO.File]::ReadAllText($Path) }
 $base=[ordered]@{}
-foreach($name in 'AirCombat','BladeGeometry','CombatRules','Fight','FighterStats','MoveBook','Passives','PlatformEffects','Roster','WeaponEffects'){
+foreach($name in 'AirCombat','BladeGeometry','CombatRules','Fight','FighterStats','MoveBook','Passives','PlatformEffects','Rien','RienData','Roster','WeaponEffects'){
     $base["Core/$name.cs"]=Read-KitFile "$source\$name.cs"
 }
 # Include only the projection and input API up through AirTactics, not the game catalogue.
@@ -23,8 +23,8 @@ $guide=Read-KitFile "$root\Docs\StrategyDuel.md"
 $base['操作说明.md']=($guide.Substring($guide.IndexOf('## 每帧怎么出招')) -replace '\[([^\]]+)\]\([^)]+\)','$1')
 foreach($author in $Authors) {
     if($author -cnotmatch '^\p{L}[\p{L}\p{Nd}_]{0,23}$'){throw 'Invalid author prefix'}
-    $base['赛前须知.md']=$rules.Replace('作者Val.cs',"$($author)Val.cs").Replace('作者Verg.cs',"$($author)Verg.cs")
-    $base['参赛区/交稿.md']="只在此编写 $($author)Val.cs 和 $($author)Verg.cs。到点只将这两份文件交给裁判。另见根目录的赛前须知.md。"
+    $base['赛前须知.md']=$rules.Replace('作者Val.cs',"$($author)Val.cs").Replace('作者Verg.cs',"$($author)Verg.cs").Replace('作者Rien.cs',"$($author)Rien.cs")
+    $base['参赛区/交稿.md']="在此编写 $($author)Val.cs、$($author)Verg.cs 或 $($author)Rien.cs。按本轮指定角色交稿。另见根目录的赛前须知.md。"
     $dest=Join-Path $outDir "$author.zip"
     if(Test-Path -LiteralPath $dest){throw "Already exists: $dest"}
     $zip=[IO.Compression.ZipFile]::Open($dest,[IO.Compression.ZipArchiveMode]::Create)

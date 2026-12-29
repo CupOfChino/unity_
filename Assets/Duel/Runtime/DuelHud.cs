@@ -31,9 +31,9 @@ namespace Duel.View
         DuelBindings Layout => bindings.Active;
         public Vector2 Pointer => BindingMenu.Pointer(canvas.worldCamera.pixelRect,Input.mousePosition);
         DuelBindings shown;
-        readonly string[] labels=new string[14];
-        readonly string[] tips = { "移动","轻击","重击","技能","格挡","闪避","强化","跳跃","下穿","换人","训练","回放","重开","暂停" };
-        readonly Key[] keys = {Key.Left|Key.Right,Key.J,Key.K,Key.L,Key.Guard,Key.Dodge,Key.Special,Key.Jump,Key.Down,0,0,0,0,0};
+        readonly string[] labels=new string[15];
+        readonly string[] tips = { "移动","轻击","重击","技能","格挡","闪避","强化","跳跃","下穿","狂乱","换人","训练","回放","重开","暂停" };
+        readonly Key[] keys = {Key.Left|Key.Right,Key.J,Key.K,Key.L,Key.Guard,Key.Dodge,Key.Special,Key.Jump,Key.Down,Key.Finale,0,0,0,0,0};
 
         static readonly string[] ranks = { "D","C","B","A","S","SS","SSS" };
         readonly Color[] colors = { Hex(0xb8a794), Hex(0xc0e5d6), Hex(0x8eddf6), Hex(0xffcd73),
@@ -166,7 +166,7 @@ namespace Duel.View
             text.text=s;
         }
         // Art and text share the StatusKind index. Load icons once, including the two hit-only effects.
-        const int KindCount=(int)StatusKind.HotTremor+1;
+        const int KindCount=PlatformEffects.Capacity;
         readonly struct StatusArt
         {
             public readonly Texture2D Icon;
@@ -174,7 +174,7 @@ namespace Duel.View
             public readonly Color Tint;
             public StatusArt(string id,string name,string unit,int color,string brief=null)
             {
-                Icon=Resources.Load<Texture2D>("Duel/buff_"+id);
+                Icon=Resources.Load<Texture2D>(id=="RienStar1"?"Duel/"+id:"Duel/buff_"+id);
                 Name=name; Short=brief??name; Unit=unit; Tint=Hex(color);
             }
         }
@@ -195,7 +195,19 @@ namespace Duel.View
             new StatusArt("eyehot","预知眼过热","层",0xff7353,"过热"),
             new StatusArt("bleed","流血","层",0xff8580),
             new StatusArt("blind","盲血","层",0xff6c77),
-            new StatusArt("hottremor","震颤·灼热","层",0xff9d56,"灼热")
+            new StatusArt("hottremor","震颤·灼热","层",0xff9d56,"灼热"),
+            new StatusArt("rienmask","假面","层",0xbce4ff),
+            new StatusArt("rienwound","伤口","层",0xff9982),
+            new StatusArt("rienheart","心——里恩","层",0xfcd38b,"心"),
+            new StatusArt("rienhermes","代行·赫尔墨斯","把",0x98d8ff,"代行"),
+            new StatusArt("breath","呼吸法","层",0x96eddc,"呼吸"),
+            new StatusArt("rienorder","执行指令","次",0x9edaff,"指令"),
+            new StatusArt("rienbless","指令加护","级",0xa5d6ff,"加护"),
+            new StatusArt("RienStar1","解放","级",0xffcf82),
+            new StatusArt("karma","业","层",0xf59f91),
+            new StatusArt("riengrin","指令成瘾","层",0xa2dffe,"成瘾"),
+            new StatusArt("attackdown","伤害削弱","层",0xff9a93,"削弱"),
+            new StatusArt("vulnerable","易损","层",0xff9a93)
         };
 
         struct StatusEntry
@@ -293,11 +305,12 @@ namespace Duel.View
             prior=default;
         }
 
-        void StatusIcon(StatusKind kind,float x,float y,float size,Color tint)
+        void StatusIcon(StatusKind kind,float x,float y,float size,Color tint,int amount=1)
         {
             bool locked=kind==StatusKind.ShieldLock;
             if(locked) tint=Hex(0xf97972,tint.a);
-            Box(x,y,size,size,tint,0,art[(int)kind].Icon);
+            var icon=kind==StatusKind.Release?stars[Mathf.Clamp(amount,1,3)]:art[(int)kind].Icon;
+            Box(x,y,size,size,tint,0,icon);
             if(locked) Box(x+size*.5f-1.5f,y-size*.05f,3,size*1.1f,tint,45);
         }
 
@@ -324,8 +337,8 @@ namespace Duel.View
             int n=0;
             for(int i=0;i<side.Count;i++) if(ShowStatus(side.Row[i],details)) n++;
             if(n==0) return;
-            float gap=5, width=Mathf.Min(details?150:68,(639-inset-(n-1)*gap)/n);
-            float size=Mathf.Clamp(width-22,19,32);
+            float gap=n>10?2:5, width=Mathf.Min(details?150:68,(639-inset-(n-1)*gap)/n);
+            float size=Mathf.Clamp(width-22,16,32);
             int index=0;
             for(int i=0;i<side.Count;i++)
             {
@@ -345,7 +358,7 @@ namespace Duel.View
                     Border(x,123,width,35,skin.Tint);
                 }
                 StatusIcon(status.Kind,left?x+1:x+width-size-1,140-size/2,size,
-                    status.Amount>0 || urgent?Color.white:Hex(0xaba9b5,.73f));
+                    status.Amount>0 || urgent?Color.white:Hex(0xaba9b5,.73f),status.Amount);
                 float valueWidth=width-size-3;
                 if(details && width>=96)
                 {
@@ -369,6 +382,18 @@ namespace Duel.View
         {
             switch(kind)
             {
+                case StatusKind.Mask: return "受到的直接伤害 −15%。生命降至 55% 时摘下假面，转为伤口。";
+                case StatusKind.Wound: return "直接伤害 +10%，受到的直接伤害 −10%。每套攻击起手扣 1 点生命，最低保留 1 点。";
+                case StatusKind.RienHeart: return "速度 +2%，每失去 20% 生命，直接伤害 +5%。当前额外 +"+((f.MaxHp-f.Hp)*5/f.MaxHp*5)+"%。";
+                case StatusKind.Hermes: return "每种武器首次出手登记一把。集齐九把可发动狂乱，发动后重新收集。";
+                case StatusKind.Breath: return "每层增加 5% 暴击率，最多 10 层。暴击造成 1.2 倍最终伤害并消耗 1 层，每 5 秒减半。";
+                case StatusKind.Orders: return "普通攻击命中小花指定的键位完成一次指令。每完成 3 次，指令加护与解放升 1 级。";
+                case StatusKind.Blessing: return "每级防御等级 +1，最多 3 级，本局持续生效。";
+                case StatusKind.Release: return "与指令加护同级。每级攻击等级 +1，最多 3 级，本局持续生效。";
+                case StatusKind.Karma: return "指令超过 3 秒未完成，获得 5 层业。每 10 层防御等级 −1，最多 100 层。";
+                case StatusKind.Addiction: return "摘面后狂乱就绪时，速度 +2%，攻击等级 +3。发动狂乱时移除。";
+                case StatusKind.Weak: return "鞭子命中时施加。每层使造成的直接伤害 −5%，最多 10 层，持续 5 秒。";
+                case StatusKind.Fragile: return "大剑命中时施加。每层使受到的直接伤害 +5%，最多 10 层，持续 5 秒。";
                 case StatusKind.Heart: return f.Role==Role.Val?"速度 +3%，防御等级 +6。":"速度 +2%，直接伤害 +10%。";
                 case StatusKind.Eye: return "闪避成功消耗 6 层，受击消耗 2 层（冷却 1 秒）。每 5 秒恢复 6 层。";
                 case StatusKind.EyeHot: return "暂时失去预知眼的闪避加成。每 5 秒恢复 10 层，回满 30 层解除过热。";
@@ -392,6 +417,12 @@ namespace Duel.View
         {
             float x=hoverFirst?64:891;
             string title="血之洗礼", detail="速度 +3%，攻击与防御等级 +5。免疫流血与盲血的伤害。";
+            if(hoverBaptism)
+            {
+                if(f.BloomBoostRemaining>0)
+                    title+="    ·    双倍回气 "+(Mathf.Ceil(f.BloomBoostRemaining*10f/Fight.Rate)/10f).ToString("0.0")+" 秒";
+                else title+=f.EnergyGainMultiplier>1?"    ·    双倍回气":"    ·    正常回气";
+            }
             Color tone=red;
             if(!hoverBaptism)
             {
@@ -407,7 +438,7 @@ namespace Duel.View
             Box(x,232,645,94,Hex(0x120e14,.98f));
             Border(x,232,645,94,brass);
             if(hoverBaptism) Box(x+15,241,33,33,Color.white,0,baptism);
-            else StatusIcon(hovered.Value,x+15,241,33,Color.white);
+            else StatusIcon(hovered.Value,x+15,241,33,Color.white,(hoverFirst?first:second).Entries[(int)hovered.Value].Amount);
             Label(x+59,258,568,title,21,tone,TextAnchor.MiddleLeft,true);
             Label(x+19,297,607,detail,Fit(detail,18,607),ivory,TextAnchor.MiddleLeft);
         }
@@ -444,7 +475,7 @@ namespace Duel.View
                 tint.a=alpha;
                 Box(start,cy-14,width,28,Hex(0x100d12,.82f*alpha));
                 Label(start+1,cy,20,change.Delta>0?"+":"-",21,tint,bold:true);
-                StatusIcon(change.Kind,start+22,cy-13,26,new Color(1,1,1,alpha));
+                StatusIcon(change.Kind,start+22,cy-13,26,new Color(1,1,1,alpha),side.Entries[(int)change.Kind].Amount);
                 Label(start+52,cy,skin.Name.Length*18,skin.Name,17,Hex(0xfff0d3,alpha),bold:true);
                 Label(start+width-number-3,cy,number,change.Number,Fit(change.Number,18,number),tint,bold:true);
             }
@@ -465,9 +496,32 @@ namespace Duel.View
             Label(x,249,248,hint,Fit(hint,18,248),gold,TextAnchor.MiddleLeft);
         }
 
+        const float PortraitInset=33;
+        readonly Dictionary<Role,Texture2D> fighterPortraits=new Dictionary<Role,Texture2D>();
+
+        void FighterPortrait(Role role,bool left,Color accent)
+        {
+            // A card can borrow another rig. Its face stays with the card, even after a form change.
+            if(!fighterPortraits.TryGetValue(role,out var face))
+                fighterPortraits[role]=face=Resources.Load<Texture2D>("Duel/Portraits/"+role);
+            float x=left?22:1506;
+            Box(x,17,72,72,coal);
+            if(face!=null) Box(x+4,21,64,64,Color.white,0,face);
+            else
+            {
+                string initial=System.Globalization.StringInfo.GetNextTextElement(Roster.Get(role).Name);
+                Label(x+4,53,64,initial,30,ivory,bold:true);
+            }
+            Border(x,17,72,72,brass,2);
+            float edge=left?x:x+69;
+            Box(edge,17,3,72,accent);
+            Box(left?x:x+56,17,16,3,accent);
+            Box(left?x:x+56,86,16,3,accent);
+        }
+
         void HealthBar(Fighter f,bool left,float x,int trail,Color accent)
         {
-            const float span=637, top=61, height=22;
+            const float span=637-PortraitInset, top=61, height=22;
             float perPoint=span/f.MaxHp;
             float value=perPoint*f.Hp, ghost=perPoint*trail;
             float start=x+(left?span-value:0);
@@ -490,24 +544,27 @@ namespace Duel.View
 
         void Panel(Fighter f,bool left,int trail,string controller,bool details,bool showHelp=false,bool training=false)
         {
-            float x=left?64:891;
+            float x=left?64+PortraitInset:891;
             var align=left?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
             var accent=f.Kit.Future?gold:red;
-            float badge=left?64:1456;
+            float badge=left?64+PortraitInset:1456-PortraitInset;
             var seat=strategies.Active==null?accent:left?gold:red;
+            FighterPortrait(f.Role,left,f.BloodBloom?gold:accent);
             controller=CompactName(controller,74);
             Box(badge,20,80,27,Hex(0x120e12,.92f));
             Border(badge,20,80,27,seat);
             Label(badge,33,80,controller,Fit(controller,16,74),seat,bold:true);
-            if(f.Transformed)
+            if(f.BloodBloom)
             {
-                float icon=left?155:1413;
+                float icon=left?155+PortraitInset:1413-PortraitInset;
                 Box(icon,17,32,32,Color.white,0,baptism);
+                if(f.BloomBoostRemaining>0)
+                    Box(icon,50,32f*f.BloomBoostRemaining/Fight.BloomBoostDuration,3,gold);
                 if(new Rect(icon,17,32,32).Contains(pointer)) { hoverBaptism=true; hoverFirst=left; }
             }
-            string name=f.Transformed && !details?Roster.Get(f.Role).Name:f.Kit.Name;
-            float nameWidth=f.Transformed?167:204;
-            Label(left?360-nameWidth:1240,32,nameWidth,name,Fit(name,27,nameWidth),ivory,align,true);
+            string name=f.BloodBloom && !details?Roster.Get(f.Role).Name:f.Kit.Name;
+            float nameWidth=f.BloodBloom?167:204;
+            Label(left?360+PortraitInset-nameWidth:1240-PortraitInset,32,nameWidth,name,Fit(name,27,nameWidth),ivory,align,true);
             string hp=f.Hp+"  /  "+f.MaxHp;
             Label(left?542:895,33,163,hp,Fit(hp,20,163),ivory,left?TextAnchor.MiddleRight:TextAnchor.MiddleLeft,serif:true);
             if(f.Shield>0)
@@ -516,14 +573,12 @@ namespace Duel.View
                 Label(left?477:1048,33,75,extra,Fit(extra,19,74),Hex(0x71caff),bold:true,serif:true);
             }
             var panel=left?first:second;
-            Box(x-3,55,651,34,coal);
-            Border(x-3,55,651,34,brass,2);
+            Box(x-3,55,651-PortraitInset,34,coal);
+            Border(x-3,55,651-PortraitInset,34,brass,2);
             HealthBar(f,left,x+4,trail,accent);
-            Gem(left?50:1550,72,10,brass);
-            Gem(left?50:1550,72,5,gold);
             bool magazine=f.Kit.Weapon==Weapon.Palermo;
             if(magazine) Cylinder(f,left,panel);
-            if(f.Shield>0 && new Rect(x,55,645,34).Contains(pointer))
+            if(f.Shield>0 && new Rect(x,55,645-PortraitInset,34).Contains(pointer))
             {
                 hovered=f.Kit.Barrier?StatusKind.BloodBarrier:StatusKind.BloodShield;
                 hoverFirst=left;
@@ -540,7 +595,7 @@ namespace Duel.View
             Meter(left?539:895,99,166,f.Load/(float)f.LoadLimit,tone,left,1);
             StatusRow(panel,left,inset,details);
             EnergyRow(f,left,panel);
-            if(f.Charged && !details && !f.Stunned && f.Mode!=Motion.Escape) UltimateHint(f,left);
+            if(!f.IsRien && f.Charged && !details && !f.Stunned && f.Mode!=Motion.Escape) UltimateHint(f,left);
             if(details)
             {
                 string state=f.EscapeCooldown>0?"冷却 "+Cooldown(f):f.EscapeReady?"就绪":"需 "+Fight.EscapeCost+" 颗";
@@ -560,6 +615,11 @@ namespace Duel.View
                 Label(rx,258,130,ranks[rank],size,Color.Lerp(ink,ivory,f.Style.Pulse/20f),align,true,true,true);
                 Box(rx,292,130,3,Hex(0x564338));
                 Box(rx+(left?0:130*(1-progress)),292,130*progress,3,ink);
+            }
+            if(f.IsRien)
+            {
+                RienPanel(f,left,details);
+                return;
             }
             float tx=left?(score?219:66):(score?981:1134);
             string status=f.Staggered?"易伤  +25%":f.Protection>0?"无敌保护":
@@ -655,33 +715,35 @@ namespace Duel.View
             {
                 shown=Layout;
                 labels[0]=Button(DuelAction.Left)+" "+Button(DuelAction.Right);
-                for(int i=1;i<=8;i++) labels[i]=Layout.Buttons(keys[i]);
-                labels[9]=Button(DuelAction.Swap);
-                labels[10]=Button(DuelAction.Training);
-                labels[11]=Button(DuelAction.Replay);
-                labels[12]=Button(DuelAction.Restart);
-                labels[13]="Esc";
+                for(int i=1;i<=9;i++) labels[i]=Layout.Buttons(keys[i]);
+                labels[10]=Button(DuelAction.Swap);
+                labels[11]=Button(DuelAction.Training);
+                labels[12]=Button(DuelAction.Replay);
+                labels[13]=Button(DuelAction.Restart);
+                labels[14]="Esc";
             }
             bool ammo=player.Kit.Weapon==Weapon.Palermo;
-            bool special=ammo || player.Kit.BloodShield;
-            int count=(expanded?labels.Length:10)-(special?0:1)-(platforms?0:1)-(expanded && strategies.Active!=null?1:0);
-            float step=expanded?(1520-184-14)/(float)(count-1):142;
+            bool special=ammo || player.Kit.BloodShield || player.IsRien;
+            int count=(expanded?labels.Length:11)-(player.IsRien?0:1)-(special?0:1)-(platforms?0:1)-(expanded && strategies.Active!=null?1:0);
+            float step=expanded?(1520-184-14)/(float)(count-1):player.IsRien?132:142;
             float x=expanded?40:800-(170+step*(count-2)+96)*.5f;
             for(int i=0;i<labels.Length;i++)
             {
-                if(i==6 && !special || i==8 && !platforms || i==9 && strategies.Active!=null ||
-                    !expanded && i>=9 && i!=labels.Length-1) continue;
+                if(i==6 && !special || i==8 && !platforms || i==9 && !player.IsRien || i==10 && strategies.Active!=null ||
+                    !expanded && i>=10 && i!=labels.Length-1) continue;
                 bool down=(held&keys[i])!=0;
                 float width=i==0?Mathf.Clamp(labels[i].Length*13+16,55,118):
                     Mathf.Clamp(labels[i].Length*13+16,35,step-58);
                 Box(x,842,width,34,down?gold:Hex(0x231e1f));
                 Border(x,842,width,34,down?gold:brass);
                 Label(x,858,width,labels[i],Fit(labels[i],18,width-5),down?coal:gold,bold:true);
-                string tip=i==4&&escape?"解控":i==10&&training?"对战":
+                string tip=i==4&&escape?"解控":i==11&&training?"对战":
+                    player.IsRien && i>=1 && i<=3 ? (i==1?"打击":i==2?"突刺":"斩击") :
+                    i==6 && player.IsRien?"补缺":
                     i==6 && !ammo?"开盾":i==6 && (player.ResupplyTicks>0 || player.Ammo==0)?"装弹":tips[i];
                 Label(x+width+8,858,44,tip,19,i==4&&escape?mint:ivory,TextAnchor.MiddleLeft);
                 x+=i==0?(expanded?184:170):step;
-                if(i==(platforms?8:7)) { Box(x-(expanded?3:25),842,1.5f,34,brass); if(expanded) x+=14; }
+                if(i==(player.IsRien?9:platforms?8:7)) { Box(x-(expanded?3:25),842,1.5f,34,brass); if(expanded) x+=14; }
             }
         }
 
@@ -740,7 +802,7 @@ namespace Duel.View
                 string state=$"{axis}   {f.Mode}  {f.Skill}{multiplier}   {f.Age} / {f.Length}    X {f.X}   Y {f.Y}";
                 Label(px,722,530,state,Fit(state,18,514),ivory);
             }
-            string resources=$"蓄能效率 {f.Style.PowerEfficiency}%    混乱 {f.Load}/{f.LoadLimit}    缓冲 {Layout.Buttons(f.Buffer)}/{f.GuardBuffer}    闪避 {f.DodgeLock}    评分 {f.Style.Points}";
+            string resources=$"蓄能效率 {f.Style.PowerEfficiency*f.EnergyGainMultiplier}%    混乱 {f.Load}/{f.LoadLimit}    缓冲 {Layout.Buttons(f.Buffer)}/{f.GuardBuffer}    闪避 {f.DodgeLock}    评分 {f.Style.Points}";
             Label(px,752,530,resources,Fit(resources,17,514),mint);
             Box(px+12,768,506,1,Hex(0x4e3930));
             var stats=f.Kit.Stats;
@@ -772,6 +834,8 @@ namespace Duel.View
         {
             var plan=strategies.Active;
             bool spectating=plan!=null && plan.Spectating;
+            localRien=!spectating && !replay;
+            rienFrame=m.Frame;
             hovered=null;
             hoverBaptism=hoverEnergy=false;
             pointer=interactive?Pointer:new Vector2(-1,-1);
@@ -779,7 +843,7 @@ namespace Duel.View
             cursor=0;
             Box(0,0,1600,282,Color.white,0,fade);
             Box(0,650,1600,250,Color.white,180,fade);
-            if(m.Intro==0)
+            if(m.Intro==0 && m.Unmask==0)
             {
                 float edgeL=stage.ScreenX(Fight.Left),edgeR=stage.ScreenX(Fight.Right);
                 if(edgeL>12) Gem(edgeL,stage.GroundY+18,9,brass);
@@ -808,7 +872,8 @@ namespace Duel.View
             }
             bool escape=m.P1.CanEscape(m.P2);
             if(m.Intro>0) Title(m,m.IntroSide>0?m.P1:m.P2);
-            if(m.P1.IsSuper || m.P2.IsSuper || m.Intro>0)
+            if(m.Unmask>0) UnmaskTitle(m);
+            else if(m.P1.IsSuper || m.P2.IsSuper || m.Intro>0)
             {
                 bool owner=m.Intro>0?m.IntroSide>0:m.P1.IsSuper;
                 Sequence(m,owner?m.P1:m.P2,owner);
@@ -831,18 +896,19 @@ namespace Duel.View
                     "    ·    "+Button(DuelAction.Player)+" / "+Button(DuelAction.Opponent)+" 切换角色    ·    Esc 键位设置 / 策略对战";
                 Label(230,765,1140,hint,Fit(hint,19,1140),pale);
                 string usage=m.P1.Kit.Weapon==Weapon.Palermo?$"W + 任一攻击强化    ·    站立或移动时长按 W {ReloadSeconds} 秒装弹":
-                    m.P1.Kit.BloodShield?"禁盾结束后长按 W 1 秒开盾    ·    站立或移动时可用":"";
+                    m.P1.Kit.BloodShield?"禁盾结束后长按 W 1 秒开盾    ·    站立或移动时可用":
+                    m.P1.IsRien?"按蓝花键命中执行指令    ·    长按 W 半秒消耗一颗豆补缺    ·    集齐九把按 F 狂乱":"";
                 if(usage.Length>0) Label(300,796,1000,Layout.Hint(usage),17,gold);
             }
             else if(spectating)
             {
                 if(!paused && !m.Over)
                 {
-                    if(m.P1.Attacking) Label(66,763,570,"P1   "+m.P1.Move.Name,22,gold,TextAnchor.MiddleLeft,true);
-                    if(m.P2.Attacking) Label(964,763,570,m.P2.Move.Name+"   P2",22,red,TextAnchor.MiddleRight,true);
+                    if(m.P1.Attacking && !m.P1.IsRien) Label(66,763,570,"P1   "+m.P1.Move.Name,22,gold,TextAnchor.MiddleLeft,true);
+                    if(m.P2.Attacking && !m.P2.IsRien) Label(964,763,570,m.P2.Move.Name+"   P2",22,red,TextAnchor.MiddleRight,true);
                 }
             }
-            else if(m.P1.ManualStep>0 && !m.P1.FullRoute && (!m.P1.Confirm || m.P2.CanBeChained))
+            else if(!m.P1.IsRien && m.P1.ManualStep>0 && !m.P1.FullRoute && (!m.P1.Confirm || m.P2.CanBeChained))
             {
                 string route=MoveBook.Title(m.P1.Manual);
                 string key=Layout.Buttons(m.P1.RouteKey);
@@ -908,11 +974,11 @@ namespace Duel.View
                     Label(200,486,1200,hint,Fit(hint,22,1180),ivory);
                     PaintPauseEntry(BindingMenu.Entry,paused?"Enter":"点击","键位设置");
                     PaintPauseEntry(StrategyMenu.Entry,paused?"→":"点击","策略对战");
-                    Label(300,650,1000,"悬停图标查看状态     ·     解控消耗 1 颗能量     ·     攒满 3 颗可放大招",18,pale);
+                    Label(300,650,1000,"悬停图标查看状态     ·     解控消耗 1 颗能量     ·     "+(m.P1.IsRien?"集齐九把武器可放狂乱":"攒满 3 颗可放大招"),18,pale);
                 }
             }
             Subtitle(stage.Voice,stage.GroundY,m.Intro>0);
-            if(m.Intro==0)
+            if(m.Intro==0 && m.Unmask==0)
             {
                 if(spectating) WatchLegend(plan,replay);
                 else Legend(replay || !interactive?flash1.Keys:held,m.Training,escape,m.P1,!started || m.Training || paused || debug || m.Over,m.Platforms);
@@ -922,7 +988,7 @@ namespace Duel.View
                     else if(hovered.HasValue || hoverBaptism) ExplainStatus(hoverFirst?m.P1:m.P2);
                 }
             }
-            if(!paused && m.Intro==0 && !m.Over) BurstOverlay(m,stage);
+            if(!paused && m.Intro==0 && m.Unmask==0 && !m.Over) BurstOverlay(m,stage);
             if(strategies.Visible) PaintStrategies(strategies);
             if(bindings.Visible) PaintBindings(bindings);
             for(int i=cursor;i<items.Count;i++)

@@ -478,26 +478,6 @@ mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-03-2.ogg	Vo
 mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-03-3.ogg	Voice/g-03-3.ogg	3ac64321b80ece2b4700d3aff704e479a0aa9daa
 mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-04-1.ogg	Voice/g-04-1.ogg	755c92ec06f5f9f2e97f08066db858ba92724eba
 mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-04-3.ogg	Voice/g-04-3.ogg	30a25cdee974a6877b93752af1c24723bbdfdbba
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_01.png	Ego/Heart/xin_glow_01.png	c980b4d0c8f8f3b9598471fd65a092ae3cf9ccba
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_02.png	Ego/Heart/xin_glow_02.png	ac60ff4ff645a5fc7b12ce2101bdcf92635283bb
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_03.png	Ego/Heart/xin_glow_03.png	5667fc24e08e0861a7e2e4fa7e7f7f26cd3a51f3
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_04.png	Ego/Heart/xin_glow_04.png	a7a8f037f0e2e711100a13b4b293bd29c93e2912
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_05.png	Ego/Heart/xin_glow_05.png	c6537ad182ed91502afe0de5b0b026505ec42135
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_06.png	Ego/Heart/xin_glow_06.png	8f581596b212435f6ff6fa0e99b5afdd45e95a33
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_07.png	Ego/Heart/xin_glow_07.png	112b7faf5896d628b3d052ad2559407d80c85674
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_08.png	Ego/Heart/xin_glow_08.png	ac92476617e6f05c6d5dd098e971df4999d77d9e
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_09.png	Ego/Heart/xin_glow_09.png	9d19f545662d8f295207b9f5df978faa1aec19f8
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_10.png	Ego/Heart/xin_glow_10.png	b4173b27420be6db9a566c3706db415e66a79837
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_11.png	Ego/Heart/xin_glow_11.png	0c393397e883f50fb4f4263c9a8bc76353c51f6f
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_12.png	Ego/Heart/xin_glow_12.png	936e834cdb4242ae3f0ed0d10984183545f9fa27
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_13.png	Ego/Heart/xin_glow_13.png	a6610fa95437b6f1fc1e89e8de3a78e0d0d9fe50
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_14.png	Ego/Heart/xin_glow_14.png	16f0dd9db3b6a84ae7d63395b72fdc9d23ba6fe6
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_15.png	Ego/Heart/xin_glow_15.png	cd92a15f9fda991d22878d50f6af899b053e8417
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_16.png	Ego/Heart/xin_glow_16.png	d232ac6c227cca3dc27de4b95381103dd4d06be2
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_17.png	Ego/Heart/xin_glow_17.png	924720a9fd0d34831f1eb505318300f9aa97a275
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_18.png	Ego/Heart/xin_glow_18.png	f32e076471f3c9b01ed3ee0a60a1ea069057e9ee
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_19.png	Ego/Heart/xin_glow_19.png	22a04372f13380bb4b27e96d5d1c3a69fe85a7b3
-mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_20.png	Ego/Heart/xin_glow_20.png	639016a6758e4bd9da11fe60bf5feb1d669e7fcf
 mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/Effect/valenna_eye_glint/idle/valenna_eye_frame_07.png	Fx/eye-6.png	6e0ba061ad8118e1f98b429eddcf4f679e051fa4
 mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/Effect/valenna_eye_glint/idle/valenna_eye_frame_08.png	Fx/eye-7.png	e8fe83f9db687ede27ddb8f1265cc38300333073
 mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/Effect/valenna_eye_glint/idle/valenna_eye_frame_09.png	Fx/eye-8.png	5300ce6c4c52615eb93caad03589391db2446198
@@ -513,3 +493,105 @@ mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/Effect/val
 provided/啥猫.png	Operators/Cat.png	34c7799d7b9db4ef7ba9a6d62ad682fc1de927cb
 provided/Dot待机图.png	Operators/Dot.png	575f811e71a8f615f3998806633489d788fd5029
 provided/啥鱼.png	Operators/Fish.png	53517ca25192a34f526184eadbca7da395745fc7
+mods/自定义心/实验/原版心光/ShinNative.bytes	Assets/StreamingAssets/ShinNative.bytes	d34fa9c7b02efb172d97e486b6e1301aef5fabf4
+mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/HeadIcon/valenna_portrait.png	Portraits/Val.png	099a192bfac7094806179c2921dba8ded64f849d
+mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/HeadIcon/vergilius_portrait.png	Portraits/Verg.png	fc931b725de338b4b4441b5eb9058476660a5b14
+mods/里恩/resource/sound/04 战斗音效/官方原声/indexfather_2_2-1.ogg	RienAudio/indexfather_2_2-1.ogg	25010fe42aa1e829f0d933aec2640a1e562c24db
+mods/里恩/resource/sound/04 战斗音效/组 01/indexfather_1_1-1.ogg	RienAudio/indexfather_1_1-1.ogg	f0508151328f0691ce8a9bf964762be4a6a2da49
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-1-03.ogg	RienAudio/9SV-BAT17-BR1-1-03.ogg	c8056f86d771efebdc9828bd45e6e02ab5e1c8a3
+mods/里恩/resource/sound/04 战斗音效/组 01/indexfather_1_1-2.ogg	RienAudio/indexfather_1_1-2.ogg	48949c8d5a2aa802ffde0c0558c8418345f0dad9
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-1-01.ogg	RienAudio/9SV-BAT17-BR1-1-01.ogg	63a967a3cdfd55cb1ac7e33d60c9e0c96b12c64c
+mods/里恩/resource/sound/04 战斗音效/组 01/indexfather_1_2.ogg	RienAudio/indexfather_1_2.ogg	fa2cc8cf6d14e03a65229a578d3a4854c3762ba5
+mods/里恩/resource/sound/04 战斗音效/组 01/indexfather_1_3.ogg	RienAudio/indexfather_1_3.ogg	bec61251404870831045221642c5010eb6ea7441
+mods/里恩/resource/sound/04 战斗音效/组 01/indexfather_1_4-1.ogg	RienAudio/indexfather_1_4-1.ogg	0d522f201a708e49fb25ca674fa458ad3e2ba728
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-1-04.ogg	RienAudio/9SV-BAT17-BR1-1-04.ogg	89d64bc0fb884134921d45363bee88478a5168fb
+mods/里恩/resource/sound/05 战斗短音/BR2/9SV-BAT17-BR2-2-01.ogg	RienAudio/9SV-BAT17-BR2-2-01.ogg	8d73d7c591e83afe07c37cf09c81f5f4431a7660
+mods/里恩/resource/sound/04 战斗音效/组 03/indexfather_3_1.ogg	RienAudio/indexfather_3_1.ogg	e5b0a8876250537b344662c8606eccb9cede7fbe
+mods/里恩/resource/sound/04 战斗音效/组 03/indexfather_3_2.ogg	RienAudio/indexfather_3_2.ogg	43a87ca25cebbfc04ab30c4f93f2686333f71e54
+mods/里恩/resource/sound/04 战斗音效/组 03/indexfather_3_3-1.ogg	RienAudio/indexfather_3_3-1.ogg	14dfa2db8148f25b463da19f29b4aad43acd8b96
+mods/里恩/resource/sound/05 战斗短音/BR4/9SV-BAT17-BR4-2.ogg	RienAudio/9SV-BAT17-BR4-2.ogg	9a3f51315759813409f09346d7f07f7c72fefc65
+mods/里恩/resource/sound/05 战斗短音/BR4/9SV-BAT17-BR4-2-03.ogg	RienAudio/9SV-BAT17-BR4-2-03.ogg	e33652ab96c2eb182cbc695f7aebd480067178b0
+mods/里恩/resource/sound/04 战斗音效/组 03/indexfather_3_5.ogg	RienAudio/indexfather_3_5.ogg	1f8945bba07705d5b3c82057622585c53328c2fa
+mods/里恩/resource/sound/04 战斗音效/组 03/indexfather_3_6-1.ogg	RienAudio/indexfather_3_6-1.ogg	d07588f2e4272631de0080e89ab9c54834a15904
+mods/里恩/resource/sound/04 战斗音效/官方原声/human_stretch.ogg	RienAudio/human_stretch.ogg	50105f49bf0a322e7f3fbf4aa49beac45d1dde31
+mods/里恩/resource/sound/05 战斗短音/BR3/9SV-BAT17-BR3-2-08.ogg	RienAudio/9SV-BAT17-BR3-2-08.ogg	61f9668c38243490560158a1a10805d20c825834
+mods/里恩/resource/sound/04 战斗音效/组 03/indexfather_3_6-2.ogg	RienAudio/indexfather_3_6-2.ogg	3a211fe4e8176dbc0b8b2f012fa619c56b5117a7
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-2-03.ogg	RienAudio/9SV-BAT17-BR1-2-03.ogg	1d34e54095607943cdac3751131c69ef29fa1c8d
+mods/里恩/resource/sound/04 战斗音效/组 02/indexfather_2_1.ogg	RienAudio/indexfather_2_1.ogg	dd9cba85feea297d751ed4afaefc537154081e36
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-2-02.ogg	RienAudio/9SV-BAT17-BR1-2-02.ogg	0f425410aae37e80053396751249e8781f9d1ed1
+mods/里恩/resource/sound/04 战斗音效/组 02/indexfather_2_2-2.ogg	RienAudio/indexfather_2_2-2.ogg	185f1a83a0d7ed16358ff22da427b2777a4827fc
+mods/里恩/resource/sound/04 战斗音效/官方原声/human_rush.ogg	RienAudio/human_rush.ogg	23995576ab4b66f4046c98baed5b0bdb59567c51
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-2-01.ogg	RienAudio/9SV-BAT17-BR1-2-01.ogg	9ae82184a2791b723b14071c8aaaa539b445fdc6
+mods/里恩/resource/sound/04 战斗音效/组 02/indexfather_2_3.ogg	RienAudio/indexfather_2_3.ogg	2e065a9383d2d0efe7fbc68f150cc320ff646982
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-3-01.ogg	RienAudio/9SV-BAT17-BR1-3-01.ogg	57a46fa1da6a4557dbabf42936647c56b2c7e3d0
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-3-02.ogg	RienAudio/9SV-BAT17-BR1-3-02.ogg	896a8f60415dc7989690497df612291e2c828114
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-3-03.ogg	RienAudio/9SV-BAT17-BR1-3-03.ogg	c37e13ca703fa5cd8fdb5b1f7379b4dc932b334a
+mods/里恩/resource/sound/05 战斗短音/BR5/9SV-BAT17-BR5-2-01.ogg	RienAudio/9SV-BAT17-BR5-2-01.ogg	66f51db319d8ce5c468533058081f377cd509b5f
+mods/里恩/resource/sound/04 战斗音效/组 04/indexfather_4_1.ogg	RienAudio/indexfather_4_1.ogg	0ae355bf8c818f26041c45a1a907312c17c40867
+mods/里恩/resource/sound/04 战斗音效/组 04/indexfather_4_3.ogg	RienAudio/indexfather_4_3.ogg	25b2d2a647110d42cdf295b0441f5f814d1c3b52
+mods/里恩/resource/sound/04 战斗音效/组 05/indexfather_5_1.ogg	RienAudio/indexfather_5_1.ogg	f99da9be608cb7c3ebcfa4c2e40eeecc06afd9ea
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-1.ogg	RienAudio/9SV-BAT17-BR1-1.ogg	27569cb159eb9d2ff42c0ee7faa94114083fc5e5
+mods/里恩/resource/sound/04 战斗音效/组 05/indexfather_5_3.ogg	RienAudio/indexfather_5_3.ogg	f79485a68727aa0bb745b8cc5cfde84e8b66979c
+mods/里恩/resource/sound/05 战斗短音/BR2/9SV-BAT17-BR2-1-01.ogg	RienAudio/9SV-BAT17-BR2-1-01.ogg	423d5a0eacb7e4624bd263cdc0ade51dab6e6898
+mods/里恩/resource/sound/04 战斗音效/组 06/indexfather_6_1.ogg	RienAudio/indexfather_6_1.ogg	83a04be3555742407ee65028bc1b4acbf83a8794
+mods/里恩/resource/sound/05 战斗短音/BR2/9SV-BAT17-BR2-1-02.ogg	RienAudio/9SV-BAT17-BR2-1-02.ogg	306e6ca4093e699da1f79f1d39c591bf5743924a
+mods/里恩/resource/sound/04 战斗音效/组 06/indexfather_6_3-1.ogg	RienAudio/indexfather_6_3-1.ogg	d1b268e5557d4d81f72c160d71fc2d7a5f7be721
+mods/里恩/resource/sound/05 战斗短音/BR2/9SV-BAT17-BR2-1.ogg	RienAudio/9SV-BAT17-BR2-1.ogg	16b4e89c2b0a87df6da237c89a5fcffd0e39c320
+mods/里恩/resource/sound/04 战斗音效/组 06/indexfather_6_3-2.ogg	RienAudio/indexfather_6_3-2.ogg	0693c962b8ae1200860319e24cfa2886a7d97602
+mods/里恩/resource/sound/04 战斗音效/组 07/indexfather_7_1.ogg	RienAudio/indexfather_7_1.ogg	54ed28c9b0aef34ca31bb880b4aef154513df1e4
+mods/里恩/resource/sound/05 战斗短音/BR3/9SV-BAT17-BR3-1-06.ogg	RienAudio/9SV-BAT17-BR3-1-06.ogg	820e0ba530b2d31faf70d21852a54982ba8fd44d
+mods/里恩/resource/sound/04 战斗音效/组 07/indexfather_7_2.ogg	RienAudio/indexfather_7_2.ogg	73eed86bc24312e92cc8a63449d6d5a117095b04
+mods/里恩/resource/sound/05 战斗短音/BR2/9SV-BAT17-BR2-4-01.ogg	RienAudio/9SV-BAT17-BR2-4-01.ogg	6bcb5e9b880c6654593e55dc3b3014aed3c6f934
+mods/里恩/resource/sound/04 战斗音效/组 07/indexfather_7_3.ogg	RienAudio/indexfather_7_3.ogg	a1ac17fa2bc6bff5de9b21d995a121149b4a207e
+mods/里恩/resource/sound/04 战斗音效/组 08/indexfather_8_1.ogg	RienAudio/indexfather_8_1.ogg	0ba42d062cf3adbce8606ce73d1d863609229a79
+mods/里恩/resource/sound/05 战斗短音/BR1/9SV-BAT17-BR1-2-04.ogg	RienAudio/9SV-BAT17-BR1-2-04.ogg	fbcdb7a5f97b064e125232e38217e9359a33f0c9
+mods/里恩/resource/sound/04 战斗音效/组 08/indexfather_8_2.ogg	RienAudio/indexfather_8_2.ogg	5bbb923528790fc3fed36c3f1b351bf25bbe1c7c
+mods/里恩/resource/sound/04 战斗音效/组 08/indexfather_8_3.ogg	RienAudio/indexfather_8_3.ogg	e8014ec8bf4cdcd92f622056606dcf2ac980540f
+mods/里恩/resource/sound/04 战斗音效/组 09/indexfather_9_1.ogg	RienAudio/indexfather_9_1.ogg	73408c11348109b51c66dc66a40f4dc09aec1f14
+mods/里恩/resource/sound/04 战斗音效/组 09/indexfather_9_2.ogg	RienAudio/indexfather_9_2.ogg	c3e8844f862314681c36c1b70cf520ccf50e5f25
+mods/里恩/resource/sound/04 战斗音效/组 09/indexfather_9_3-1.ogg	RienAudio/indexfather_9_3-1.ogg	d284a5d8127ef91bd0570e6f36c72ef7890d389a
+mods/里恩/resource/sound/04 战斗音效/组 09/indexfather_9_5.ogg	RienAudio/indexfather_9_5.ogg	592062f75d62ab33e5ec173623fe9a66ecf59629
+mods/里恩/resource/sound/04 战斗音效/组 09/indexfather_9_6-1.ogg	RienAudio/indexfather_9_6-1.ogg	54882e4923e21b36d6eb17e2d4e4db242983104a
+mods/里恩/resource/sound/04 战斗音效/组 09/indexfather_9_6-2.ogg	RienAudio/indexfather_9_6-2.ogg	1cf654c085c69050566e851abf42e000161e1344
+mods/里恩/resource/sound/04 战斗音效/组 02/indexfather_2_2-1-01.ogg	RienAudio/handoff.ogg	159b1c4681f6e35a7d6cead3809a3f5840ea8cc1
+mods/里恩/resource/sound/04 战斗音效/指令/指令完成 CLEAR.ogg	RienAudio/order.ogg	e3ed8e70d132a3ce771c05db50e78999c1fb5d0e
+mods/里恩/resource/sound/04 战斗音效/演出 sq2/indexfather_sq2_2.ogg	RienAudio/indexfather_sq2_2.ogg	df6aeab3f5c9d8c45d33003a7735b051c15f638b
+mods/里恩/resource/sound/04 战斗音效/演出 sq2/indexfather_sq2_3.ogg	RienAudio/indexfather_sq2_3.ogg	80dfb5c2bc99c4f6d8985e10dc309ee0b25d4fee
+mods/里恩/resource/sound/04 战斗音效/演出 sq2/indexfather_sq2_4.ogg	RienAudio/indexfather_sq2_4.ogg	e4f2078099adf02343176562da2d40d24d435f47
+mods/里恩/resource/sound/04 战斗音效/演出 sq2/indexfather_sq2_5.ogg	RienAudio/indexfather_sq2_5.ogg	12e98d3960185a9c5cfe78ef5166ae94aad72849
+mods/里恩/resource/sound/01 自动播报/解放/9SV-BAT17-03 无我梦中.ogg	RienAudio/line3.ogg	7f122a2226352888fd7868f1526632a9611718e7
+mods/里恩/resource/sound/01 自动播报/解放/9SV-BAT17-04 阿鼻叫唤.ogg	RienAudio/line4.ogg	53f88a657617ee35496845fe2268984268aafbd5
+mods/里恩/resource/sound/01 自动播报/解放/9SV-BAT17-05 支离灭裂.ogg	RienAudio/line5.ogg	d41d26bc7acfb6f55694707775d6f2051d49c306
+mods/里恩/resource/sound/01 自动播报/代行报数/9SV-BAT17-10 一.ogg	RienAudio/line10.ogg	af8ddb153e7ffdcfe55255495dc5ca1f5cfcad3c
+mods/里恩/resource/sound/01 自动播报/代行报数/9SV-BAT17-11 二.ogg	RienAudio/line11.ogg	793e74d98d9c975b66cfb37150b76b253af18b97
+mods/里恩/resource/sound/01 自动播报/代行报数/9SV-BAT17-12 三(trois).ogg	RienAudio/line12.ogg	e870c9bca10245d4a4a59bb8b40fb5ee2151233e
+mods/里恩/resource/sound/01 自动播报/代行报数/9SV-BAT17-13 四.ogg	RienAudio/line13.ogg	b41dc0d2a7ba03362ab934ca5253b2df2d4740ed
+mods/里恩/resource/sound/01 自动播报/代行报数/9SV-BAT17-14 五.ogg	RienAudio/line14.ogg	8815c4461694c394d9b596bd0b435acbbe337bec
+mods/里恩/resource/sound/01 自动播报/代行报数/9SV-BAT17-15 六(six).ogg	RienAudio/line15.ogg	4150bcabc7d968d7cf2dcd282d088888537dbde2
+mods/里恩/resource/sound/01 自动播报/代行报数/9SV-BAT17-16 七。还剩二.ogg	RienAudio/line16.ogg	d3243cc72f01025f6bf8c2f4d9138a7ab675eee2
+mods/里恩/resource/sound/01 自动播报/代行报数/9SV-BAT17-17 八。还剩一.ogg	RienAudio/line17.ogg	c2e349132e5d0a66bfa2109661278830c7f12605
+mods/里恩/resource/sound/01 自动播报/代行报数/9SV-BAT17-18 九(Neuf)。完成.ogg	RienAudio/line18.ogg	72787906f12e88e0167f3d1f84aeba9396080a12
+mods/里恩/resource/sound/01 自动播报/Furioso 就绪/9SV-BAT17-22 Replica 初次.ogg	RienAudio/line22.ogg	94f72e833e8d9248e9fee3c84d712629a0318d3c
+mods/里恩/resource/sound/01 自动播报/Furioso 就绪/9SV-BAT17-23 Replica 再次.ogg	RienAudio/line23.ogg	8673e84f8890fdc23c83dbbc7c657a0fd8334414
+mods/里恩/resource/sound/01 自动播报/Furioso 就绪/9SV-BAT17-31 Crescendo 初次.ogg	RienAudio/line31.ogg	9f9e008a3995fd1482c868a8aad18273a855472c
+mods/里恩/resource/sound/01 自动播报/Furioso 就绪/9SV-BAT17-32 Crescendo 再次.ogg	RienAudio/line32.ogg	0c4721a6913bf10da6996554db92ad343431cf1a
+mods/里恩/resource/sound/01 自动播报/Furioso 就绪/9SV-BAT17-35 Lacrimosa.ogg	RienAudio/line35.ogg	10668a030fb1a3849cd51610b7048d3229f14476
+mods/里恩/resource/战斗/演出/999.bin	RienAudio/tracks.json	3b536790f2a9d1292dcadc33a595f64767e1f450
+mods/里恩/resource/头像/rien_partner_portrait.png	Portraits/Rien.png	f944e97968fd4f07a5b582992972ddabfc18104a
+mods/里恩/resource/战斗/演出/order-petal.png + RienStamp.cs	RienSeal.png	514b451cd873472c4ef0f53391f27f16adc21cab
+mods/里恩/src/RienStamp.cs + 解放花瓣	RienPetal.png	21e8e40f581c4ca00f73241b69f7d59a08cf0d8b
+mods/里恩/resource/战斗/BuffIcon/rien_buff_886163.png	RienStar1.png	645f58e57aae05afeebc93e40afdc6711da1bb2c
+mods/里恩/resource/战斗/BuffIcon/rien_buff_886164.png	RienStar2.png	d5d0c0493e52fcd0a016b1de253c8b84539b1cc6
+mods/里恩/resource/战斗/BuffIcon/rien_buff_886165.png	RienStar3.png	b121e23f6343311d04e0f9f8f2950a513f8c19a0
+mods/里恩/resource/战斗/演出/999.bin + Tools/Pack-RienStage.cjs	Assets/StreamingAssets/Rien/Stage.bytes	3b9eedfe00923c70b8e8e4c495f36b916b3b7a71
+mods/里恩/resource/战斗/BuffIcon/rien_buff_886151.png	buff_rienmask.png	23ea14a749e1ed6701c3d44263102dc99d7e6011
+mods/里恩/resource/战斗/BuffIcon/rien_buff_886152.png	buff_rienwound.png	68c9861f2d00268ea98efd4f5b1b041b84d3a662
+mods/里恩/resource/战斗/BuffIcon/rien_buff_886158.png	buff_rienheart.png	842ad0f19df28337a25cce5c13f2327d1b659449
+mods/里恩/resource/战斗/BuffIcon/rien_buff_886154.png	buff_rienbless.png	51f19e5cc0b7bedc116dc72dd7460df5a943999c
+mods/里恩/resource/战斗/BuffIcon/rien_buff_886157.png	buff_riengrin.png	03200b8aa83f98ca8c2dbcf88da8c58a307805e7
+mods/里恩/resource/战斗/BuffIcon/rien_buff_886156.png	buff_rienhermes.png	893f1f973a1153b6347e02629065be719d2d1781
+mods/里恩/resource/战斗/BuffIcon/rien_buff_886166.png	buff_rienorder.png	4f5c21b1b32c0bfc2dff61fc5bcd03b78bd015b7
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_breath.png	buff_breath.png	6fc042db83b160f3fcf53638293a2ef1c7472aad
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_karma.png	buff_karma.png	489fa22b14f9071e343584db18c4134116b3f434
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_vulnerable.png	buff_vulnerable.png	ee00c57f630fa1b4b258eb987baf3a7fb5ba844f
+lim/_save/素材库/_状态图标/AttackDmgDown/AttackDmgDown_#3009.png	buff_attackdown.png	41e888beb01a02f4431938b79538ca64e7528edb

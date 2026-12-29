@@ -7,7 +7,7 @@ namespace Duel.View
     {
         public static float CloseUp(Match m,Fighter f)
         {
-            float t=m.Intro/(float)f.Kit.Ultimate.Intro;
+            float t=m.Intro/(float)f.IntroFrames;
             return Mathf.SmoothStep(0,1,Mathf.Min((1-t)*4.6f,t*5.4f));
         }
 
@@ -18,9 +18,9 @@ namespace Duel.View
             int i=m.IntroSide>0?0:1;
             Fighter actor=i==0?m.P1:m.P2;
             float focus=CloseUp(m,actor);
-            float time=1-m.Intro/(float)actor.Kit.Ultimate.Intro;
-            bool ritual=actor.Transforming || actor.Transformed;
-            float width=actor.Transforming ? Mathf.Lerp(1150,878,Mathf.SmoothStep(0,1,time*1.56f)) :
+            float time=1-m.Intro/(float)actor.IntroFrames;
+            bool ritual=actor.BloodRitual;
+            float width=actor.Baptizing ? Mathf.Lerp(1150,878,Mathf.SmoothStep(0,1,time*1.56f)) :
                 ritual ? Mathf.Lerp(1060,916,time) : Mathf.Lerp(952,815,time);
             cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,width*9/32,focus);
             // Keep the caster clear of the title even with an opponent at the wall.
@@ -31,7 +31,7 @@ namespace Duel.View
             bg.color=Color.Lerp(bg.color,new Color(.41f,.19f,.25f),focus);
             body[1-i].color=Color.Lerp(body[1-i].color,new Color(.26f,.09f,.12f,.28f),focus);
             body[i].sortingOrder=12;
-            if(!ritual && time>.2f) body[i].sprite=ResolvePose(actor,actor.Kit.Ultimate.Portrait);
+            if(!ritual && !actor.IsRien && time>.2f) body[i].sprite=ResolvePose(actor,actor.Kit.Ultimate.Portrait);
         }
     }
 
@@ -53,7 +53,7 @@ namespace Duel.View
         {
             float a=Stage.CloseUp(m,f);
             float sign=f.Face;
-            bool blood=f.Transforming || f.Transformed;
+            bool blood=f.BloodRitual;
             float x=800+sign*((blood?426:358)+110*(1-a));
             float half=blood?320:423;
             var technique=f.Kit.Ultimate;
@@ -71,13 +71,14 @@ namespace Duel.View
             Gem(x,403,247,Hex(0xc48953,.8f*a));
             Gem(x,403,244,Hex(0x3a0e14,.95f*a));
             Label(x-300,284,600,f.Kit.Name,22,Hex(0xffce8f,a),bold:true);
-            string name=technique.Name.Length==2?technique.Name.Insert(1," "):technique.Name;
+            string name=f.IsRien?RienTier(f.R.Tier):technique.Name.Length==2?technique.Name.Insert(1," "):technique.Name;
             Label(x-300,395,600,name,Fit(name,name.Length>4?54:105,590),Hex(0xffeac8,a),bold:true);
             Box(x-42,502,84,2,Hex(0xffba63,a)); Gem(x,503,12,Hex(0xffba63,a));
         }
 
         void Sequence(Match m,Fighter f,bool owner)
         {
+            if(f.IsRien) { RienSequence(m,f); return; }
             var super=f.Kit.Ultimate;
             if(super.Shift)
             {
@@ -86,7 +87,8 @@ namespace Duel.View
                 Box(578,826,444,4,Hex(0x542432));
                 if(progress>0) Box(578,826,444*progress,4,red);
                 Gem(578+444*progress,828,8,ivory);
-                Label(500,793,600,owner?"绽 放":"对手绽放",23,gold,bold:true);
+                string action=f.Baptizing ? (owner?"绽 放":"对手绽放") : (owner?"变 身":"对手变身");
+                Label(500,793,600,action,23,gold,bold:true);
                 return;
             }
             int n=f.RouteLength;

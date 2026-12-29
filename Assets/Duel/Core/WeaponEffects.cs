@@ -7,11 +7,15 @@ namespace Duel.Core
     {
         // A swing is the unique first active frame, including whiffs and clashes.
         // Cancellations before that frame and movement never trigger bleeding.
-        internal static void Swing(ref Fighter f, ref Feedback fx, int side) =>
+        internal static void Swing(ref Fighter f, ref Feedback fx, int side)
+        {
+            Rien.Swing(ref f);
             PlatformEffects.TriggerBleed(ref f, ref fx, side);
+        }
 
         internal static void OnHit(ref Fighter owner, ref Fighter target, ref Feedback fx)
         {
+            if(owner.IsRien) Rien.Hit(ref owner,ref target);
             switch (owner.Kit.Weapon)
             {
                 case Weapon.Palermo: Palermo(ref owner, ref target, ref fx); break;
@@ -61,7 +65,7 @@ namespace Duel.Core
             fx.HeatDamage = Math.Min(target.Hp, loss);
             target.Hp -= fx.HeatDamage;
 
-            if (owner.Transformed)
+            if (owner.BloodBloom)
             {
                 BloodBlade(owner.Skill, ref target, ref fx);
                 return;

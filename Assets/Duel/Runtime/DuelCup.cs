@@ -16,6 +16,8 @@ namespace Duel.View
             =new List<(long,int,Match,StrategyPlan)>();
         public int Count => index.Count;
 
+        static bool BuiltIn(Role role) => role==Role.Val || role==Role.Verg || role==Role.Rien;
+
         internal static Strategy Seat(string name,Role role)
         {
             foreach(var s in Strategies.All)
@@ -35,9 +37,9 @@ namespace Duel.View
             }
             // A new contestant is just a label. Never load a type, script or resource
             // by a name read from disk. Only built-in competitors have portraits.
-            string suffix=role==Role.Val?"Val":"Verg";
+            string suffix=role.ToString();
             int length=name.Length-suffix.Length;
-            if((role!=Role.Val && role!=Role.Verg) || !name.EndsWith(suffix,StringComparison.Ordinal) ||
+            if(!BuiltIn(role) || !name.EndsWith(suffix,StringComparison.Ordinal) ||
                 length<1 || length>24 || !char.IsLetter(name[0]))
                 throw new InvalidDataException("Invalid replay name or fighter");
             for(int i=1;i<length;i++)
@@ -58,9 +60,9 @@ namespace Duel.View
                 FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete));
             try
             {
-                wide=DuelInput.ReadWideHeader(reader,out bool legacyRules);
+                wide=DuelInput.ReadWideHeader(reader,out bool legacyRules,out bool legacyBlood);
                 if(cup && (!wide || names==null))
-                    throw new InvalidDataException("Cup requires a DUL2 or DUL3 tape and lineups.tsv");
+                    throw new InvalidDataException("Cup requires a DUL2, DUL3 or DUL4 tape and lineups.tsv");
                 var file=reader.BaseStream;
                 while(file.Position<file.Length)
                 {
@@ -73,7 +75,7 @@ namespace Duel.View
                     if(count==0 || end>file.Length || arena>1 || p>100 || q>100)
                         throw new InvalidDataException("Invalid tape header at round "+(Count+1));
                     if(cup && (x<Fight.Left || y>Fight.Right || y-x<Fight.Gap || p!=0 || q!=0 ||
-                        (a!=Role.Val && a!=Role.Verg) || (b!=Role.Val && b!=Role.Verg)))
+                        !BuiltIn(a) || !BuiltIn(b)))
                         throw new InvalidDataException("Invalid cup start at round "+(Count+1));
                     StrategyPlan plan=null;
                     if(names!=null)
@@ -83,7 +85,7 @@ namespace Duel.View
                             throw new InvalidDataException("Expected two names at round "+(Count+1));
                         plan=new StrategyPlan(Seat(pair[0],a),a,Seat(pair[1],b),b);
                     }
-                    var m=Match.New(a,b,legacyRules:legacyRules);
+                    var m=Match.New(a,b,legacyRules:legacyRules,legacyBlood:legacyBlood);
                     m.P1.X=x; m.P2.X=y;
                     m.P1.Power=p; m.P2.Power=q;
                     m.Platforms=arena==1;
@@ -105,7 +107,7 @@ namespace Duel.View
             reader.BaseStream.Position=entry.offset;
             plan=entry.plan;
             keys.Clear();
-            const Key valid=Key.Left|Key.Right|Key.Attacks|Key.Guard|Key.Dodge|Key.Special|Key.Jump|Key.Down;
+            const Key valid=Key.Left|Key.Right|Key.Attacks|Key.Guard|Key.Dodge|Key.Special|Key.Jump|Key.Down|Key.Finale;
             for(int i=0;i<entry.count;i++)
             {
                 var pair=DuelInput.Read(reader,wide);
@@ -135,7 +137,6 @@ namespace Duel.View
     public sealed partial class DuelRunner
     {
         DuelTape cup;
-        void OnDestroy() => cup?.Dispose();
 
         void CupError(Exception e)
         {

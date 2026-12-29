@@ -12,20 +12,37 @@ namespace Duel.Core
     public readonly struct StrategyFrame
     {
         public readonly Fighter Self, Opponent;
-        public readonly int Frame, OpponentFrame, Remaining, Stop, Intro, IntroSide;
+        public readonly int Frame, OpponentFrame, Remaining, Stop, Intro, IntroSide, Unmask, UnmaskSide;
         public readonly bool Over, Knockout, Training, Platforms;
 
         // Raw snapshots are useful in isolated probes. Actual play uses StrategyViews.
         public StrategyFrame(Match match, bool first) : this(match,match,first) {}
 
+        // Strategy inputs are copies. Never give either seat a weapon RNG, or let
+        // the delayed opponent inspect a wind-up through its Move, Length or art index.
+        static Fighter View(Fighter actor,bool other)
+        {
+            if(!actor.IsRien) return actor;
+            bool hidden=other && actor.Attacking && actor.Age<actor.Move.Wind;
+            actor.R.Redact(hidden);
+            if(hidden)
+            {
+                actor.AdjustedMove=null;
+                actor.Length=actor.Move.Total;
+            }
+            return actor;
+        }
+
         internal StrategyFrame(in Match match,in Match seen,bool first)
         {
-            Self=first?match.P1:match.P2;
-            Opponent=first?seen.P2:seen.P1;
+            Self=View(first?match.P1:match.P2,false);
+            Opponent=View(first?seen.P2:seen.P1,true);
             Frame=match.Frame;
             OpponentFrame=seen.Frame;
             Remaining=match.Remaining;
             Stop=match.Stop;
+            Unmask=match.Unmask;
+            UnmaskSide=first?match.UnmaskSide:-match.UnmaskSide;
             Intro=match.Intro;
             IntroSide=Intro==0?0:first?match.IntroSide:-match.IntroSide;
             Over=match.Over;

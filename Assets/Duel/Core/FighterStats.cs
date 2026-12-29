@@ -10,6 +10,8 @@ namespace Duel.Core
 
         public static readonly FighterStats Valencina=new FighterStats(3000,77,79);
         public static readonly FighterStats Vergilius=new FighterStats(3000,93,89);
+        public static readonly FighterStats VergiliusBloom=new FighterStats(Vergilius.MaxHp,
+            Vergilius.AttackLevel+5, Vergilius.DefenseLevel+5, Vergilius.Speed+3, Vergilius.AttackPower);
 
         public FighterStats(int maxHp=3000, int attackLevel=77, int defenseLevel=79, int speed=0, int attackPower=DefaultAttackPower)
         {

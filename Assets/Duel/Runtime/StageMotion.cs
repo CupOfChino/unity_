@@ -80,12 +80,13 @@ namespace Duel.View
 
         PoseSample Appearance(Fighter f,bool bind,bool touching)
         {
+            if(f.IsRien)return RienBody(f,bind);
             if(!bind && (f.Mode==Motion.Idle || f.Mode==Motion.Walk) &&
                 (f.Airborne || f.JumpStart>0 || f.LandLag>0))
             {
                 // Reserve sword swings, guard and hit poses for actual actions.
                 // The leap holds a single tucked stride instead of running in air.
-                if(f.Transformed)
+                if(f.BloodBloom)
                     return new PoseSample {flip=f.Face<0,sprite=EgoSprite(
                         !f.Airborne?"ego-brace":f.Rising?"ego-run":"ego-sink")};
                 bool val=f.Kit.Rig==0;
@@ -93,7 +94,7 @@ namespace Duel.View
                     (!f.Airborne?"brace":f.Rising?"run":"sink");
                 return new PoseSample {sprite=ResolvePose(f,key),flip=Mirrored(f)};
             }
-            if (f.Transformed || f.Transforming) return EgoAppearance(f,bind,touching);
+            if (f.BloodRitual) return EgoAppearance(f,bind,touching);
             var pose=bind?(f.Kit.Rig==0?"guard":"edge"):Beat.PoseOf(f);
             bool moving=f.Mode==Motion.Walk || f.Mode==Motion.Dash;
             bool pressing=moving && touching && f.Stride==0 && f.Direction==f.Face;
@@ -172,7 +173,7 @@ namespace Duel.View
                     Echo(middle,prior,8,.62f,true);
                     Spawn("trail",middle.X,middle.Y+152,now.Direction,970,4,0,.86f,11);
                     Spawn("streak",middle.X,middle.Y+146,now.Direction,1150,8,now.Direction*4,.93f,10);
-                    Voice.Sound(sounds["rush"],.51f);
+                    if(!now.IsRien)Voice.Sound(sounds["rush"],.51f);
                 }
                 if(passed)
                 {

@@ -9,9 +9,9 @@ namespace Duel.Core
         // so copying a match or replaying its inputs also preserves value equality.
         static readonly Dictionary<(Move, int, int), Move> variants = new Dictionary<(Move, int, int), Move>();
 
-        static Move Faster(Move template, int frames, int bonus)
+        internal static Move Faster(Move template, int frames, int bonus, int minimum = 4)
         {
-            int wind = Math.Min(template.Wind, Math.Max(4, template.Wind - frames));
+            int wind = Math.Min(template.Wind, Math.Max(minimum, template.Wind - frames));
             int multiplier = Math.Min(100 * Move.MultiplierScale, template.Multiplier + bonus);
             if (wind == template.Wind && multiplier == template.Multiplier) return template;
             var key = (template, wind, multiplier);
@@ -67,7 +67,7 @@ namespace Duel.Core
 
         internal static void TriggerBleed(ref Fighter f, ref Feedback fx, int victim)
         {
-            if (f.Transformed || f.Hp<=0) return;
+            if (f.BloodBloom || f.Hp<=0) return;
             if (f.Blind>0) fx.BlindHits |= victim;
             f.Hp = Math.Max(0, f.Hp - (f.Blind > 0 ? 3 * f.Blind : 2 * f.Bleed));
         }

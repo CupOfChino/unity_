@@ -13,6 +13,7 @@ namespace Entrant
         record Player(string Name, Role Role, Func<IDuelStrategy> Create);
         static readonly Player Dragon = new("白龙娘·瓦", Role.Val, () => new WhiteDragon());
         static readonly Player CpuVal = new("普通电脑·瓦", Role.Val, () => new Sparring(731));
+        static readonly Player CpuRien = new("普通电脑·里恩", Role.Rien, () => new Sparring(731));
         static readonly Player CpuVerg = new("普通电脑·维", Role.Verg, () => new Sparring(731));
 
         static List<Player> Entries()
@@ -23,13 +24,13 @@ namespace Entrant
             foreach (var path in Directory.GetFiles("参赛区", "*.cs").OrderBy(p => p, StringComparer.Ordinal))
             {
                 string id = Path.GetFileNameWithoutExtension(path);
-                var name = Regex.Match(id, @"^(\p{L}[\p{L}\p{Nd}_]{0,23})(Val|Verg)\z");
+                var name = Regex.Match(id, @"^(\p{L}[\p{L}\p{Nd}_]{0,23})(Val|Verg|Rien)\z");
                 if (!name.Success)
-                    throw new ArgumentException($"{id}.cs 的文件名应为作者名加 Val 或 Verg。");
+                    throw new ArgumentException($"{id}.cs 的文件名应为作者名加 Val、Verg 或 Rien。");
                 author ??= name.Groups[1].Value;
                 if (author != name.Groups[1].Value)
-                    throw new ArgumentException("参赛区只能放同一作者的两种角色，作者名大小写须一致。");
-                var role = name.Groups[2].Value == "Val" ? Role.Val : Role.Verg;
+                    throw new ArgumentException("参赛区只能放同一作者的角色，作者名大小写须一致。");
+                var role = Enum.Parse<Role>(name.Groups[2].Value);
                 var type = typeof(Trial).Assembly.GetType("Duel.Core." + id);
                 if (type == null || !type.IsPublic || !type.IsClass || type.IsAbstract ||
                     !typeof(IDuelStrategy).IsAssignableFrom(type) || type.GetConstructor(Type.EmptyTypes) == null)
@@ -41,7 +42,7 @@ namespace Entrant
 
         static Key ReadKey(IDuelStrategy strategy, StrategyFrame view, string name)
         {
-            const Key valid = Key.Left | Key.Right | Key.Attacks | Key.Guard | Key.Dodge | Key.Special | Key.Jump | Key.Down;
+            const Key valid = Key.Left | Key.Right | Key.Attacks | Key.Guard | Key.Dodge | Key.Special | Key.Jump | Key.Down | Key.Finale;
             var key = strategy.Next(view);
             if ((key & ~valid) != 0) throw new ArgumentException($"{name} 在第 {view.Frame + 1} 帧返回了未定义按键。");
             return key;
@@ -97,6 +98,7 @@ namespace Entrant
                     Console.WriteLine("对手        | 平台边缘 | 平台四分 | 平地边缘 | 平地四分 | 总计");
                     if (!demo) Test(me, CpuVal);
                     Test(me, CpuVerg);
+                    Test(me, CpuRien);
                     if (!demo) Test(me, Dragon);
                 }
                 return 0;

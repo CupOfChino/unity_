@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Duel.View
 {
     // Voice triggers are presentation events. Neither clip length nor loading enters Fight.Step.
-    public sealed class VoiceDirector
+    public sealed partial class VoiceDirector
     {
         [Serializable] sealed class Bank { public Line[] lines; }
         [Serializable] sealed class Line
@@ -92,7 +92,7 @@ namespace Duel.View
                 Fighter actor=m.IntroSide>0?m.P1:m.P2;
                 if(m.Intro==actor.Kit.Ultimate.Intro)
                 {
-                    if(actor.Transforming) Sound(blade[0],.72f);
+                    if(actor.Baptizing) Sound(blade[0],.72f);
                     Cue(actor,"intro/"+actor.Manual);
                 }
                 return;
@@ -107,7 +107,7 @@ namespace Duel.View
         // charge repeats snapshots, never the audio cue for the same frame.
         void Blade(Fighter f,int side)
         {
-            if(!f.Transformed || !f.Attacking){lastBeat[side]=-1;return;}
+            if(!f.BloodBloom || !f.Attacking){lastBeat[side]=-1;return;}
             int beat=(int)f.Skill*256+f.Age;
             if(beat==lastBeat[side])return;
             lastBeat[side]=beat;

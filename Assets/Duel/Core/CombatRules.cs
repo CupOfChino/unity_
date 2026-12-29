@@ -112,6 +112,24 @@ namespace Duel.Core
             int percent = source.Role == Role.Verg ? 110 : 100;
             if (source.Skill == Skill.BloodBurst && source.ChargeTicks >= 16) percent = percent * 6 / 5;
             int basisPoints = percent * (source.Kit.BloodTears ? 105 : 100);
+            if(source.IsRien || target.IsRien)
+            {
+                // Use exact decimal factors, with the crit applied to final damage before
+                // the one whole-HP truncation. No normal combo or last-tap bonus on Furioso.
+                if(source.IsRien && source.IsSuper)
+                {
+                    scale=100;
+                    if(bonus==110) bonus=100;
+                }
+                int level=Math.Max(0,100+(source.AttackLevel-target.DefenseLevel)/3);
+                decimal value=(decimal)source.Kit.Stats.AttackPower*move.Multiplier*scale*bonus*level*basisPoints /
+                    (Move.MultiplierScale*10000000000m);
+                if(source.R.Open)
+                    value*=1.10m+((source.MaxHp-source.Hp)*5/source.MaxHp)*.05m;
+                if(target.IsRien) value*=target.R.Open ? .90m : .85m;
+                value*=(1m-.05m*source.R.Weak)*(1m+.05m*target.R.Fragile);
+                return (int)(source.IsRien && source.R.Crit ? value*1.2m : value);
+            }
             return Damage(source.Kit.Stats.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, basisPoints);
         }
 
@@ -218,6 +236,7 @@ namespace Duel.Core
 
         static int Impact(Fighter source)
         {
+            if(source.IsRien) return source.R.Impact;
             Skill skill = source.Skill;
             if (skill == Skill.Silence) return 55;
             if (source.Move.Ender) return 50;

@@ -502,6 +502,17 @@ public static partial class CombatChecks
 
     static void BloodTearRules()
     {
+        foreach (bool bloom in new[]{false,true})
+        foreach (int hp in new[]{2251,2250,2249,1})
+        {
+            var fee = Close(true);
+            fee.P1.Transformed = bloom;
+            fee.P1.Hp = hp;
+            fee.P1.Shield = 20;
+            Fight.Step(ref fee, Key.J, 0);
+            Check(fee.P1.Shield == 0 && fee.P1.Hp == Math.Max(1,hp-(hp>2250?60:45)+20),
+                "blood fee based on HP before the hit, shield first, nonlethal");
+        }
         // Clash on tick 6, recoil ends on tick 14. Pay again only at tick 15.
         var m = Close(true);
         Check(UntilContact(ref m, Key.J, Key.J).Kind == Contact.Clash && m.P1.BloodTearLock == 9,
@@ -512,11 +523,11 @@ public static partial class CombatChecks
         Ticks(ref m, 7);
         var delayed = m;
         Fight.Step(ref m, Key.J, 0);
-        Check(m.P1.Attacking && m.P1.Shield == 555 && m.P1.BloodTearLock == 1,
+        Check(m.P1.Attacking && m.P1.Shield == 540 && m.P1.BloodTearLock == 1,
             "immediate riposte is free and does not refresh protection");
         Fight.Step(ref delayed, 0, 0);
         Fight.Step(ref delayed, Key.J, 0);
-        Check(delayed.P1.Attacking && delayed.P1.Shield == 510 && delayed.P1.BloodTearLock == 15,
+        Check(delayed.P1.Attacking && delayed.P1.Shield == 480 && delayed.P1.BloodTearLock == 15,
             "new fee on first unprotected tick");
 
         foreach (bool transformed in new[] { false, true })
@@ -551,14 +562,14 @@ public static partial class CombatChecks
         Check(m.P1.Speed == 5 && m.P1.AttackLevel == 98 && m.P1.DefenseLevel == 94,
             "transformation adds speed and levels to heart");
         UntilContact(ref m, Key.J, 0);
-        Check(m.P2.Bleed == 1 && m.P2.Burn == 0 && m.P1.Power == 4 && m.P1.Shield == 555,
+        Check(m.P2.Bleed == 1 && m.P2.Burn == 0 && m.P1.Power == 4 && m.P1.Shield == 540,
             "transformed direct strike, double meter and blood fee");
         Fight.Step(ref m, 0, 0);
         Check(UntilContact(ref m, Key.K, 0).BlindHits == 0, "conversion alone does not trigger blind blood");
         Check(m.P2.Blind == 3 && m.P2.Bleed == 0 && m.P2.BleedTime == 300, "needles upgrade all three stacks");
         Fight.Step(ref m, 0, 0);
         UntilContact(ref m, Key.K, 0);
-        Check(m.P2.Blind == 5 && m.P2.Bleed == 0 && m.P2.BleedTime == 300 && m.P1.Shield == 555,
+        Check(m.P2.Blind == 5 && m.P2.Bleed == 0 && m.P2.BleedTime == 300 && m.P1.Shield == 540,
             "follow-up merges into blind blood and refreshes it");
         int hp = m.P2.Hp;
         Ticks(ref m, m.Stop + 80, 0, Key.Right);
@@ -595,7 +606,7 @@ public static partial class CombatChecks
         m.P1.Transformed = true;
         m.P1.Blind = 5; m.P1.BleedTime = 300;
         Check(UntilContact(ref m, Key.J, 0).BlindHits == 0, "immune actor has no blind pulse");
-        Check(m.P1.Hp == 3000 && m.P1.Blind == 5 && m.P1.Shield == 555, "baptism ignores bleed, not the fee");
+        Check(m.P1.Hp == 3000 && m.P1.Blind == 5 && m.P1.Shield == 540, "baptism ignores bleed, not the fee");
         Fight.Step(ref m, 0, 0);
         UntilContact(ref m, Key.J, 0);
         hp = m.P2.Hp;

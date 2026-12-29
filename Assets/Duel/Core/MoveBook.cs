@@ -6,10 +6,10 @@ namespace Duel.Core
     public enum Key : ushort
     {
         None = 0, Left = 1, Right = 2, J = 4, K = 8, L = 16, Guard = 32, Dodge = 64, Special = 128,
-        Jump = 256, Down = 512, Attacks = J | K | L
+        Jump = 256, Down = 512, Finale = 1024, Attacks = J | K | L
     }
 
-    public enum Role { Val, Verg }
+    public enum Role { Val, Verg, Rien = 91 }
     public enum Motion { Idle, Walk, Dash, Evade, Guard, Attack, Recoil, Stun, Block, Broken, Stagger, Escape }
     public enum Contact { None, Clash, Parry, Block, Break, Hit, Escape }
     public enum Skill
@@ -27,7 +27,7 @@ namespace Duel.Core
     }
 
     public enum Route { None, Elephant, Rabbit, Bullet, Execution, Silence, Road, Burn, Flow,
-        Baptism, InternalBleed, Drown, BloodSlash, Funeral }
+        Baptism, InternalBleed, Drown, BloodSlash, Funeral, Furioso = 91 }
 
     // All times are simulation ticks. Active starts at Wind and ends before Wind + Active.
     public sealed class Move

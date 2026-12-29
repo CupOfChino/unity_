@@ -14,7 +14,7 @@ namespace Duel.View
             public void Tick(Key value)
             {
                 var move=value&(Key.Left|Key.Right);
-                var press=value&(Key.Attacks|Key.Guard|Key.Dodge|Key.Special|Key.Jump|Key.Down);
+                var press=value&(Key.Attacks|Key.Guard|Key.Dodge|Key.Special|Key.Jump|Key.Down|Key.Finale);
                 if(move!=0) { direction=move; moveTime=6; }
                 else if(moveTime>0 && --moveTime==0) direction=0;
                 if(press!=0) { action=press; actionTime=10; }
@@ -108,10 +108,10 @@ namespace Duel.View
                     var key=(Key)(1<<i);
                     bool down=(buttons&key)!=0;
                     var name=Button((DuelAction)i);
-                    float pos=x+155+46*i;
-                    Box(pos,841,42,36,down?accent:Hex(0x211e23));
-                    Border(pos,841,42,36,down?accent:brass);
-                    Label(pos,859,42,name,Fit(name,18,40),down?coal:ivory,bold:true);
+                    float pos=x+155+41*i;
+                    Box(pos,841,38,36,down?accent:Hex(0x211e23));
+                    Border(pos,841,38,36,down?accent:brass);
+                    Label(pos,859,38,name,Fit(name,18,36),down?coal:ivory,bold:true);
                 }
             }
             if(CupCount>0)

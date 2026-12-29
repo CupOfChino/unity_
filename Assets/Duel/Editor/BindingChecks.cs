@@ -15,7 +15,7 @@ public static class BindingChecks
     {
         var original=new DuelBindings();
         var defaults=new[]{KeyCode.A,KeyCode.D,KeyCode.J,KeyCode.K,KeyCode.L,KeyCode.U,KeyCode.I,KeyCode.W,
-            KeyCode.Space,KeyCode.S,KeyCode.T,KeyCode.Tab,KeyCode.R,KeyCode.F1,KeyCode.F2,KeyCode.F3,KeyCode.F4,KeyCode.F5,KeyCode.F6,KeyCode.F7};
+            KeyCode.Space,KeyCode.S,KeyCode.F,KeyCode.T,KeyCode.Tab,KeyCode.R,KeyCode.F1,KeyCode.F2,KeyCode.F3,KeyCode.F4,KeyCode.F5,KeyCode.F6,KeyCode.F7};
         Check(DuelBindings.Count==defaults.Length,"operation count");
         for(int i=0;i<defaults.Length;i++)
         {
@@ -23,7 +23,7 @@ public static class BindingChecks
             Check(original[action]==defaults[i],"default "+action);
             var edited=original.With(action,KeyCode.X);
             Check(edited.Owner(KeyCode.X)==i && edited.Owner(defaults[i])<0,"replace "+action);
-            Check(edited.Combat(k=>k==KeyCode.X)==(i<10?(Key)(1<<i):Key.None),"combat bit "+action);
+            Check(edited.Combat(k=>k==KeyCode.X)==(i<(int)DuelAction.Dummy?(Key)(1<<i):Key.None),"combat bit "+action);
             Check(DuelBindings.Parse(edited.Serialize())[action]==KeyCode.X,"reload "+action);
         }
         Check(!DuelBindings.Allowed(KeyCode.Escape) && !DuelBindings.Allowed(KeyCode.None)
@@ -32,12 +32,22 @@ public static class BindingChecks
         string Legacy(DuelBindings b,bool v1=true)
         {
             var old=b.Serialize().Split(',');
-            return string.Join(",",old,0,v1?7:8)+","+(int)KeyCode.Space+","+string.Join(",",old,11,8);
+            return string.Join(",",old,0,v1?7:8)+","+(int)KeyCode.Space+","+string.Join(",",old,(int)DuelAction.Swap,8);
         }
         Check(DuelBindings.Parse(Legacy(original)).Serialize()==standard,"v1 defaults");
         Check(DuelBindings.Parse(Legacy(original,false)).Serialize()==standard,"v2 defaults");
         var oldKeys=original.With(DuelAction.Guard,KeyCode.W).With(DuelAction.Swap,KeyCode.E);
         var migrated=DuelBindings.Parse(Legacy(oldKeys));
+        string V3(DuelBindings b)
+        {
+            var layout=new System.Collections.Generic.List<string>(b.Serialize().Split(','));
+            layout.RemoveAt((int)DuelAction.Finale);
+            return string.Join(",",layout);
+        }
+        var previous=V3(original.With(DuelAction.Dodge,KeyCode.F));
+        var v4=DuelBindings.Parse(previous);
+        Check(V3(v4)==previous && v4[DuelAction.Finale]==KeyCode.G && v4.Hint("F   F4")=="G   F4","v3 keeps occupied F");
+        Check(DuelBindings.Parse(V3(original)).Serialize()==standard && original.Combat(k=>k==KeyCode.F)==Key.Finale,"F mapping");
         Check(Legacy(migrated)==Legacy(oldKeys) && migrated[DuelAction.Special]==KeyCode.Q,"v1 preserves W and E");
         var custom=Legacy(original,false).Split(',');
         custom[0]=((int)KeyCode.S).ToString(); custom[1]=((int)KeyCode.Space).ToString();
@@ -66,7 +76,7 @@ public static class BindingChecks
 
         menu.Open(pointer);
         Handle(KeyCode.UpArrow); Handle(KeyCode.UpArrow);
-        Check(menu.Focus==(int)DuelAction.Down,"last row of combat column");
+        Check(menu.Focus==(int)DuelAction.Finale,"last row of combat column");
         Handle(KeyCode.RightArrow); Handle(KeyCode.DownArrow);
         Check(menu.Focus==BindingMenu.Save,"auxiliary column");
         menu.Open(pointer);
@@ -115,22 +125,22 @@ public static class BindingChecks
         // Legacy files have no prefix. Probe without consuming scene data.
         using(var reader=new BinaryReader(new MemoryStream(new byte[]{0,1,4,128})))
         {
-            Check(!DuelInput.ReadWideHeader(reader,out bool legacy) && legacy &&
+            Check(!DuelInput.ReadWideHeader(reader,out bool legacy,out bool legacyBlood) && legacy && legacyBlood &&
                 reader.BaseStream.Position==0,"headerless tape keeps old rules and byte alignment");
             reader.BaseStream.Position=2;
             var keys=DuelInput.Read(reader,false);
             Check(keys.One==Key.J && keys.Two==Key.Special,"legacy input");
         }
-        foreach(byte version in new byte[]{(byte)'2',(byte)'3'})
+        foreach(byte version in new byte[]{(byte)'2',(byte)'3',(byte)'4'})
         {
             using var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,version,129,1,8,2}));
-            Check(DuelInput.ReadWideHeader(reader,out bool legacy) && legacy==(version=='2') &&
+            Check(DuelInput.ReadWideHeader(reader,out bool legacy,out bool legacyBlood) && legacy==(version=='2') && legacyBlood==(version!='4') &&
                 reader.BaseStream.Position==4,"DUL"+(char)version+" rules and header");
             var keys=DuelInput.Read(reader,true);
             Check(keys.One==(Key.Left|Key.Special|Key.Jump) && keys.Two==(Key.Down|Key.K) &&
                 reader.BaseStream.Position==8,"DUL"+(char)version+" wide input");
         }
-        using(var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,52})))
+        using(var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,53})))
         {
             bool rejected=false;
             try { DuelInput.ReadWideHeader(reader); }
@@ -148,6 +158,6 @@ public static class BindingChecks
         var point=BindingMenu.Pointer(new Rect(100,50,1280,720),
             new Vector2(100+rect.center.x*.8f,770-rect.center.y*.8f));
         Check(rect.Contains(point),"letterboxed hit test");
-        return "20 bindings, v1/v2 migration, menu, swap, rollback, reload, prompts, W hit, vertical keys, headerless/DUL2/DUL3 and unknown tape rejection";
+        return "21 bindings, v1/v2/v3 migration, menu, swap, rollback, reload, prompts, W hit, vertical keys, headerless/DUL2/DUL3/DUL4 and unknown tape rejection";
     }
 }

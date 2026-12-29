@@ -1,6 +1,8 @@
 # 新增角色与技能
 
-## 先用第三个角色跑一局
+<a id="先用第三个角色跑一局"></a>
+
+## 先用一张示例卡跑一局
 
 开发时每名角色用一份 JSON。先从下表复制一份到 `Assets/Duel/Resources/Duel/Fighters/`，首次使用可新建目录。只复制想试玩的角色文件，格式文件留在 Tools。三张示例可以同时安装。
 
@@ -100,9 +102,18 @@ Test-Json -LiteralPath './Tools/FighterExampleB.json' -SchemaFile './Tools/Fight
 
 1. 基础卡把单拍变身设为 `super: true, shift: true`。攒满 3 颗时，同方向同键的大招优先，否则保留原方向技。切换后根据 `fighter.Kit` 取当前卡，`Roster.Get(fighter.Role)` 始终返回基础卡。
 2. 绽放后的普通手动起手用 `starter: true`。例如 J 首段后按 J 续内出血，改按 K 进入溺死于血中。代码中的单键分叉、单拍变身和专用血刃动作尚未开放给 JSON 卡。
-3. 形态快照、变身后保留 1.5 颗能量豆和积攒速度翻倍由 [Fight.cs](../Assets/Duel/Core/Fight.cs) 处理。绽放速度与攻防加成、流血免疫和表现层也读取形态标记。给新角色接入前逐项确认是否共用，并为专属效果添加独立配置。复测左右墙、镜像、暂停和 F3 回放。
+3. `Transforming` 表示正在演出主动切换，`Transformed` 只选择第二张卡。此类大招起手消耗全部能量，默认切换完成时不返还，回气保持常速。第二形态的攻防与速度填在自己的 `stats`。血线触发的被动换相另行处理，勿复用会清空能量、输入和硬直的主动变身流程。
+4. 只有维吉里乌斯的绽放卡启用 `bloodBloom: true`。[角色数值](../Assets/Duel/Core/FighterStats.cs)中的 `VergiliusBloom` 给双等各加 5、速度加 3。该卡返还 1.5 颗豆，前 10 秒双倍回气，免疫流血及盲血伤害，并切换短剑命中效果。实时倍率读 `Fighter.EnergyGainMultiplier`。仅维吉里乌斯的血泪在生命高于 75% 时扣 2%，通用血泪仍为 1.5%。演出用 `Baptizing`、`BloodBloom` 区分洗礼中与绽放后，`BloodRitual` 覆盖两者。复用 B 模板或短剑不会继承这些效果。
+5. 复测左右墙、镜像、暂停和 F3 回放。[独立形态测试](../Tools/FormIsolation.cs)会临时注册一名使用 B 模板和短剑的角色，请在工程根目录的新 PowerShell 7 进程中运行，退出后测试角色自动消失。
+
+```powershell
+Add-Type -Path ((Get-ChildItem Assets/Duel/Core/*.cs).FullName + (Resolve-Path Tools/FormIsolation.cs).Path)
+[FormIsolation]::Run()
+```
 
 ### 替换美术和语音
+
+血条外端的头像按角色 ID 读取。自定义角色可放一张方形透明 PNG 到 `Resources/Duel/Portraits/<id>.png`，例如 `902.png`，建议 64 × 64。没有头像时显示角色名首字。内置角色用枚举名 `Rien.png`、`Val.png`、`Verg.png`，切换形态沿用同一张。小人头顶的策略头像独立配置。
 
 姿势字段看样例。image 相对 `Resources/Duel/`，不带扩展名。x、y 为从原图左上角量出的落脚点。静态 poses 的 key 与 [rig.json](../Assets/Duel/Resources/Duel/rig.json) 去掉 A/ 或 B/ 后一致。自定义 walk 和 run 各自填有序帧数组，按真实移动距离采样，步态资源朝右。做全新造型时同时覆盖待机、受击、防御、闪避、走跑、全部用到的攻击姿势和大招特写，避免漏帧露出原模板。
 

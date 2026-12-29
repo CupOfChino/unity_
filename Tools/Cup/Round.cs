@@ -19,9 +19,9 @@ namespace Octagon
             if(fx.Source==seat && fx.Kind==Contact.Escape) Escape++;
             if(fx.Source==seat && fx.Kind==Contact.Clash) Clash++;
             if(was.Ammo>now.Ammo) Ammo+=was.Ammo-now.Ammo;
-            if(was.Ammo<now.Ammo || (was.Shield==0 && now.Shield>0 && was.ResupplyTicks>0)) Supply++;
+            if(was.Ammo<now.Ammo || (was.Shield==0 && now.Shield>0 && was.ResupplyTicks>0) || (now.IsRien && now.R.W>was.R.W)) Supply++;
             if(!was.Staggered && now.Staggered) Stagger++;
-            if(!was.Transformed && now.Transformed)
+            if((!was.Transformed && now.Transformed) || (!was.R.Open && now.R.Open))
             {
                 Shift=tick; HpAtShift=now.Hp; EnemyHpAtShift=enemy.Hp;
             }
@@ -32,13 +32,13 @@ namespace Octagon
             Combo=Math.Max(Combo,now.Combo);
             if(now.Skill==Skill.Silence) Kick++;
             if(now.Skill==Skill.Rabbit) Rabbit++;
-            if(now.Skill==Skill.Execute || now.Skill==Skill.FuneralEnd) Finish++;
+            if(now.Skill==Skill.Execute || now.Skill==Skill.FuneralEnd || (now.IsRien && now.IsSuper && now.ManualStep==9)) Finish++;
         }
     }
 
     sealed class Round
     {
-        const Key Valid=Key.Left|Key.Right|Key.Attacks|Key.Guard|Key.Dodge|Key.Special|Key.Jump|Key.Down;
+        const Key Valid=Key.Left|Key.Right|Key.Attacks|Key.Guard|Key.Dodge|Key.Special|Key.Jump|Key.Down|Key.Finale;
         public readonly Entry Left,Right;
         public readonly int Gap;
         public readonly Stats One=new Stats(), Two=new Stats();

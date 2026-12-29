@@ -59,7 +59,8 @@ namespace Duel.View
             string title=$"能量    {f.EnergyCount} / {Fight.MaxEnergy}    ·    {progress}";
             string hint="被连击 3 次后按 "+Button(DuelAction.Guard)+" 解控，消耗 1 颗";
             if(f.EscapeCooldown>0) hint+="（冷却 "+Cooldown(f)+"）";
-            if(f.Kit.Ultimate!=null) hint+="    ·    满 3 颗，"+Command(f.Kit.Ultimate)+" 发动"+ShortName(f.Kit.Ultimate);
+            if(f.IsRien) hint+="    ·    长按 "+Button(DuelAction.Special)+" 半秒耗 1 颗补缺，集齐九把按 "+Button(DuelAction.Finale);
+            else if(f.Kit.Ultimate!=null) hint+="    ·    满 3 颗，"+Command(f.Kit.Ultimate)+" 发动"+ShortName(f.Kit.Ultimate);
             Label(x+19,258,607,title,21,f.Charged?gold:mint,TextAnchor.MiddleLeft,true);
             Label(x+19,297,607,hint,Fit(hint,18,607),ivory,TextAnchor.MiddleLeft);
         }

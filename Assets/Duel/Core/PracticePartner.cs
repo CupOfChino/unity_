@@ -13,7 +13,7 @@ namespace Duel.Core
 
         public Key Next(StrategyFrame m)
         {
-            if (m.Training || m.Over || m.Knockout || m.Intro > 0) return Key.None;
+            if (m.Training || m.Over || m.Knockout || m.Intro > 0 || m.Unmask > 0) return Key.None;
             var self = m.Self;
             if (m.Stop > 0) return self.Previous;
 

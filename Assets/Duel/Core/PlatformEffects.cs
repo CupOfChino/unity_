@@ -5,7 +5,8 @@ namespace Duel.Core
     public enum StatusKind
     {
         Future, BloodBarrier, Ammo, Tremor, Burn, AttackLevelUp, DefenseLevelDown,
-        BloodShield, Heat, Burst, ShieldLock, Heart, Eye, EyeHot, Bleed, Blind, HotTremor
+        BloodShield, Heat, Burst, ShieldLock, Heart, Eye, EyeHot, Bleed, Blind, HotTremor,
+        Mask, Wound, RienHeart, Hermes, Breath, Orders, Blessing, Release, Karma, Addiction, Weak, Fragile
     }
 
     public readonly struct StatusView
@@ -49,19 +50,18 @@ namespace Duel.Core
 
     public partial struct Fighter
     {
-        public int Speed => Kit.Stats.Speed + Future + (Role == Role.Val ? 3 : Role == Role.Verg ? 2 : 0)
-            + (Transformed ? 3 : 0);
-        public int AttackLevel => Kit.Stats.AttackLevel + OffenseUp.Amount + (Transformed ? 5 : 0);
+        public int Speed => Kit.Stats.Speed + Future + (R.Open ? 2 : 0) + (R.Grin ? 2 : 0) + (Role == Role.Val ? 3 : Role == Role.Verg ? 2 : 0);
+        public int AttackLevel => Kit.Stats.AttackLevel + OffenseUp.Amount + R.Level + (R.Grin ? 3 : 0) + (R.Up>0 ? 3 : 0);
         public int DefenseLevel => Math.Max(0, Kit.Stats.DefenseLevel + (Role == Role.Val ? 6 : 0)
-            + (Transformed ? 5 : 0) - DefenseDown.Amount);
+            - DefenseDown.Amount + R.Level - R.Karma/10 - (R.Down>0 ? 3 : 0));
         public bool NeedsAmmo => Kit.Weapon == Weapon.Palermo && Ammo < PlatformEffects.Magazine;
-        public bool CanResupply => NeedsAmmo ||
+        public bool CanResupply => (IsRien && !R.Ready && EnergyCount>0) || NeedsAmmo ||
             (Kit.BloodShield && Shield == 0 && ShieldLock == 0);
     }
 
     public static partial class PlatformEffects
     {
-        public const int Capacity = 12, FutureLimit = 5, Duration = 5 * Fight.Rate, FutureDuration = Duration;
+        public const int Capacity = (int)StatusKind.Fragile + 1, FutureLimit = 5, Duration = 5 * Fight.Rate, FutureDuration = Duration;
         public const int Magazine = 5, ShieldMax = 600, LockDuration = 8 * Fight.Rate;
         public const int ReloadTime = Fight.Rate * 7 / 10, ResupplyTime = Fight.Rate;
         public const int BloodTearLockDuration = Fight.Rate / 4;
@@ -104,10 +104,31 @@ namespace Duel.Core
             if (kit.BloodShield)
                 slots[n++] = f.ShieldLock > 0 ? new StatusView(StatusKind.ShieldLock, 1, f.ShieldLock, LockDuration)
                     : new StatusView(StatusKind.BloodShield, f.Shield);
-            if (f.OffenseUp.Amount > 0)
-                slots[n++] = new StatusView(StatusKind.AttackLevelUp, f.OffenseUp.Amount, f.OffenseUp.Remaining, Duration);
-            if (f.DefenseDown.Amount > 0)
-                slots[n++] = new StatusView(StatusKind.DefenseLevelDown, f.DefenseDown.Amount, f.DefenseDown.Remaining, Duration);
+            var r = f.R;
+            if (f.IsRien)
+            {
+                slots[n++] = new StatusView(r.Open ? StatusKind.Wound : StatusKind.Mask, 1);
+                if (r.Open) slots[n++] = new StatusView(StatusKind.RienHeart, 1);
+                slots[n++] = new StatusView(StatusKind.Hermes, r.Count);
+                if (r.Breath > 0) slots[n++] = new StatusView(StatusKind.Breath, r.Breath, r.Decay, Duration);
+                slots[n++] = new StatusView(StatusKind.Orders, r.Done);
+                if (r.Level > 0)
+                {
+                    slots[n++] = new StatusView(StatusKind.Blessing, r.Level);
+                    slots[n++] = new StatusView(StatusKind.Release, r.Level);
+                }
+                if (r.Karma > 0) slots[n++] = new StatusView(StatusKind.Karma, r.Karma);
+                if (r.Grin) slots[n++] = new StatusView(StatusKind.Addiction, 1);
+            }
+            // 武器减益可落在所有角色身上。与平台同名的等级效果只展示一格。
+            if (f.OffenseUp.Amount > 0 || r.Up > 0)
+                slots[n++] = new StatusView(StatusKind.AttackLevelUp, f.OffenseUp.Amount + (r.Up > 0 ? 3 : 0),
+                    Math.Max(f.OffenseUp.Remaining, r.Up), Duration);
+            if (f.DefenseDown.Amount > 0 || r.Down > 0)
+                slots[n++] = new StatusView(StatusKind.DefenseLevelDown, f.DefenseDown.Amount + (r.Down > 0 ? 3 : 0),
+                    Math.Max(f.DefenseDown.Remaining, r.Down), Duration);
+            if (r.Weak > 0) slots[n++] = new StatusView(StatusKind.Weak, r.Weak, r.WeakTime, Duration);
+            if (r.Fragile > 0) slots[n++] = new StatusView(StatusKind.Fragile, r.Fragile, r.FragileTime, Duration);
             if (f.Burn > 0) slots[n++] = new StatusView(StatusKind.Burn, f.Burn, f.BurnTime, Duration);
             if (f.Tremor > 0)
                 slots[n++] = new StatusView(f.HotTremor ? StatusKind.HotTremor : StatusKind.Tremor, f.Tremor, f.TremorTime, Duration);
@@ -198,7 +219,9 @@ namespace Duel.Core
         {
             if (!f.Kit.BloodTears || f.BloodTearLock > 0) return;
             f.BloodTearLock = BloodTearLockDuration;
-            int cost = (f.MaxHp * 3 + 199) / 200; // One charge of 1.5% for the entire route.
+            // Use current HP before the fee, ignoring shield. Generic cards retain their flat fee.
+            bool high = f.Role == Role.Verg && !f.LegacyBlood && f.Hp * 4 > f.MaxHp * 3;
+            int cost = (f.MaxHp * (high ? 4 : 3) + 199) / 200;
             // As in PayBloodCost, the cost alone cannot kill the user.
             f.Hp = Math.Max(1, f.Hp - Absorb(ref f, cost));
         }

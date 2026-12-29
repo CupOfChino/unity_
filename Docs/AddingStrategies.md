@@ -17,7 +17,7 @@ namespace Duel.Core
     {
         public Key Next(StrategyFrame m)
         {
-            if (m.Over || m.Knockout || m.Intro > 0 || m.Stop > 0 || !m.Self.Free)
+            if (m.Over || m.Knockout || m.Intro > 0 || m.Unmask > 0 || m.Stop > 0 || !m.Self.Free)
                 return Key.None;
 
             int dx = m.Opponent.X - m.Self.X;
@@ -47,12 +47,12 @@ new Strategy("示范", Role.Verg, () => new ExampleStrategy()),
 
 - 游戏每秒推进 60 个逻辑帧。`Self` 即时，`Opponent` 固定延迟 12 帧（0.2 秒）。`OpponentFrame` 是对手快照的帧号。开局前 12 帧只见初始状态。自己命中就看 `Self.Confirm` 预输入。自测使用[同一份视角历史](StrategyDuel.md#在同一规则下自测)。`Left` 和 `Right` 始终指向屏幕左、右，换边后要重新判断前进方向。
 - 返回本帧按住的[逻辑动作](../Assets/Duel/Core/MoveBook.cs)。`Key.None` 表示松开所有键，`Key.K | Key.L` 表示同时按重击和技能，`Key.Special` 对应默认 W。角色卡里的 special 技能仍用 `Key.L`。手动接段需要重新按键，详见[手搓与预输入](Design.md#手搓与预输入)。
-- `Stop` 是命中停顿剩余帧，停顿中仍可预输入。`Intro` 是特写剩余帧，特写中 `IntroSide` 为 1 表示己方发动，−1 表示对方发动。特写会记录哪些键已松开，不会保存下一招的输入。此时可返回 `Key.None`，结束后再按。
-- 每帧通过 `m.Self.Kit` 读取当前形态。用 `Kit.Stats` 和 `Kit.GetMove(skill)` 查基础配置。对方已出招时读 `m.Opponent.Move` 才包含前摇缩短和 W 强化。用 `AttackLevel`、`DefenseLevel`、`Speed` 读取该快照中的等级和速度。读取[已装备状态](AddingFighters.md#平台状态)时可以在策略实例内复用数组。
+- `Stop` 是命中停顿剩余帧，停顿中仍可预输入。`Intro` 是大招特写剩余帧，`Unmask` 是里恩摘面特写剩余帧。对应的 `IntroSide`、`UnmaskSide` 为 1 表示己方发动，−1 表示对方发动。特写会记录哪些键已松开，不会保存下一招的输入。此时可返回 `Key.None`，结束后再按。
+- 每帧通过 `m.Self.Kit` 读取当前形态。用 `Kit.Stats` 和 `Kit.GetMove(skill)` 查基础配置。对方已出招时读 `m.Opponent.Move` 可见前摇缩短和 W 强化。里恩的武器在挥出前对另一席隐藏，此时返回基础模板。用 `AttackLevel`、`DefenseLevel`、`Speed` 读取该快照中的等级和速度。读取[已装备状态](AddingFighters.md#平台状态)时可以在策略实例内复用数组。
 - 防守直接看 `m.Self.Stamina`。接刀时满 `Fight.GuardCost`（8 点）才能普通格挡，承受 20% 直接伤害。体力不足时仍可尝试完美格挡。当前评级给出的能量获取效率读 `m.Self.Style.PowerEfficiency`，范围 100 到 118。受击获得的能量只按对手直接攻击造成的实际失血计算。
-- `m.Self.CanResupply` 表示缺弹，或护盾已破且禁盾时间已过。补给时持续返回 `Key.Special`，可附带后退方向。装满五发需要 `PlatformEffects.ReloadTime`（42 个有效帧），开盾需要 `PlatformEffects.ResupplyTime`（60 帧）。进度看 `ResupplyTicks`，禁盾看 `ShieldLock`。格挡、出招、闪避、疾冲、起跳、受击和松键都会清空进度。
+- `m.Self.CanResupply` 表示缺弹、破盾且禁盾时间已过，或里恩有豆且有武器尚未登记。补给时持续返回 `Key.Special`，可附带后退方向。装满五发需要 `PlatformEffects.ReloadTime`（42 个有效帧），开盾需要 `PlatformEffects.ResupplyTime`（60 帧）。进度看 `ResupplyTicks`，禁盾看 `ShieldLock`。格挡、出招、闪避、疾冲、起跳、受击和松键都会清空进度。
 - `m.Self.CanEscape(m.Opponent)` 同时检查受击窗口、至少 1 颗能量豆和 5 秒冷却。窗口内要新按一次 `Key.Guard`。解控扣 1 颗，下一颗的积攒进度不变。对手剩余段数有 12 帧延迟，解控能否成功按实际状态结算。可比较当前血量和对方预估剩余段数，再决定是否留到 3 颗开大。
-- `EnergyCount` 为整颗数量，`EnergyRemainder` 为下一颗的进度，每颗为 10000 单位。总量 `EnergyUnits = EnergyCount * Fight.EnergyUnit + EnergyRemainder`，上限 30000。`Power` 和 `PowerFraction` 仅提供兼容旧格式的百分比读数，会截去尾数。判断解控请用 `CanEscape`，判断满 3 颗且当前形态有大招请用 `Charged`。
+- `EnergyCount` 为整颗数量，`EnergyRemainder` 为下一颗的进度，每颗为 10000 单位。总量 `EnergyUnits = EnergyCount * Fight.EnergyUnit + EnergyRemainder`，上限 30000。`Power` 和 `PowerFraction` 仅提供兼容旧格式的百分比读数，会截去尾数。判断解控请用 `CanEscape`，判断角色大招就绪用 `Charged`。里恩看登记是否已满，另两人看 3 颗豆。
 - 把连招进度、冷却计数和随机种子存在实例字段里。用 `m.Frame` 计时，避免依赖系统时间、Unity 渲染帧或共享可变状态。策略只交按键，不修改 `Fight` 或角色配置。
 
 ## 让策略用好 W 和形态切换
@@ -76,15 +76,41 @@ if (self.Free && self.Kit.Weapon == Weapon.Palermo && self.Ammo > 0 &&
 
 - **判断换弹机会**　对手满足 `m.Opponent.NeedsAmmo && m.Opponent.ResupplyTicks > 0` 时，用 `PlatformEffects.ReloadTime - m.Opponent.ResupplyTicks` 估算剩余有效帧。把接近和出刀时间都算进去，最后一帧命中仍能打断。对方也能松手防御。
 - **瓦伦希娜**　每次按 W 最多强化一段。想强化下一拍，先松开 W 和攻击键，再把 W 与这拍输入一起提交。读 `Boosted` 确认结果。解象第二、三刀各加 30 个倍率百分点，终斩加 10 个百分点并在正常命中时延长 3 帧硬直。可用 `self.Ammo` 决定是否留弹给收尾。解兔检查 `RabbitTime`。未来层数能缩短普通起手的前摇，拼刀值不变。
-- **血泪**　支付后，`self.BloodTearLock` 设为 `PlatformEffects.BloodTearLockDuration`（15 帧）。每个有效帧先减计时再处理出招，读到 1 时下一个有效帧独立起手就要付费。免费起手不会刷新计时。两种形态的吸血比例都在 `self.Hp * 2 < self.MaxHp` 时由 10% 升至 15%，护盾另看 `self.Shield`。
-- **维吉里乌斯**　用 `self.Charged` 和 `self.Kit.Ultimate` 判断当前能发动什么。常态不足 3 颗时，后 + J 是我将开拓道路，攒满后同指令优先发动血之洗礼。`Transforming` 表示正在绽放，`Transformed` 表示已切换形态。绽放完成后保留 1.5 颗，随后积攒速度翻倍。再次攒满 3 颗且体力至少 20 时，后 + J 发动葬礼，首击命中后逐拍再按四次 J。
+- **血泪**　维吉里乌斯两种形态按起手前生命判断，`self.Hp * 4 > self.MaxHp * 3` 时付最大生命 2%，否则 1.5%，优先扣盾。支付后，`self.BloodTearLock` 设为 `PlatformEffects.BloodTearLockDuration`（15 帧）。每个有效帧先减计时再处理出招，读到 1 时下一个有效帧独立起手就要付费。免费起手不会刷新计时。两种形态的吸血比例都在 `self.Hp * 2 < self.MaxHp` 时由 10% 升至 15%，护盾另看 `self.Shield`。
+- **维吉里乌斯**　用 `self.Charged` 和 `self.Kit.Ultimate` 判断当前能发动什么。常态不足 3 颗时，后 + J 是我将开拓道路，攒满后同指令优先发动血之洗礼。`Transforming` 表示正在绽放，`Transformed` 表示已切换形态。绽放完成后保留 1.5 颗，前 600 个有效帧积攒速度翻倍。`self.BloomBoostRemaining` 是剩余帧数，`self.EnergyGainMultiplier` 是当前倍率。再次攒满 3 颗且体力至少 20 时，后 + J 发动葬礼，首击命中后逐拍再按四次 J。
 - **选择分支**　手动路线中检查 `Confirm`、`FullRoute`、`RouteKey` 和对方的 `CanBeChained`。若首拍属于 `Starter`，可通过 `self.Kit.Branch(self.Skill)` 查询分叉。例如绽放后首拍 J 命中，续 J 可完成内出血，改按 K 再点 K 走溺死于血中。望血斩第二段 `Skill.BloodBurst` 可以按住 L 蓄力，最多 16 帧。松开后要再点一次 L 才能接末段。蓄满给了对方恢复防御的时间，建议结合对方的体力判断是否蓄力。
 
 具体决策可对照[原版电脑](../Assets/Duel/Core/Sparring.cs)和[白龙娘](../Assets/Duel/Core/WhiteDragon.cs)。上面的示范策略仅演示走位与点按轻击，不会主动切换形态。
+
+## 接入里恩策略
+
+参赛包中用 `ExampleRien.cs` 和同名公开类。只在裁判另行约定时提交里恩。长期加入菜单则把源文件放入 `Assets/Duel/Core/`，在 `Strategies.All` 注册 `new Strategy("示范里恩", Role.Rien, () => new ExampleRien())`。同名类仅保留一份参与编译。
+
+以下是 `Next` 内的出招片段。先处理特写、受击和解控。进攻可优先追小花，也可以为了更远距离选择 K。换手判断和编号查[里恩的决策窗口](StrategyDuel.md#里恩的决策窗口)。
+
+```csharp
+var self = m.Self;
+if (m.Unmask > 0 || m.Intro > 0 || self.IsSuper) return Key.None;
+Key front = self.X < m.Opponent.X ? Key.Right : Key.Left;
+if (self.Attacking && self.Confirm && !self.Move.Ender)
+    return front | (self.Stamina >= 15 ? self.R.OrderKey : self.RouteKey);
+if (!self.Free) return Key.None;
+if (self.Charged)
+    return (self.Previous & Key.Finale) == 0 ? Key.Finale : Key.None;
+int distance = System.Math.Abs(m.Opponent.X - self.X);
+if (self.CanResupply && self.R.Count >= 7 && !self.Airborne && self.LandLag == 0 &&
+    self.JumpStart == 0 && (self.ResupplyTicks > 0 || distance > 1000))
+    return self.ResupplyTicks == 0 && (self.Previous & Key.Special) != 0 ? Key.None : Key.Special;
+if (distance > 620) return front;
+Key attack = self.Stamina < 15 ? Key.J : distance > 380 ? Key.K : self.R.OrderKey;
+return (self.Previous & attack) == 0 ? front | attack : Key.None;
+```
+
+判断换相读 `Self.R.Open`，首次降至 55% 后自动摘面。补缺使用 `Key.Special` 连续 30 个有效帧，成功只补一把。普通攻击和狂乱都能在空中起手。狂乱按 F 的逻辑动作 `Key.Finale`，后 + J 仍是普通攻击输入。命中确认、空中补跳和解控都以当前正式核心为准。
 
 ## 验证接入
 
 1. 等 Unity 编译完成，运行 **Duel → Run combat checks**，查看 Console 的检查结果。
 2. 打开 [Arena](../Assets/Scenes/Arena.unity) 并按 Play。按 **Esc → 策略对战**，观战时选「白龙娘」对「示范」，再反过来选一次，确认维吉里乌斯从两侧都会走近出刀。
-3. 按 **F3** 核对刚才的回放，再按 **R** 重开检查策略状态已重置。回放使用当局记录的双方逻辑按键，不会重新执行脚本。若策略使用 W 或变身，核对两侧观战栏的 W、弹槽、护盾、形态和能量豆进度是否逐帧一致。改过脚本后要开新局看效果。
+3. 按 **F3** 核对刚才的回放，再按 **R** 重开检查策略状态已重置。回放使用当局记录的双方逻辑按键，里恩还会复用开局抽取种子，不会重新执行脚本。若策略使用 W 或变身，核对两侧观战栏的 W、弹槽、护盾、形态和能量豆进度是否逐帧一致。改过脚本后要开新局看效果。
 4. 切到「亲自挑战」，选择「示范」作对手，尝试绕到它背后，检查换边后是否仍能追击。快捷键以[当前键位设置](../README.md#开始试玩)为准。

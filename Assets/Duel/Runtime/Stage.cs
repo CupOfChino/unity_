@@ -83,6 +83,8 @@ namespace Duel.View
             SetupMotion();
             SetupCostumes();
             SetupEgo();
+            try { heart=new HeartLight(this); }
+            catch(Exception e) { Debug.LogWarning("[Duel] Cannot open heart light: "+e.Message); }
             SetupEchoes();
             SetupMarks();
             SetupLinkCues();
@@ -111,8 +113,9 @@ namespace Duel.View
             for(int n=0;n<count;n++) frames[n]=Load("Fx/"+id+"-"+n);
             clips.Add(id,frames);
         }
-        public void Reset()
+        public void Reset(bool replay=false)
         {
+            heart?.Reset(replay);
             NoticeTime=launch=0; zoom=shake=viewWidth=viewLift=contrast=0;
             last1=last2=default;
             snapshots[0]=snapshots[1]=default;
@@ -121,7 +124,8 @@ namespace Duel.View
             ClearMarks();
             ResetImpact();
             ClearEgo();
-            audio.Stop(); Voice.Reset();
+            audio.Stop(); Voice.Reset(); ResetRienAudio();
+            foreach(var view in rienViews)view.Reset();
         }
 
         public void Tick(Match m, Feedback e)
@@ -133,12 +137,15 @@ namespace Duel.View
             bool denied=prior.IsSuper && !prior.Spent && (blocked || (hit && !e.Armored));
             if(denied) Voice.Interrupt();
             Voice.Tick(m,e);
+            TickRienAudio(m,e);
+            // Keep the triggering hit, then freeze the arena for the mask cut.
+            if(m.Unmask>0 && m.Unmask<Rien.UnmaskFrames)return;
             if(e.Bursts>0) Voice.Sound(sounds["tremor"],.65f*(1f+.125f*Math.Min(4,e.Bursts-1)));
             if(m.Intro>0)
             {
                 ResetImpact();
                 var actor=m.IntroSide>0?m.P1:m.P2;
-                if(m.Intro==actor.Kit.Ultimate.Intro) Voice.Sound(sounds["counter"],.43f);
+                if(!actor.IsRien && m.Intro==actor.Kit.Ultimate.Intro) Voice.Sound(sounds["counter"],.43f);
                 return;
             }
             if (NoticeTime>0) NoticeTime--;
@@ -151,8 +158,10 @@ namespace Duel.View
             TrackEgo(0,m.P1,m.P2,last1);
             TrackEgo(1,m.P2,m.P1,last2);
             contrast*=.86f;
-            Winding(m.P1,1); Winding(m.P2,2);
-            Fuse(m.P1,m.P2,last1); Fuse(m.P2,m.P1,last2);
+            if(m.P1.IsRien) AdvanceRien(rienViews[0],m.P1,last1);
+            else { Winding(m.P1,1); Fuse(m.P1,m.P2,last1); }
+            if(m.P2.IsRien) AdvanceRien(rienViews[1],m.P2,last2);
+            else { Winding(m.P2,2); Fuse(m.P2,m.P1,last2); }
             bool touching=Math.Abs(m.P1.X-m.P2.X)<=Fight.Gap+2 && Math.Abs(m.P1.Y-m.P2.Y)<Height;
             bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
             BreakableEcho(0,m.P1,last1,(e.PerfectDodges&1)!=0,e.Kind==Contact.Escape && e.Source>0);
@@ -186,8 +195,8 @@ namespace Duel.View
             shake*=.77f; zoom*=.86f;
             if(e.Kind!=Contact.Clash && e.Kind!=Contact.Parry)
             {
-                if (e.Swing1) Swing(e.Move1,m.P1,m.P2,e,1);
-                if (e.Swing2) Swing(e.Move2,m.P2,m.P1,e,2);
+                if (e.Swing1 && !m.P1.IsRien) Swing(e.Move1,m.P1,m.P2,e,1);
+                if (e.Swing2 && !m.P2.IsRien) Swing(e.Move2,m.P2,m.P1,e,2);
             }
             StepDust(m.P1); StepDust(m.P2);
             if(e.Kind==Contact.None) return;
@@ -259,7 +268,7 @@ namespace Duel.View
                 Native(val.Tracks(885121)[3],e.X,height-152,m.P1.Kit.Rig==0?m.P1.Face:m.P2.Face,.73f,0,.9f);
             }
             if (steel) Voice.Sound(sounds["heavy"],.54f);
-            else if(m.Stop!=14) Voice.Sound(sounds["impact"],e.Kind==Contact.Block?.16f:.31f);
+            else if(m.Stop!=14 && (!source.IsRien || e.Kind==Contact.Block)) Voice.Sound(sounds["impact"],e.Kind==Contact.Block?.16f:.31f);
             switch(e.Kind)
             {
                 case Contact.Clash: Notice = e.Source==0 ? "拼   刀" : e.Source>0 ? "拼刀  ·  我方占优" : "拼刀  ·  对手占优"; break;
@@ -299,7 +308,7 @@ namespace Duel.View
             float headroom=(high+Height+8)*1600/(MaxFloor-TopMargin);
             float width=Mathf.Max(3024+Mathf.Max(0,distance-480)*.28f,Mathf.Max(distance+450,headroom));
             width=Mathf.Min(width,Fight.Width);
-            float blend=viewWidth==0 ? 1 : 1-Mathf.Exp(-Time.unscaledDeltaTime*11);
+            float blend=viewWidth==0 ? 1 : 1-Mathf.Exp(-(Application.isPlaying?Time.unscaledDeltaTime:1f/Fight.Rate)*11);
             viewWidth=Mathf.Lerp(viewWidth,width,blend);
             viewX=Mathf.Lerp(viewX,cx,blend);
             viewLift=Mathf.Lerp(viewLift,Mathf.Clamp((high-140)*.145f,0,MaxFloor-Floor),blend);
@@ -323,12 +332,26 @@ namespace Duel.View
                 900-Floor+(Floor+framing-450)/Projection+offset.y+shake*.6f*Mathf.Cos(m.Frame*5.4f),-10);
             bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
             bool touching=distance<=Fight.Gap+2 && Math.Abs(m.P1.Y-m.P2.Y)<Height;
+            RienArt.BeginDraw();
             DrawGalleries(m);
             DrawActor(0,m.P1,time,bind,touching,m.Platforms);
             DrawActor(1,m.P2,time+1.7f,bind,touching,m.Platforms);
             DrawEgo(0,m,m.P1,m.P2);
             DrawEgo(1,m,m.P2,m.P1);
             if(m.Intro>0) Focus(m);
+            DrawRien(0,m,m.P1,m.P2);
+            DrawRien(1,m,m.P2,m.P1);
+            if(m.Unmask>0) DrawUnmask(m);
+            // After the cut-in has assigned final body opacity and depth.
+            if(heart!=null)
+            {
+                try { heart.Draw(m,time,body); }
+                catch(Exception e)
+                {
+                    heart.Dispose(); heart=null;
+                    Debug.LogWarning("[Duel] Stopped heart light: "+e.Message);
+                }
+            }
         }
         void DrawActor(int i,Fighter f,float t,bool bind,bool touching,bool platforms)
         {

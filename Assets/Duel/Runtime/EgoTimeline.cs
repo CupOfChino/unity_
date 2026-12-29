@@ -161,7 +161,7 @@ namespace Duel.View
         PoseSample EgoAppearance(Fighter f,bool bind,bool touching)
         {
             var p=new PoseSample{flip=f.Face<0};
-            if(f.Transforming)p.sprite=baptism.Body(0);
+            if(f.Baptizing)p.sprite=baptism.Body(0);
             else if(f.Attacking && egoParts.TryGetValue(f.Skill,out var part))
                 p.sprite=part.board.Body(part.Sample(f));
             else if(f.Mode==Motion.Dash)p.sprite=EgoSprite("run",9);

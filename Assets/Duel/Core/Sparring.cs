@@ -67,6 +67,14 @@ namespace Duel.Core
                 }
                 return held = 0;
             }
+            if(m.Unmask>0) return held=0;
+            if(self.IsRien)
+            {
+                if(self.IsSuper) return held=0;
+                if(self.Free && !self.Airborne && !self.SpecialUsed && self.EnergyCount>1 &&
+                    !self.R.Ready && self.R.Count>=7 && (self.ResupplyTicks>0 || GroundRead.Distance(m)>1000))
+                    return held=Key.Special;
+            }
             if (self.CanEscape(other) && self.Hp <= self.MaxHp * 7 / 10 && other.Chasing && !other.Spent)
                 return held = Key.Guard;
             if (self.Stunned || self.Mode == Motion.Escape || self.Mode == Motion.Recoil || self.Mode == Motion.Block)
@@ -154,6 +162,8 @@ namespace Duel.Core
             int roll = Roll(100);
             if (self.Attacking)
             {
+                if(self.IsRien && self.Confirm && !self.Move.Ender && roll<82)
+                    return held=forward | (self.Stamina<15 ? self.RouteKey : self.R.OrderKey);
                 if (self.Confirm && !self.Move.Ender && self.Airborne)
                 {
                     if (AirTactics.CanLink(m,self.Move.Chain(self.RouteKey))) return held=self.RouteKey;
@@ -177,7 +187,7 @@ namespace Duel.Core
                 return held = roll < 77 ? away : forward;
             }
             if (self.Free && self.Charged && d <= 620 && self.Stamina >= self.Kit.Ultimate.Cost && roll < 68)
-                return held = (self.Kit.Ultimate.Direction < 0 ? away : forward) | self.Kit.Ultimate.Button;
+                return held = self.IsRien ? Key.Finale : (self.Kit.Ultimate.Direction < 0 ? away : forward) | self.Kit.Ultimate.Button;
             if (self.Free && d <= 355 && self.Stamina >= 15 && roll >= 70 && roll < 79)
             {
                 if (self.RabbitTime > 0) return held = self.Kit.Evasion.Button;
@@ -205,6 +215,12 @@ namespace Duel.Core
             if (d < 410 && roll > 89) return held = away;
             if (d < 410 && roll > 79) return held = Key.Guard;
             var start=d <= 380 && roll < 46 ? Key.J : d < 586 && roll < 70 ? Key.K : Key.L;
+            if(self.IsRien)
+            {
+                if(d>385) start=Key.K;
+                else if(d<=355) start=self.R.OrderKey;
+                if(d>Fight.Gap+20) start|=forward;
+            }
             if(self.Ammo>0 && (start==Key.K || (other.Attacking && roll<64))) start|=Key.Special;
             return held=start;
         }

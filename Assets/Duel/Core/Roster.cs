@@ -14,7 +14,7 @@ namespace Duel.Core
         public readonly ReadOnlyCollection<Skill> Beats;
         public readonly string Portrait;
         public readonly bool Super, Starter, Shift;
-        public bool Dodge => !Starter && Chord == 0 && Direction == 0;
+        public bool Dodge => !Super && !Starter && Chord == 0 && Direction == 0;
         public Technique(Route id, string name, Key button, Skill[] beats, int direction = 0,
             Key chord = 0, int cost = 10, bool super = false, int intro = 0, string portrait = "", bool starter = false, bool shift = false,
             int openingArmorFrames = 0)
@@ -23,12 +23,13 @@ namespace Duel.Core
             Cost=cost; Super=super; OpeningArmorFrames=openingArmorFrames;
             Intro=intro; Portrait=portrait; Starter=starter; Shift=shift;
             Beats=Array.AsReadOnly((Skill[])beats.Clone());
-            if (id==0 || Beats.Count>8 || (Shift ? !Super || Beats.Count!=1 : Beats.Count<2) ||
+            bool furioso=id==Route.Furioso && super && button==Key.Finale && direction==0 && !shift && chord==0;
+            if (id==0 || (furioso ? Beats.Count!=9 : Beats.Count>8) || (Shift ? !Super || Beats.Count!=1 : Beats.Count<2) ||
                 (Starter && (direction!=0 || chord!=0 || Super)) || cost<0 || cost>100 ||
-                (button!=Key.J && button!=Key.K && button!=Key.L) || direction< -1 || direction>1 ||
+                (!furioso && button!=Key.J && button!=Key.K && button!=Key.L) || direction< -1 || direction>1 ||
                 (chord!=0 && (direction!=0 || (chord!=button && chord!=(Key.J|Key.K) && chord!=(Key.K|Key.L) && chord!=(Key.J|Key.L)))) ||
                 openingArmorFrames<0 || (openingArmorFrames>0 && (!Super || Shift)) ||
-                (Super && (intro<=0 || direction==0 || portrait.Length==0)))
+                (Super && (intro<=0 || (!furioso && direction==0) || portrait.Length==0)))
                 throw new ArgumentException("Invalid technique "+name);
         }
     }
@@ -40,7 +41,9 @@ namespace Duel.Core
         public readonly Role Id;
         public readonly string Name, Hint, VoiceBank;
         public readonly int Rig, IFrames;
-        public readonly bool Future, Barrier, BloodShield, BloodTears;
+        public readonly bool Future, Barrier, BloodShield, BloodTears, BloodBloom;
+        public int ShiftEnergy => BloodBloom ? Fight.EnergyCapacity/2 : 0;
+        public int EnergyGainMultiplier => BloodBloom ? 2 : 1;
         public readonly Weapon Weapon;
         public readonly Skill Light, Heavy, Special;
         public readonly Technique Ultimate, Evasion;
@@ -52,10 +55,14 @@ namespace Duel.Core
         public FighterKit(Role id, string name, int rig, string voices, string hint,
             Skill light, Skill heavy, Skill special, Technique[] routes, int frames=10,
             bool future=false, bool barrier=false, FighterStats stats=null, SkillOverride[] skills=null,
-            Weapon weapon=Weapon.None, bool bloodShield=false, bool bloodTears=false, FighterKit nextForm=null)
+            Weapon weapon=Weapon.None, bool bloodShield=false, bool bloodTears=false, FighterKit nextForm=null,
+            bool bloodBloom=false)
         {
             Id=id; Name=name; Rig=rig; VoiceBank=voices; Hint=hint;
             Light=light; Heavy=heavy; Special=special; Routes=Array.AsReadOnly((Technique[])routes.Clone());
+            if(bloodBloom && (id!=Role.Verg || rig!=1 || nextForm!=null))
+                throw new ArgumentException("Blood baptism belongs to Vergilius's second form");
+            BloodBloom=bloodBloom;
             NextForm=nextForm;
             if(nextForm!=null && (nextForm.Id!=id || nextForm.Rig!=rig || nextForm.NextForm!=null))
                 throw new ArgumentException("Invalid form for "+name);
@@ -129,7 +136,7 @@ namespace Duel.Core
         }
         public Route Command(int dir, Key key, bool charged)
         {
-            if(charged && Ultimate!=null && dir==Ultimate.Direction && key==Ultimate.Button) return Ultimate.Id;
+            if(charged && Ultimate!=null && (dir==Ultimate.Direction || Ultimate.Id==Route.Furioso) && key==Ultimate.Button) return Ultimate.Id;
             Route route=Select(dir,key);
             if(route!=0 && !Roster.RouteOf(route).Super) return route;
             foreach(var t in Routes)
@@ -205,7 +212,7 @@ namespace Duel.Core
                     new Technique(Route.Funeral,"为死去的血魔举办的葬礼",Key.J,
                         new[]{Skill.FuneralOne,Skill.FuneralTwo,Skill.FuneralThree,Skill.FuneralRain,Skill.FuneralEnd},
                         direction:-1,cost:20,super:true,intro:48,portrait:"guard")
-                },stats:FighterStats.Vergilius,weapon:Weapon.Gladius,bloodShield:true,bloodTears:true);
+                },stats:FighterStats.VergiliusBloom,weapon:Weapon.Gladius,bloodShield:true,bloodTears:true,bloodBloom:true);
             Register(new FighterKit(Role.Verg,"维吉里乌斯",1,"verg",
                 "后 + J  我将开拓道路     ·     后 + K  烧灼穿刺     ·     前 + L  追随流向     ·     J → K+L → L → L  闭嘴",
                 Skill.Scorch,Skill.Burn,Skill.Flow,new[] {
@@ -216,6 +223,7 @@ namespace Duel.Core
                     new Technique(Route.Baptism,"血之洗礼",Key.J,new[]{Skill.Baptism},direction:-1,cost:0,
                         super:true,intro:222,portrait:"guard",shift:true)
                 },stats:FighterStats.Vergilius,skills:VergiliusMoves(),weapon:Weapon.Gladius,bloodShield:true,bloodTears:true,nextForm:blood));
+            Register(Rien.Card());
         }
     }
 }

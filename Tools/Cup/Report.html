@@ -72,7 +72,7 @@ for(const [i,r] of rounds.entries()){
   r.pair=who(r,0).id+' '+who(r,1).id;
   r.number=i+1;
   if(!r.s)r.film=++replay;
-  for(const s of [r.a,r.b])s.label=s.author+' · '+(s.role==='瓦伦希娜'?'瓦':'维');
+  for(const s of [r.a,r.b])s.label=s.author+' · '+(s.role==='瓦伦希娜'?'瓦':s.role==='里恩'?'里恩':'维');
 }
 const authors=[...new Set(rounds.flatMap(r=>[r.a.author,r.b.author]))];
 const scenes=[...new Set(rounds.map(r=>r.scene))];

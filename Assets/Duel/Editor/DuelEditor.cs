@@ -17,10 +17,21 @@ public static class DuelEditor
         Debug.Log("[Duel] Cards: "+CardChecks.Run());
         Debug.Log("[Duel] Keyboard: "+BindingChecks.Run());
         Debug.Log("[Duel] Strategies: "+StrategyChecks.Run());
+        Debug.Log("[Duel] Rien: "+RienChecks.Run());
+        Duel.View.Stage.VerifyHeart();
+        Duel.View.Stage.VerifyRienAudio();
+        foreach(Duel.Core.Role role in Enum.GetValues(typeof(Duel.Core.Role)))
+        {
+            var face=Resources.Load<Texture2D>("Duel/Portraits/"+role);
+            if(face==null || face.width!=face.height)
+                throw new Exception("Missing or non-square fighter portrait for "+role);
+        }
         var files = File.ReadAllLines("Docs/Sources.tsv");
         for (int i=1; i<files.Length; i++)
         {
-            string path="Assets/Duel/Resources/Duel/"+files[i].Split('\t')[1];
+            string target=files[i].Split('\t')[1];
+            string path=target.StartsWith("Assets/StreamingAssets/",StringComparison.Ordinal)
+                ? target : "Assets/Duel/Resources/Duel/"+target;
             var asset=AssetDatabase.LoadMainAssetAtPath(path);
             if(asset==null) throw new Exception("Missing resource "+path);
         }

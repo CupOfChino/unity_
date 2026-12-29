@@ -10,32 +10,6 @@ namespace Duel.View
         readonly Sprite[] readyRear=ReadyFrames("rear",320,176,160,106);
         readonly Sprite[] readyFront=ReadyFrames("front",224,88,112,73);
         readonly Sprite[] readyBlade=ReadyFrames("weapon",156,166,78,83);
-        readonly Sprite[] heartFire=HeartFrames();
-        // Both mod checkouts use the very same glow sequence. The editor attaches it
-        // to the floor under a living fighter, never to a pose echo or a weapon bone.
-        static Sprite[] HeartFrames()
-        {
-            var frames=new Sprite[20];
-            for(int n=0;n<frames.Length;n++)
-                frames[n]=Load("Ego/Heart/xin_glow_"+(n+1).ToString("00"));
-            return frames;
-        }
-
-        void DrawHeart(EgoView view,Match m,Fighter f,SpriteRenderer actor)
-        {
-            if(f.Hp<=0 || (f.Role!=Role.Val && f.Role!=Role.Verg))return;
-            // 18 fps, y=82, max dimension=249 in the 148-unit source stage.
-            // Preserve the transparent foot margin. The front plane belongs to the
-            // face and weapon, with the barrier and charged effects outside the glow.
-            int frame=(m.Frame*18/Fight.Rate+(f.Role==Role.Val?0:9))%heartFire.Length;
-            var frameArt=heartFire[frame];
-            float scale=249*EgoUnit/Mathf.Max(frameArt.rect.width,frameArt.rect.height);
-            float opacity=m.Intro>0?.18f:f.Attacking||f.Stunned?.33f:
-                          f.Charged?.54f:f.Shield>0?.68f:.76f;
-            ReadyLayer(view,frameArt,-4,f.X,f.Y+82*EgoUnit,scale,0,
-                       opacity*actor.color.a,f.Face<0);
-        }
-
         static Sprite[] ReadyFrames(string name,int w,int h,int x,int y)
         {
             var sheet=Resources.Load<Texture2D>("Duel/Ego/valenna_ready_"+name);
@@ -58,7 +32,6 @@ namespace Duel.View
 
         void DrawReadiness(EgoView view,Match m,Fighter f,int rivalX,SpriteRenderer actor)
         {
-            DrawHeart(view,m,f,actor);
             if(m.Intro>0 || f.Hp<=0)return;
             if(f.Role==Role.Val)
             {

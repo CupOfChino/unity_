@@ -21,11 +21,14 @@
 
 | 位置 | 责任与常见改法 |
 |---|---|
+| [Rien.cs](Assets/Duel/Core/Rien.cs)、[RienData.cs](Assets/Duel/Core/RienData.cs) | 九武器抽取、状态、三段出招与狂乱。见[里恩指南](Docs/RienDraft.md)和 [RienChecks](Assets/Duel/Editor/RienChecks.cs) |
+| [StageRien.cs](Assets/Duel/Runtime/StageRien.cs)、[StageRienAudio.cs](Assets/Duel/Runtime/StageRienAudio.cs) | 人物与摘面演出、音效和换手衰减。资源打包见 [Pack-RienStage](Tools/Pack-RienStage.cjs)、[ImportAudio](Tools/Rien/ImportAudio.cjs)。人物图压缩比例须同步换算脚点和每单位像素数 |
+| [DuelHudRien.cs](Assets/Duel/Runtime/DuelHudRien.cs) | 评级旁的小花与当前武器，代行槽与狂乱段数。状态栏共用 PlatformEffects.Read 和 DuelHud |
 | [Roster.cs](Assets/Duel/Core/Roster.cs) | 按稳定编号注册角色、形态与路线。策略和界面使用 `fighter.Kit` 取得当前形态，不要把基础卡缓存一整局 |
 | [FighterStats.cs](Assets/Duel/Core/FighterStats.cs) | 角色卡的生命上限、攻击力、攻防等级、速度和招式配置 |
 | [PlatformEffects.cs](Assets/Duel/Core/PlatformEffects.cs) | 平台状态、定时与叠层、补给、血泪和护盾 |
 | [Passives.cs](Assets/Duel/Core/Passives.cs) 与 [WeaponEffects.cs](Assets/Duel/Core/WeaponEffects.cs) | 加速、耗弹强化、流血与盲血、逐段命中和震颤引爆，数值见[招式与装备](Docs/PartnerMechanics.md) |
-| [FighterPack.cs](Assets/Duel/Runtime/FighterPack.cs) | 加载和校验 JSON 角色包，绑定独立姿势与步态。接入见[第三角色样例](Docs/AddingFighters.md) |
+| [FighterPack.cs](Assets/Duel/Runtime/FighterPack.cs) | 加载和校验 JSON 角色包，绑定独立姿势与步态。接入见[角色卡样例](Docs/AddingFighters.md) |
 | [Signature.cs](Assets/Duel/Runtime/Signature.cs) | 双方共用实战特写镜头、大招提示、逐拍按键和字幕 |
 | [VoiceDirector.cs](Assets/Duel/Runtime/VoiceDirector.cs) | 事件选声、优先级、淡出与字幕时序。音频不参与模拟 |
 | [Fight.cs](Assets/Duel/Core/Fight.cs) | Match 和 Fighter 保存一帧完整战斗状态。Fight.Step 接受双方输入，更新站位、受击、资源与胜负，返回一次性的 Feedback |
@@ -38,7 +41,7 @@
 | [Strategies.cs](Assets/Duel/Core/Strategies.cs) 与 [WhiteDragon.cs](Assets/Duel/Core/WhiteDragon.cs) | 策略接口、注册表、角色限制和瓦伦希娜示例。按[策略接入指南](Docs/AddingStrategies.md)新增脚本 |
 | [StrategyMenu.cs](Assets/Duel/Runtime/StrategyMenu.cs) 与 [StrategyPanel.cs](Assets/Duel/Runtime/StrategyPanel.cs) | 观战与挑战的阵容草稿、键鼠选择、双方按键显示。策略和键位设置均从暂停菜单进入 |
 | [DuelHudOperators.cs](Assets/Duel/Runtime/DuelHudOperators.cs) | 从策略的 Portrait 查找操作者头像，分别为两席缓存金边和红边图。按世界坐标跟踪，渲染不参与判定 |
-| [DuelBindings.cs](Assets/Duel/Runtime/DuelBindings.cs) 与 [BindingMenu.cs](Assets/Duel/Runtime/BindingMenu.cs) | 20 个操作的单键映射、旧布局迁移、冲突交换和暂停菜单。Esc 固定保留，确认保存后写入本机 PlayerPrefs |
+| [DuelBindings.cs](Assets/Duel/Runtime/DuelBindings.cs) 与 [BindingMenu.cs](Assets/Duel/Runtime/BindingMenu.cs) | 21 个操作的单键映射、旧布局迁移、冲突交换和暂停菜单。Esc 固定保留，确认保存后写入本机 PlayerPrefs |
 | [DuelRunner.cs](Assets/Duel/Runtime/DuelRunner.cs) | 把键盘输入转换成逻辑动作，驱动 60 Hz 固定步进、模式切换、双人输入记录、回放和独立程序自动检查 |
 | [DuelShowcase.cs](Assets/Duel/Runtime/DuelShowcase.cs) | 独立程序按预设的双人输入逐帧导出画面、语音与音效。与玩家在局内用 F3 回看的内存记录分开 |
 | [Choreography.cs](Assets/Duel/Runtime/Choreography.cs) | 常态动作的姿势序列和出招音。命中停顿时动作帧冻结 |
@@ -59,13 +62,13 @@
 | [DuelHudMagazine.cs](Assets/Duel/Runtime/DuelHudMagazine.cs) | 铳剑的五孔左轮弹槽。弹药数读 `Ammo`，转膛和补弹预览不参与战斗判定 |
 | [Editor](Assets/Duel/Editor) | DuelImporter 管理贴图导入。DuelEditor 提供校验和构建菜单。CombatChecks 包含纯逻辑检查 |
 
-**保持判定可重演。** Duel.Core 不引用 Unity。规则只接收按键和整数逻辑帧，禁止从实际帧率、动画回调、相机位置、音效播放状态读取战斗结果。局内回放每帧用 `DuelInput` 保存双方逻辑输入，每人一个 `ushort`。跳跃为 256，下穿为 512。F3 以原场地和阵容重演，不会再次调用策略。F7 切换场地并清空本局记录。核心层的 `Match.New` 保持默认平地，游戏由 DuelRunner 在开始时设置 `Platforms`，默认开启。
+**保持判定可重演。** Duel.Core 不引用 Unity。规则只接收按键和整数逻辑帧，禁止从实际帧率、动画回调、相机位置、音效播放状态读取战斗结果。局内回放每帧用 `DuelInput` 保存双方逻辑输入，每人一个 `ushort`。跳跃为 256，下穿为 512，独立狂乱键 Key.Finale 为 1024。F3 以原场地、开局种子和阵容重演，不会再次调用策略。F7 切换场地并清空本局记录。核心层的 `Match.New` 保持默认平地，游戏由 DuelRunner 在开始时设置 `Platforms`，默认开启。
 
-**改键只影响输入和提示。** 角色包的 button、chord 沿用 J、K、L 表示轻击、重击、技能。卡里的 special 是 L，`Key.Special` 是强化和补给用的 W。启动先读本机 `ProjectDuel.Keyboard.v3`，再依次尝试 v2、v1。迁移时把原默认空格木桩移到 T，新按键避开自定义绑定。保存后写 v3。更新时检查 20 个操作、观战双侧提示、训练木桩、空格跳跃、S 下穿、F7 切场及旧键位冲突。
+**改键只影响输入和提示。** 角色包的 button、chord 沿用 J、K、L 表示轻击、重击、技能。卡里的 special 是 L，`Key.Special` 是强化和补给用的 W。启动先读本机 `ProjectDuel.Keyboard.v4`，再依次尝试 v3、v2、v1。迁移时把原默认空格木桩移到 T，新按键避开自定义绑定。保存后写 v4。更新时检查 21 个操作、观战双侧提示、训练木桩、空格跳跃、S 下穿、F7 切场及旧键位冲突。
 
 ## 修改空战
 
-1. 给新招式核对 `CanAir`、`AirPath` 和 `StrikeBand`。需要踩地的段在启动前拦截，禁止吃掉体力、能量或弹药。未来确需滞空时在 AirPath 配置有限的 HangFrames，现有角色都为 0。动画播放和镜头只能读取结果。
+1. 给新招式核对 `CanAir`、`AirPath` 和 `StrikeBand`。需要踩地的段在启动前拦截，禁止吃掉体力、能量或弹药。未来确需滞空时在 AirPath 配置有限的 HangFrames，静态配置均为 0。里恩的镰刀收尾用 RienState.HoldScythe 延迟下降，不主动起跳。动画播放和镜头只能读取结果。
 2. 高度统一读 `Fighter.Y`。不要再叠加 `Drift.Height`。起手跟脚点，命中火花跟 `Feedback.Y`，残影留在采样时的世界坐标。利用 F1、训练和录像校对真实刀光与判定外框。
 3. 每次改动运行 [AirChecks.cs](Assets/Duel/Editor/AirChecks.cs) 所在的 CombatChecks、键位和策略回放检查。看独立版 smoke 的 jump、platform、platformExit、airBoxes、airClash。试一次双平台落地、下穿、墙角越身和 F7 平地重开。固定输入比较高处和地面的效果，确认命中停顿不中途落地，空挥不触发完美闪。
 
@@ -90,7 +93,7 @@
 - 举防回体应慢于正常走位。验证完美闪避时，先确认攻击生效、方向和距离，连续多帧只返一次体力。
 - **分清 W 和 U。** U 只负责格挡与解控。W 配合攻击可强化一段，长按不重复扣弹。松开后在站立、走动时重新长按，缺弹时用 42 个有效帧装满五发，破盾禁盾结束后用 60 帧开 600 点盾。持有两种能力的角色先装弹，再从零计开盾进度。复测边后退边装弹、最后一帧受击或改按防御、禁盾 480 帧和提前松键。确认腰间多层旋转气浪在完成时收束、中断时散开，满豆装弹时不叠脚下橙光，左轮预亮时不能提前发放弹药。
 - **加速弹。** 普通段和[指定枪刃段](Docs/PartnerMechanics.md#巴勒莫铳剑)的 `Move.Multiplier` 分别加 1000 和 3000。仅强化的非大招收尾正常命中时，受击硬直从 21 帧延至 24 帧。复测 W + J 命中后等过接段窗口，再重新用 W + L 起手，对手持续举防应能挡下第二刀。格挡、破防、混乱和命中停顿均遵循原规则。
-- **血泪。** 两形态都要测独立起手扣费（最大生命 1.5%，向上取整、先盾后血、保留 1 血）、续段免费、扣费后第 14 帧免扣且不刷新、第 15 帧恢复扣费。以结算时自身生命判断吸血，恰好半血回 10%，低于半血回 15%，跨档保留余数。直接伤害与高温装置造成的实际失血都算入回血，血泪的 1.05 倍只作用于直接伤害。
+- **血泪。** 两形态都要测独立起手扣费（生命高于 75% 扣最大生命的 2%，否则扣 1.5%，向上取整、先盾后血、保留 1 血）、续段免费、扣费后第 14 帧免扣且不刷新、第 15 帧恢复扣费。以结算时自身生命判断吸血，恰好半血回 10%，低于半血回 15%，跨档保留余数。直接伤害与高温装置造成的实际失血都算入回血，血泪的 1.05 倍只作用于直接伤害。
 - **按发动时的预知眼状态结算本次闪避。** 起手时剩余 6 层，闪避成功扣完后，这次闪避和解兔窗口应保留。过热后新闪避才失去加成。核对受击扣层冷却、回满解除、图标切换以及 F1 显示的实时速度和防御等级。
 - 生命与混乱上限分别读 `fighter.MaxHp` 和 `fighter.LoadLimit`，禁止按剩余生命重算。混乱值跨交锋累积，脱离受击 60 个非停顿帧后每秒回落 8 点。检查轻击满条、解控、贴墙和终结击，避免一脚直接触发或普通断连清空。混乱追击需要手动重新接近。击飞距离、终结收招、疾冲帧数与 L 的前移量要一起测试。补中一刀或超时立即关闭混乱。两人交换攻守，在中央和两面墙边检查打满、追中、追空、解控冷却中、能量豆不足 1 颗和保护期间按 U。不能只看连击数清零，要确认防守方确实能行动。
 - 攻击力默认 100。旧卡显式写入的数值仍有效。`Move.Multiplier` 以万分之一为单位。W 强化与起手加速已写入当前段 `fighter.Move`。维吉里乌斯常态角色卡的 1.05 倍已折入招式倍率，「心」「血泪」与望血斩蓄力由 CombatRules 分别相乘后统一取整。攻防每差 3 点增减 1%，不足 3 点忽略。速度每点影响走、跑、退和疾冲各 1%。[核对角色数值](Docs/Design.md#两位角色)
@@ -104,7 +107,7 @@
 - 用 `Fighter.EnergyUnits` 保存进度，`Fight.EnergyUnit` 为 10000，`Fight.EnergyCapacity` 为 30000。解控复测 9999、10000、15000、30000 单位，分别应当无法发动、剩 0 颗、剩半颗、剩 2 颗。核对 `EnergyCount`、`EnergyRemainder`、受击提示、F1 和 F3 回放。判断能量是否足够时须读取精确值，兼容旧输入的百分比读数会截去尾数。
 - 对照[实战界面](Docs/Energy.png)检查弹巢和状态图标下方的 3 颗菱形能量豆。双方高度一致，悬停区域与菱形位置同步。每颗从下往上点亮，攒满变金并显示对应大招。用 [energyRank](Docs/EnergyRank.png) 检查双方满豆时，大招按键、SSS 评分和出招名称能同时读清。暂停或按 F1 后显示包括「心」在内的完整状态列表和解控冷却，悬停可看说明。返回实战后只显示弹巢、预知眼等有效状态，常驻栏不保留解控字样和能量百分比。
 - 处置与葬礼成功起手扣 3 颗能量豆和 20 体力，被打断、被挡、打空、漏按都不退还，体力不足无法起手时不扣能量豆。复测处置在墙角两边的命中前穿身、回刺和引爆。测试 `executionArmor` 时检查第 1、12、13 帧、命中停顿、同按和中途补 W、背击、连续承击与致命伤。`Technique.OpeningArmorFrames` 仅配置给处置。特写后开始按有效动作帧倒计时，不跟随 W 缩放的 Age。承击时保留语音，首击可格挡，第 13 帧起恢复普通打断与拼刀判定。命中后不要额外加一个解控或反制入口。
-- 维吉里乌斯常态「后 + J」在不足 3 颗时仍走我将开拓道路，攒满后优先发动血之洗礼并扣掉 3 颗。变身特写中不跨帧缓存招式。结束时保留生命、护盾和禁盾状态，返还 1.5 颗，此后积攒速度翻倍。再次攒满 3 颗、体力足够时同指令走葬礼，首击命中后逐拍再按四次 J。复测特写时双方同时放招、普通 J 与 J → K 的共用起手、望血斩第二拍点按与长按、流血转盲血和镜像对战。
+- 维吉里乌斯常态「后 + J」在不足 3 颗时仍走我将开拓道路，攒满后优先发动血之洗礼并扣掉 3 颗。变身特写中不跨帧缓存招式。结束时保留生命、护盾和禁盾状态，返还 1.5 颗，前 600 个有效帧回气翻倍。核对命中停顿与特写不计时，旧录像回气倍率不衰减。再次攒满 3 颗、体力足够时同指令走葬礼，首击命中后逐拍再按四次 J。复测特写时双方同时放招、普通 J 与 J → K 的共用起手、望血斩第二拍点按与长按、流血转盲血和镜像对战。
 - 角色包改动要验证 F4 / F5 分别轮换、镜像对战、F2 后 F6 带 3 颗能量豆重开、F3 回放。自动检查从工程根目录运行时也会试加载工具目录里的第三角色，正常启动不装入测试样例。
 
 ## 调整步频和残影
@@ -134,7 +137,7 @@
 
 - [八角笼](Octagon/README.md)从 Octagon/参赛区读取可信的本机 C#。选手收到题目后自计 10 分钟，只向选手提供 `Tools/New-EntrantKit.ps1` 白名单导出的个人包。每包需单独解压核验，检查有无混入 Git、旧稿、战报、编译输出或其他作者资料。所有脚本统一延迟 12 帧查看对手。旧稿、赛果归档后停用，回放只保留展示名字与头像的映射。
 - 更改赛制或回放时，构建独立版后运行 `pwsh -NoProfile -File Tools/Test-Cup.ps1 -Player`。测试使用临时样本，覆盖两区编译隔离、八种场景与席位组合、三人 96 局、拒绝无效文件名、超时平局和独立版终局核对。验收后清理 Logs/CupChecks。
-- 独立版 `-duelWatch <目录>` 按 DUL2 或 DUL3 和 lineups.tsv 逐局播放，可用 `-duelRound 2` 从第二场开始。完整比赛后追加 90 帧双方松键。用 `-batchmode -nographics -duelWatchCheck <目录>` 检查所有场次，日志按序输出血量和帧数，错误退出码为 64。录屏也可直接读取这两份文件。未知操作者按合法文件名显示，不在播放器中执行脚本或查找外部资源。 对照每份战报的首席局生命与帧数，验证两届归档的 4 和 48 段 DUL2 录像，不要改旧文件头。
+- 独立版 `-duelWatch <目录>` 按 DUL2、DUL3 或 DUL4 和 lineups.tsv 逐局播放，可用 `-duelRound 2` 从第二场开始。完整比赛后追加 90 帧双方松键。用 `-batchmode -nographics -duelWatchCheck <目录>` 检查所有场次，日志按序输出血量和帧数，错误退出码为 64。录屏也可直接读取这两份文件。未知操作者按合法文件名显示，不在播放器中执行脚本或查找外部资源。 对照每份战报的首席局生命与帧数，验证两届归档的 4 和 48 段 DUL2 录像，不要改旧文件头。
 
 - 在工程根目录执行 `./Tools/Verify-Resources.ps1`，使用 Git 核对清单内每个文件的字节内容。
 - Unity 菜单 **Duel → Run combat checks** 由 DuelEditor.Check 调用 [BindingChecks.cs](Assets/Duel/Editor/BindingChecks.cs) 检查键位。人工复测时先打一段连招，交换两个攻击键并取消。再交换并保存，先回看本局，再试双键连招。重启后确认键位仍生效，最后恢复默认并保存。
@@ -158,16 +161,16 @@
 
 ## 实机录制与表现检查
 
-- 在 Windows 构建中传入 `-duelShowcase <空输出目录>`。事先在该目录放入 `inputs.bin`，输出文件 `video.rgb` 和 `audio.f32` 不能已经存在。新文件开头写一次 ASCII `DUL3`。DUL2 的布局相同，使用无处置霸体的旧规则，其他 DUL 版本拒绝读取。每场依次写双方角色编号各 1 字节、双方初始横坐标各 2 字节、初始能量百分比各 1 字节（0 至 100）、帧数 2 字节、双平台开关 1 字节。之后每帧按 P1、P2 顺序各写 2 字节，均为小端，位定义见 [Key](Assets/Duel/Core/MoveBook.cs)。没有文件头的旧录像仍按旧规则、平地、无开关、每人每帧 1 字节读取。编号 0 为瓦伦希娜，1 为维吉里乌斯。战斗由 Fight.Step 驱动。
+- 在 Windows 构建中传入 `-duelShowcase <空输出目录>`。事先在该目录放入 `inputs.bin`，输出文件 `video.rgb` 和 `audio.f32` 不能已经存在。新文件开头写一次 ASCII `DUL4`，维吉里乌斯按血线支付血泪，绽放后只加速回气 10 秒。DUL2 和 DUL3 的布局相同，沿用固定 1.5% 血泪与绽放永久双倍回气。DUL2 没有处置霸体。未知 DUL 版本拒绝读取。每场依次写双方角色编号各 1 字节、双方初始横坐标各 2 字节、初始能量百分比各 1 字节（0 至 100）、帧数 2 字节、双平台开关 1 字节。之后每帧按 P1、P2 顺序各写 2 字节，均为小端，位定义见 [Key](Assets/Duel/Core/MoveBook.cs)。没有文件头的旧录像仍按旧规则、平地、无开关、每人每帧 1 字节读取。编号 0 为瓦伦希娜，1 为维吉里乌斯。战斗由 Fight.Step 驱动。
 - 画面是所选分辨率的 RGB24，第一行在下，每秒 60 帧。音频按游戏里的台词、音效触发帧和音量混合，48 kHz 双声道浮点小端。转码时垂直翻转画面，核对声画时长、双方攒满 3 颗时的同框效果、刀柄换弹、心焰和绽放特写。仅将 MP4 留在 Recordings，清理本次的原始帧和音轨。展示预置能量豆的段落与从 0 颗开始的对局须区分说明。
 - 导出策略对战时，可以在 `inputs.bin` 旁提供 UTF-8 的 `lineups.tsv`。每场一行，无表头，按 P1、P2 顺序写两个注册名，用制表符分隔。逐场核验角色和阵容，使用观战头像与双方按键栏。缺省时兼容旧录像。Windows 版可追加 `-duelVideoPipe 管道名`，由预先启动的本机命名管道服务接收同格式的 RGB 帧，边录边编码，不会写入巨大的 video.rgb。音轨仍输出到 audio.f32。
-- [绽放导入脚本](Tools/ImportEgo.cjs) 从用户模组提取图集和分镜，需要 Node.js 和 sharp。普通拉取工程无需重新生成。心焰当前沿用双方模组共有的旧版 20 帧 glow 序列，来源按维吉尔目录登记。新版双层心光待接入，见下文。交接时运行 `Tools/Verify-Resources.ps1` 核对资源清单，注意角色身份与动作所属形态。
+- [绽放导入脚本](Tools/ImportEgo.cjs) 从用户模组提取图集和分镜，需要 Node.js 和 sharp。普通拉取工程无需重新生成。交接时运行 `Tools/Verify-Resources.ps1` 核对资源清单，注意角色身份与动作所属形态。
 
 ### 新版心光的资源位置
 
-[自定义心说明](https://github.com/CupOfChino/rengejieti/blob/ed5bd2d902896892e401b52415ad4453e4457468/mods/自定义心/AI协作文档.md#原版心光)使用前景微粒和后景底光。仓库在 `mods/自定义心/实验/原版心光/.gitignore` 排除了 `ShinNative.bytes`，只有源码无法播放新版。工坊安装目录为 `steamapps/workshop/content/1477070/3801085814/Bus/ShinNative.bytes`，维吉尔对应工坊包的同名文件也可核对。根据该版本的 ShinSequence 和 Test-Workshop，文件为 62,611,844 字节，SHA-256 为 `108388C70DDEB7C30C4485D2ED69E6A1AB832615BB24F905DA5A31C1AC6552D8`。
-
-拿到素材后再核对预乘混合、Gamma 色彩空间、人物脚点、前后层级。首次 180 帧，30 fps，常驻用附加的 10 帧过渡替换首轮末尾 10 帧，从索引 67 循环。切换后复测能量豆攒满、护盾、盲血与变身时的遮挡，更新资源清单并回收失效的旧图。
+- [正式数据](Assets/StreamingAssets/ShinNative.bytes)取自[自定义心](https://github.com/CupOfChino/rengejieti/tree/873b7e820b7ff57c8056118c118577bcef72ff2c/mods/自定义心/实验/原版心光)。与工坊 3801085814 的 `Bus/ShinNative.bytes` 同源。`Docs/Sources.tsv` 中以 `Assets/StreamingAssets/` 开头的目标按工程相对路径读取，其余仍相对 `Assets/Duel/Resources/Duel/`。发布 Windows 版时保留 StreamingAssets。
+- [StageHeart](Assets/Duel/Runtime/StageHeart.cs)每次只读一帧，两边共用两张半浮点贴图。底光 148 × 218，微粒 62 × 144，偏移分别为 (0,107) 和 (2,81)。瓦伦希娜与维吉里乌斯取预设伙伴宽高 0.35，脚点零偏移。源角色每单位 550 像素，心光每单位 48 像素，乘以舞台人物比例。按角色层级 −1 和 +2 绘制，绽放后微粒在披风之前。线性工程只转换 RGB，保留高光和原始透明度。[预乘材质](Assets/Duel/Resources/Duel/Ego/Heart/Shin.shader)使用 `One / OneMinusSrcAlpha`，透明度只缩放一次。
+- 心光按 30 fps 持续播放。帧号从零起，0–169 接 180–189 的过渡帧，再从 67 续播。开战前采用待机时钟，开战后按战斗帧推进。`DuelEditor.Check` 核验帧头、长度、循环边界和着色器。画面复测双角色待机、跳跃、换边、护盾、盲血、满豆、绽放特写、战败与重开。
 
 ## 定期清理与删除约定
 

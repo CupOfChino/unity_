@@ -29,7 +29,7 @@ function Invoke-CupFixture([string]$path,[int]$count,[string[]]$options=@(),[swi
     }
     if($code) {throw "$output"}
     $header=Get-Content -LiteralPath (Join-Path $result 'inputs.bin') -AsByteStream -TotalCount 4
-    if([Text.Encoding]::ASCII.GetString([byte[]]$header) -cne 'DUL3'){throw "Expected a DUL3 tape at $path"}
+    if([Text.Encoding]::ASCII.GetString([byte[]]$header) -cne 'DUL4'){throw "Expected a DUL4 tape at $path"}
     $rows=@(Import-Csv -Encoding utf8 -LiteralPath (Join-Path $result 'rounds.csv'))
     $names=@(Get-Content -LiteralPath (Join-Path $result 'lineups.tsv') -Encoding utf8)
     $page=Get-Content -LiteralPath (Join-Path $result 'index.html') -Raw -Encoding utf8

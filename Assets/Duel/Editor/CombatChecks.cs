@@ -992,9 +992,9 @@ public static partial class CombatChecks
         Check(m.P1.Kit.GetMove(Skill.Scorch).Multiplier == 3521 && MoveBook.Get(Skill.Scorch).Multiplier == 3353 &&
             m.P1.Kit.GetMove(Skill.Silence).Multiplier == 8400, "Vergilius card bonus, shared template unchanged");
         Fight.Step(ref m, Key.J, 0);
-        Check(m.P1.Shield == 555 && m.P1.Hp == m.P1.MaxHp, "starter pays shield first");
+        Check(m.P1.Shield == 540 && m.P1.Hp == m.P1.MaxHp, "starter pays shield first");
         Check(UntilContact(ref m, Key.J, 0).HeatDamage == 30 && m.P1.Hp == m.P1.MaxHp, "first heat and no overheal");
-        Check(UntilContact(ref m, Key.J, 0).HeatDamage == 15 && m.P1.Shield == 555, "repeat heat and free follow-up");
+        Check(UntilContact(ref m, Key.J, 0).HeatDamage == 15 && m.P1.Shield == 540, "repeat heat and free follow-up");
         m = Close(true);
         m.P1.Hp -= 200;
         m.P2.Hp = 80;
@@ -1006,7 +1006,7 @@ public static partial class CombatChecks
         m = Match.New(true);
         m.P1.Shield = 20;
         Fight.Step(ref m, Key.J, 0);
-        Check(m.P1.Shield == 0 && m.P1.Hp == m.P1.MaxHp - 25 && m.P1.ShieldLock == 480, "shield break and cost overflow");
+        Check(m.P1.Shield == 0 && m.P1.Hp == m.P1.MaxHp - 40 && m.P1.ShieldLock == 480, "shield break and cost overflow");
         Ticks(ref m, 30);
         var low = m;
         low.P1.Hp = 1;
@@ -1031,7 +1031,7 @@ public static partial class CombatChecks
         var fx = UntilContact(ref block, Key.J, Key.Guard);
         Check(fx.Kind == Contact.Block && fx.GuardDelta == -8 && block.P2.Hp == 2992 &&
             block.P2.Power == 1 && block.P2.PowerFraction == 18 && block.P1.Power == 0 &&
-            block.P1.Hp == 2800 && block.P1.Shield == 555 && block.P1.HeatCooldown == 0 &&
+            block.P1.Hp == 2800 && block.P1.Shield == 540 && block.P1.HeatCooldown == 0 &&
             block.P2.Burn == 0 && block.P2.Load == 0 && !block.P1.Confirm,
             "ranked block: chip alone, no heat, leech, burn or confirmed hit");
         var broken = m;

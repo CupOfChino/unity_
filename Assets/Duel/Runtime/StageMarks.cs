@@ -57,7 +57,7 @@ namespace Duel.View
         void DrawBlind(EgoView view,MarkSet mark,Fighter f)
         {
             int remaining=mark.blindTicks;
-            if(remaining<=0 || remaining>BlindDuration || f.Transforming || f.Transformed)return;
+            if(remaining<=0 || remaining>BlindDuration || f.BloodRitual)return;
             var frames=clips["blind"];
             var art=frames[(BlindDuration-remaining)*frames.Length/BlindDuration];
             float scale=252*EgoUnit*art.pixelsPerUnit/Mathf.Max(art.rect.width,art.rect.height);
@@ -95,7 +95,7 @@ namespace Duel.View
                 Spawn("streak",a.X-115*a.Face,a.Y+118,a.Face,760,-1,4*a.Face,.91f,12);
                 Spawn("spark",a.X+65*a.Face,a.Y+132,a.Face,305,7,13*a.Face,.88f,11);
             }
-            if(a.Transformed || a.Transforming)mark.blindTicks=0;
+            if(a.BloodRitual)mark.blindTicks=0;
             else if(blindHit)
             {
                 mark.blindTicks=BlindDelay+BlindDuration;

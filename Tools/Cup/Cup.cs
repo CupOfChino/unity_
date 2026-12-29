@@ -13,12 +13,13 @@ namespace Octagon
     record Entry(string Id, string Author, Role Role, Strategy Strategy)
     {
         public string Label => Author switch { "Dot"=>"小 Dot", "Cat"=>"猫猫", "Fish"=>"大肥鱼", _=>Author };
-        public string Fighter => Role==Role.Val ? "瓦伦希娜" : "维吉里乌斯";
+        public string Fighter => Roster.Get(Role).Name;
         public static Entry Load(string id)
         {
-            if(!Regex.IsMatch(id,@"^\p{L}[\p{L}\p{Nd}_]{0,23}(Val|Verg)\z"))
-                throw new ArgumentException($"文件名 {id}.cs 不符合约定，示例为 FoxVal.cs 或 FoxVerg.cs。");
-            Role role=id.EndsWith("Val",StringComparison.Ordinal) ? Role.Val : Role.Verg;
+            if(!Regex.IsMatch(id,@"^\p{L}[\p{L}\p{Nd}_]{0,23}(Val|Verg|Rien)\z"))
+                throw new ArgumentException($"文件名 {id}.cs 不符合约定，示例为 FoxVal.cs、FoxVerg.cs 或 FoxRien.cs。");
+            Role role=id.EndsWith("Val",StringComparison.Ordinal) ? Role.Val :
+                id.EndsWith("Rien",StringComparison.Ordinal) ? Role.Rien : Role.Verg;
             string author=id.Substring(0,id.Length-role.ToString().Length);
             var type=typeof(Cup).Assembly.GetType("Duel.Core."+id);
             if(type==null || !type.IsPublic || !type.IsClass || type.IsAbstract ||

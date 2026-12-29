@@ -62,7 +62,7 @@ namespace Duel.View
             const int life=9;
             var cue=linkCues[index];
             cue.blade.enabled=cue.accent.enabled=false;
-            if(!actor.Attacking || actor.Transforming) { cue.ticks=0; return; }
+            if(actor.IsRien || !actor.Attacking || actor.Transforming) { cue.ticks=0; return; }
             if(link!=Skill.None)
             {
                 cue.next=link;
@@ -108,7 +108,7 @@ namespace Duel.View
                 Place(cue.blade,grip.x,grip.y,Height*2.07f*gain,Height*.37f*gain,
                     angle,new Color(1,.94f,.69f,alpha));
             }
-            else if(actor.Transformed)
+            else if(actor.BloodBloom)
             {
                 // Reuse the charged blood blade's glint, keeping its atlas aspect ratio.
                 var art=cue.blade.sprite=EgoSprite("ego-pinhole",(int)(t*10));

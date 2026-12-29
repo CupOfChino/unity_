@@ -26,6 +26,7 @@ namespace Duel.Core
 
     public partial struct Fighter
     {
+        public RienState R;
         public int Ammo, ShotAmmo, ShieldLock, ResupplyTicks, HeatCooldown, BloodTearLock;
         public int Burn, BurnTime, Tremor, TremorTime;
         public TimedLevels OffenseUp, DefenseDown;
@@ -64,13 +65,22 @@ namespace Duel.Core
         public int LoadLimit => Math.Max(1, MaxHp * Fight.StaggerPercent / 100);
         public Skill Prior;
         public FighterKit Kit => Transformed ? Roster.Get(Role).NextForm : Roster.Get(Role);
-        public bool Charged => EnergyCount == Fight.MaxEnergy && Kit.Ultimate != null;
+        public bool Charged => IsRien ? R.Ready : EnergyCount == Fight.MaxEnergy && Kit.Ultimate != null;
         public bool IsSuper => Manual != 0 && Roster.RouteOf(Manual).Super;
         public int LinkEnd => Move.Wind + (IsSuper ? 14 : 10);
         public int DodgeDirection, EvadeOrigin, GuardBuffer, LoadQuiet, LoadCarry;
         public bool CancelledAttack, GuardPressed;
         public bool Transformed;
+        // DUL2/3 replays use the old flat fee and permanent energy bonus.
+        internal bool LegacyBlood;
+        internal int BloomAge;
+        public int BloomBoostRemaining => BloodBloom && !LegacyBlood ? Fight.BloomBoostDuration - BloomAge : 0;
+        public int EnergyGainMultiplier => BloodBloom && (LegacyBlood || BloomBoostRemaining > 0) ? Kit.EnergyGainMultiplier : 1;
         public bool Transforming => Manual != 0 && Roster.RouteOf(Manual).Shift;
+        // The cut-in belongs to the destination card. Its passives start only after the switch.
+        public bool Baptizing => Transforming && Kit.NextForm?.BloodBloom == true;
+        public bool BloodBloom => Transformed && Kit.BloodBloom;
+        public bool BloodRitual => BloodBloom || Baptizing;
         public int ChargeTicks;
         public int Eye, EyeTime, EyeGuard, Bleed, Blind, BleedTime;
         public bool EyeHot, HotTremor, Boosted;
@@ -117,16 +127,18 @@ namespace Duel.Core
         public Move Move => AdjustedMove ?? Kit.GetMove(Skill);
         public bool Attacking => Mode == Motion.Attack;
         public bool Active => Attacking && !Spent && Age >= Move.Wind && Age < Move.Wind + Move.Active;
-        public bool Invincible => Protected || Dodging;
+        public bool Invincible => Protected || Dodging ||
+            (IsRien && IsSuper && R.Lead==Rien.SwitchFrames && Age<R.Lead);
         public bool Free => Mode == Motion.Idle || Mode == Motion.Walk || Mode == Motion.Guard;
         public bool Stunned => Mode == Motion.Stun || Mode == Motion.Broken || Staggered;
-        public static Fighter New(Role role, int x, int face)
+        public static Fighter New(Role role, int x, int face, bool legacyBlood = false)
         {
             var kit = Roster.Get(role);
-            var f = new Fighter {Role = role, X = x, Face = face, Hp = kit.Stats.MaxHp, Stamina = 100,
+            var f = new Fighter {Role = role, LegacyBlood = legacyBlood, X = x, Face = face, Hp = kit.Stats.MaxHp, Stamina = 100,
                 Ammo = kit.Weapon == Weapon.Palermo ? PlatformEffects.Magazine : 0,
                 Shield = kit.BloodShield ? PlatformEffects.ShieldMax : 0};
             PlatformEffects.Init(ref f);
+            if(f.IsRien) f.R.Seed(0);
             return f;
         }
     }
@@ -136,6 +148,15 @@ namespace Duel.Core
     {
         public Fighter P1, P2;
         public int Frame, Remaining, Stop, Intro, IntroSide;
+        public int Unmask, UnmaskSide;
+        public uint RienSeed { get; private set; }
+        public void SeedRien(uint seed)
+        {
+            if(Frame!=0) throw new InvalidOperationException("Set the weapon seed before advancing the match.");
+            RienSeed=seed;
+            if(P1.IsRien) P1.R.Seed(unchecked(7039u+seed*719u));
+            if(P2.IsRien) P2.R.Seed(unchecked(7039u+seed*719u+(P1.IsRien?0x9e3779b9u:0u)));
+        }
         public bool Training, Platforms;
         public bool LegacyRules { get; private set; }
         public bool Knockout => P1.Hp <= 0 || P2.Hp <= 0;
@@ -143,11 +164,16 @@ namespace Duel.Core
             !P1.Airborne && !P2.Airborne : Remaining <= 0);
         public static Match New(bool swap = false, bool training = false) =>
             New(swap ? Role.Verg : Role.Val, swap ? Role.Val : Role.Verg, training);
-        public static Match New(Role one, Role two, bool training = false, bool legacyRules = false) => new Match {
-            P1 = Fighter.New(one, Fight.Width/2 - (training ? 330 : 640), 1),
-            P2 = Fighter.New(two, Fight.Width/2 + (training ? 330 : 640), -1),
-            Remaining = 99 * Fight.Rate, Training = training, LegacyRules = legacyRules
-        };
+        public static Match New(Role one, Role two, bool training = false, bool legacyRules = false, bool legacyBlood = false, uint seed = 0)
+        {
+            var match = new Match {
+                P1 = Fighter.New(one, Fight.Width/2 - (training ? 330 : 640), 1, legacyRules || legacyBlood),
+                P2 = Fighter.New(two, Fight.Width/2 + (training ? 330 : 640), -1, legacyRules || legacyBlood),
+                Remaining = 99 * Fight.Rate, Training = training, LegacyRules = legacyRules
+            };
+            match.SeedRien(seed);
+            return match;
+        }
     }
 
     public struct Feedback
@@ -170,6 +196,7 @@ namespace Duel.Core
         public const int MaxEnergy = 3, EnergyUnit = MaxPower * PowerScale, EnergyCapacity = MaxEnergy * EnergyUnit;
         public const int DefensePower = 1, PerfectPower = 3, FinisherPower = 2;
         public const int GuardCost = 8, GuardBreakFrames = 40;
+        public const int BloomBoostDuration = 10 * Rate;
         public const int Rate = 60, Width = 3800, Left = 225, Right = Width - Left, Gap = 202;
         public const int WalkSpeed = 22, RunSpeed = 30, BackSpeed = 18, DashSpeed = 68;
         public const int RunAt = 11, RunClearance = 9 * RunSpeed;
@@ -179,6 +206,14 @@ namespace Duel.Core
             var previous1 = QueuedLink(m.P1, m.P2);
             var previous2 = QueuedLink(m.P2, m.P1);
             var data = Simulate(ref m, one, two);
+            // Check all damage sources, including burn and the attacker's own bleed.
+            // A cinematic in progress keeps its original costume and finishes first.
+            if(!m.Knockout && !m.Over && m.Intro==0 && m.Unmask==0)
+            {
+                if(!m.P1.IsSuper && Rien.Unmask(ref m.P1)) m.UnmaskSide=1;
+                else if(!m.P2.IsSuper && Rien.Unmask(ref m.P2)) m.UnmaskSide=-1;
+                if(m.UnmaskSide!=0) m.Unmask=Rien.UnmaskFrames;
+            }
             // A tap can be queued in hit-stop or consumed immediately by Advance.
             // Do not replay its cue on thaw, on release or on automatic held chains.
             if (m.Knockout || m.Over) data.Link1 = data.Link2 = Skill.None;
@@ -211,6 +246,14 @@ namespace Duel.Core
                 return eventData;
             }
             // A cut-in freezes simulation. Sample releases, never queue attacks across it.
+            if (m.Unmask > 0)
+            {
+                if(--m.Unmask==0) m.UnmaskSide=0;
+                a.Previous=one; b.Previous=two;
+                if ((one & Key.Special)==0) ReleaseSpecial(ref a);
+                if ((two & Key.Special)==0) ReleaseSpecial(ref b);
+                return eventData;
+            }
             if (m.Intro > 0)
             {
                 m.Intro--;
@@ -238,6 +281,7 @@ namespace Duel.Core
             // Resolve both sides before checking KO, including simultaneous lethal pulses.
             PlatformEffects.Tick(ref a);
             PlatformEffects.Tick(ref b);
+            Rien.Tick(ref a); Rien.Tick(ref b);
             if (m.Knockout) return eventData;
             int startA = a.X, startB = b.X, yDelta = b.Y-a.Y;
             int facing = startA < startB ? 1 : -1;
@@ -259,6 +303,10 @@ namespace Duel.Core
             if (!a.Stunned) b.Combo = 0;
             Slide(ref a); Slide(ref b);
             // Only confirmed follow-ups chase. Both targets have already moved this tick.
+            Rien.Warp(ref a,b);
+            Rien.Warp(ref b,a);
+            bool warped = a.R.Warped || b.R.Warped;
+            if(warped) facing=a.X<b.X?1:-1;
             bool through = CrossBeforeStrike(ref a, ref b) || CrossBeforeStrike(ref b, ref a);
             if (through) facing = -facing;
             Chase(ref a, b);
@@ -279,8 +327,8 @@ namespace Duel.Core
             else if(a.X!=b.X) facing = a.X<b.X ? 1 : -1;
             RecordStride(ref a, startA);
             RecordStride(ref b, startB);
-            eventData.Swing1 = a.Attacking && a.Age == a.Move.Wind;
-            eventData.Swing2 = b.Attacking && b.Age == b.Move.Wind;
+            eventData.Swing1 = a.Attacking && !a.Spent && a.Age == a.Move.Wind;
+            eventData.Swing2 = b.Attacking && !b.Spent && b.Age == b.Move.Wind;
             if (eventData.Swing1) WeaponEffects.Swing(ref a, ref eventData, 1);
             if (eventData.Swing2) WeaponEffects.Swing(ref b, ref eventData, 2);
             eventData.Move1 = a.Skill;
@@ -288,11 +336,16 @@ namespace Duel.Core
             // A lethal bleed pays for both simultaneous swings before contact.
             if(m.Knockout) return eventData;
             int dist = Math.Abs(a.X - b.X);
-            bool warp=through || eventData.Pass!=0;
+            bool warp=warped || through || eventData.Pass!=0;
             bool hit1=Touches(a,b,(startB-startA)*a.Face,yDelta,warp,out int height1);
             bool hit2=Touches(b,a,(startA-startB)*b.Face,-yDelta,warp,out int height2);
             bool blades = a.Face==facing && b.Face==-facing && Ready(a,dist) && Ready(b,dist);
             int crossing=0;
+            if(!hit1 && !hit2)
+            {
+                if(Rien.Pulse(a,b)) Enter(ref b, Motion.Stun, Rien.PulseStun);
+                if(Rien.Pulse(b,a)) Enter(ref a, Motion.Stun, Rien.PulseStun);
+            }
             bool meet=blades && (hit1 || hit2 || (a.Active && b.Active && a.Y!=b.Y)) &&
                 BladesMeet(a,b,out crossing);
             // Two simultaneous body contacts can straddle separate edges at different
@@ -305,8 +358,10 @@ namespace Duel.Core
                 int delta = a.Move.Force - b.Move.Force;
                 eventData.Source = Math.Sign(delta);
                 int levels = (a.AttackLevel - b.AttackLevel) / 3;
-                Rebound(ref a, delta, Math.Max(0, levels));
-                Rebound(ref b, -delta, Math.Max(0, -levels));
+                bool furioso = a.IsRien && a.IsSuper || b.IsRien && b.IsSuper;
+                bool quick = !furioso && (a.IsRien || b.IsRien);
+                Rebound(ref a, delta, Math.Max(0, levels), furioso, quick);
+                Rebound(ref b, -delta, Math.Max(0, -levels), furioso, quick);
                 m.Stop = 7;
             }
             else if (hit1 || hit2)
@@ -326,9 +381,9 @@ namespace Duel.Core
             if (!m.Knockout && (show1 || show2))
             {
                 // If both spend on the same tick, show the longer cut-in once.
-                if(show1 && show2) show1=a.Kit.Ultimate.Intro >= b.Kit.Ultimate.Intro;
+                if(show1 && show2) show1=a.IntroFrames >= b.IntroFrames;
                 m.IntroSide = show1 ? 1 : -1;
-                m.Intro = (show1 ? a : b).Kit.Ultimate.Intro;
+                m.Intro = (show1 ? a : b).IntroFrames;
                 a.Buffer = b.Buffer = 0;
                 a.JumpRequest = b.JumpRequest = a.DropRequest = b.DropRequest = false;
                 a.TapTime = b.TapTime = 0;
@@ -336,12 +391,21 @@ namespace Duel.Core
             }
             Supply(ref a, one, lockedA);
             Supply(ref b, two, lockedB);
+            // Only completed action frames count. Rewards on frame 600 are still doubled.
+            TickBloom(ref a);
+            TickBloom(ref b);
             if (m.Training && !b.Stunned) b.Hp = b.MaxHp;
             return eventData;
         }
 
+        static void TickBloom(ref Fighter f)
+        {
+            if (f.BloomBoostRemaining > 0) f.BloomAge++;
+        }
+
         static void CoverFollowUp(in Fighter attacker, ref Fighter target)
         {
+            if (attacker.IsRien && attacker.IsSuper) return;
             if (!attacker.Chasing || attacker.Age != 0 || target.Mode != Motion.Stun) return;
             // Finite cinematic routes can last longer than the normal anti-loop timer.
             if(attacker.IsSuper) target.StunTicks=0;
@@ -352,7 +416,8 @@ namespace Duel.Core
         {
             if(!f.Transforming) return;
             f.Transformed=true;
-            f.EnergyUnits=EnergyCapacity/2;
+            f.BloomAge=0;
+            f.EnergyUnits=f.Kit.ShiftEnergy;
             Enter(ref f, Motion.Idle);
             f.Buffer=Key.None;
             f.Riposte=f.Combo=0;
@@ -368,7 +433,8 @@ namespace Duel.Core
         static void Supply(ref Fighter f, Key held, bool locked)
         {
             if((held&Key.Special)!=0 && (!f.Free || f.Mode==Motion.Guard || f.Airborne || f.JumpStart>0 || f.LandLag>0)) f.SpecialUsed=true;
-            PlatformEffects.Resupply(ref f, f.SpecialUsed?Key.None:held, locked);
+            if(f.IsRien) Rien.Supply(ref f,held);
+            else PlatformEffects.Resupply(ref f, f.SpecialUsed?Key.None:held, locked);
         }
 
         static void Read(ref Fighter f, Key held)
@@ -395,7 +461,10 @@ namespace Duel.Core
                 f.JumpRequest|=(down&Key.Jump)!=0;
                 f.DropRequest|=f.OnPlatform && (down&Key.Down)!=0;
             }
+            if(f.IsRien && f.Attacking && !f.IsSuper && f.Age<f.Move.Wind/2+1 &&
+                !f.Airborne && f.LandLag==0 && (down&Key.Jump)!=0) f.JumpRequest=true;
             var action = down & (Key.Attacks | Key.Dodge);
+            if(f.IsRien && f.Charged && (down&Key.Finale)!=0) action=Key.Finale;
             if (action != 0)
             {
                 Key tapped = action & Key.Attacks;
@@ -432,7 +501,7 @@ namespace Duel.Core
                 f.TapTime = 0;
                 return;
             }
-            if (tap == 0 || (action & Key.Attacks) != 0 || f.Airborne || f.JumpRequest ||
+            if (tap == 0 || (action & (Key.Attacks|Key.Finale)) != 0 || f.Airborne || f.JumpRequest ||
                 f.DropRequest || f.JumpStart>0 || f.LandLag>0) return;
             if (f.Tap == tap && f.TapTime > 0 && f.Free && f.Hp > 0 && Pay(ref f, DashCost))
             {
@@ -477,7 +546,7 @@ namespace Duel.Core
             bool shift=route!=0 && Roster.RouteOf(route).Shift;
             if (!follow && !shift) PlatformEffects.OnOpener(ref f);
             f.Prior = follow ? f.Skill : 0;
-            if (!follow && route != 0 && Roster.RouteOf(route).Super) f.EnergyUnits = 0;
+            if (!follow && !f.IsRien && route != 0 && Roster.RouteOf(route).Super) f.EnergyUnits = 0;
             f.RouteKey = key;
             f.Protection = 0;
             bool boost=f.Buffer!=0 && f.BufferedBoost;
@@ -488,7 +557,14 @@ namespace Duel.Core
             f.RabbitTime = 0;
             f.Chasing = follow;
             f.BufferedBoost=false;
-            if(!shift) PlatformEffects.Prepare(ref f, boost);
+            if(f.IsRien) Rien.Prepare(ref f,follow);
+            else if(!shift) PlatformEffects.Prepare(ref f, boost);
+            if(f.R.Reclash>0 && !follow && route==Route.None)
+            {
+                int wind=f.IsRien?5:f.Role==Role.Val?4:3;
+                f.AdjustedMove=PlatformEffects.Faster(f.Move,Math.Max(0,f.Move.Wind-wind),0,wind);
+            }
+            f.R.Reclash=0;
             f.Length=f.Move.Total;
             f.Lunging = !follow && f.Riposte > 0;
             f.Riposte = 0;
@@ -602,6 +678,7 @@ namespace Duel.Core
             if (f.OpeningArmor > 0 && f.Age >= f.Move.Wind) f.OpeningArmor = 0;
             bool guard = !f.Airborne && ((held & Key.Guard) != 0 || f.GuardBuffer > 0);
             if (f.GuardBuffer > 0) f.GuardBuffer--;
+            if(f.IsRien && f.IsSuper) Rien.AdvanceBeat(ref f);
             AdvanceRecovery(ref f);
             if (f.TapTime > 0) f.TapTime--;
             if (f.Riposte > 0) f.Riposte--;
@@ -611,6 +688,16 @@ namespace Duel.Core
             if (f.BufferTime == 0) {f.Buffer = 0; f.BufferedBoost=false;}
             else f.BufferTime--;
             int dir = ((held & Key.Right) != 0 ? 1 : 0) - ((held & Key.Left) != 0 ? 1 : 0);
+            if(f.IsRien && f.IsSuper) return false;
+            if(f.IsRien && f.Attacking && f.Age<=(f.Move.Wind+1)/2)
+            {
+                if(dir!=0) f.R.Dir=dir*f.Face;
+                if(f.JumpRequest && !f.Airborne && f.LandLag==0)
+                {
+                    LeaveFloor(ref f,true);
+                    f.R.HoldScythe=f.R.Index==8 && f.R.Pos==2;
+                }
+            }
             if(TakeOff(ref f,facing)) return false;
             bool mayDodge = !f.Airborne || !f.AirDodgeUsed;
             if (f.Attacking && (f.Buffer & Key.Dodge) != 0)
@@ -638,7 +725,7 @@ namespace Duel.Core
             {
                 bool turned = f.Face != facing;
                 f.Face = facing;
-                Key key = Button(f.Buffer);
+                Key key = f.Buffer==Key.Finale ? Key.Finale : Button(f.Buffer);
                 Route route = f.Kit.Command(f.CommandDirection,key,f.Charged);
                 var dodgeRoute = f.Kit.Evasion;
                 if (dodgeRoute != null && f.RabbitTime > 0 && key == dodgeRoute.Button && route == Route.None)
@@ -680,6 +767,7 @@ namespace Duel.Core
             if (f.Mode == Motion.Dash) f.X += f.Direction * StrideStep(ref f, DashSpeed);
             if (f.Mode == Motion.Evade && !f.Crossed && f.Age < 12)
                 f.X += f.Direction * (f.Direction == f.Face ? 62 : 38);
+            if(f.IsRien && f.Attacking && !f.IsSuper) Rien.Slide(ref f);
             if (f.Attacking && !f.Chasing)
             {
                 var move = f.Move;
@@ -732,7 +820,7 @@ namespace Duel.Core
 
         static void Chase(ref Fighter f, Fighter target)
         {
-            if (!f.Chasing || !target.Stunned) return;
+            if (!f.Chasing || !target.Stunned || f.IsRien && (f.IsSuper || f.R.Dir<0)) return;
             int remaining = f.Move.Wind - f.Age + 1;
             if (remaining < 1 || remaining > 5) return;
             int standOff = Math.Max(Gap, f.Move.Reach - 29);
@@ -740,10 +828,9 @@ namespace Duel.Core
             if (gap > 0) f.X += f.Face * Math.Min(152, (gap + remaining - 1) / remaining);
         }
 
-        // Keep an attack's original facing through recovery. Only a forward evade
-        // may pass through a body. A backstep, dash or blocked exit preserves sides.
+        // A forward evade or a committed point/slash slide can change sides.
         static bool Passing(Fighter f, int facing) =>
-            f.Dodging && !f.Crossed && f.Direction == facing && f.Face == facing;
+            Rien.CanPass(f,facing) || f.Dodging && !f.Crossed && f.Direction == facing && f.Face == facing;
 
         static int PassBehind(ref Fighter a, ref Fighter b, int facing)
         {
@@ -769,12 +856,12 @@ namespace Duel.Core
 
         static bool Pass(ref Fighter f, Fighter other, int direction)
         {
-            int exit = other.X + direction * 248;
+            int exit = other.X + direction * (f.Attacking?Gap:248);
             if (exit < Left || exit > Right) return false;
             f.X = exit;
             f.Face = -direction;
             f.Crossed = true;
-            if (!f.CancelledAttack && other.Attacking && !other.Spent && other.Age < other.Move.Wind + other.Move.Active)
+            if (!f.Attacking && !f.CancelledAttack && other.Attacking && !other.Spent && other.Age < other.Move.Wind + other.Move.Active)
             {
                 f.Riposte = 25 - f.Age;
                 f.Style.Earn(36);
@@ -814,7 +901,7 @@ namespace Duel.Core
         {
             int units = amount * PowerScale * (100 + bonusPercent) * f.Style.PowerEfficiency;
             int hundredths = (units + 5000) / 10000;
-            f.CreditEnergy(hundredths * MaxEnergy * (f.Transformed ? 2 : 1));
+            f.CreditEnergy(hundredths * MaxEnergy * f.EnergyGainMultiplier);
         }
 
         // Losing 2% of max HP to direct attacks gives 1% at rank D. Scale
@@ -822,21 +909,27 @@ namespace Duel.Core
         static void GainHurtPower(ref Fighter f, int lost)
         {
             if (lost <= 0) return;
-            long scaled = f.HurtPowerCarry + (long)lost * 50 * f.Style.PowerEfficiency * MaxEnergy * (f.Transformed ? 2 : 1);
+            long scaled = f.HurtPowerCarry + (long)lost * 50 * f.Style.PowerEfficiency * MaxEnergy * f.EnergyGainMultiplier;
             f.HurtPowerCarry = (int)(scaled % f.MaxHp);
             f.CreditEnergy((int)(scaled / f.MaxHp));
         }
 
-        static void Rebound(ref Fighter f, int advantage, int bonusPercent)
+        static void Rebound(ref Fighter f, int advantage, int bonusPercent, bool furioso, bool quick)
         {
             PlatformEffects.Charge(ref f);
             GainPower(ref f, DefensePower, bonusPercent);
             f.Stamina = Math.Min(100, f.Stamina + 6);
             f.Style.Earn(advantage > 0 ? 42 : 22);
+            if(furioso)
+            {
+                if(f.IsRien && f.IsSuper) { Rien.Carry(ref f); return; }
+                Rien.DropLink(ref f);
+            }
             Enter(ref f, Motion.Recoil, advantage > 0 ? 4 : advantage < 0 ? 16 : 8);
             int distance = advantage > 0 ? 112 : advantage < 0 ? 350 : 228;
             f.Drift = new Impulse(-f.Face * distance, Math.Min(10, f.Length - 1));
-            f.Riposte = f.Length + 14;
+            f.Riposte = furioso ? 0 : f.Length + 14;
+            f.R.Reclash = quick ? f.Riposte : 0;
             f.Buffer = 0;
         }
 
@@ -851,7 +944,7 @@ namespace Duel.Core
         static int Strike(ref Fighter src, ref Fighter dst, ref Feedback data)
         {
             var move = src.Move;
-            bool armoredOpening = dst.OpeningArmor > 0;
+            bool armoredOpening = dst.OpeningArmor > 0 || Rien.Resists(ref dst,src);
             bool brace = armoredOpening || CanBrace(dst, src);
             data.StaggerHit = dst.Staggered;
             data.X = dst.X - src.Face * 37;
@@ -865,8 +958,12 @@ namespace Duel.Core
                 {
                     data.Kind = Contact.Parry;
                     GainPower(ref dst, PerfectPower);
-                    Enter(ref src, Motion.Recoil, 24);
-                    src.Drift = new Impulse(-src.Face * 268, 8);
+                    if(src.IsRien && src.IsSuper) Rien.Carry(ref src);
+                    else
+                    {
+                        Enter(ref src, Motion.Recoil, 24);
+                        src.Drift = new Impulse(-src.Face * 268, 8);
+                    }
                     dst.Riposte = 17;
                     dst.Style.Earn(52);
                     PlatformEffects.OnParry(ref dst);
@@ -903,7 +1000,8 @@ namespace Duel.Core
                     ? src.Kit.GetMove(MoveBook.Manual(src.Manual, src.ManualStep)).Wind : 0;
                 // Extra recovery belongs to the last boosted hit only. Extending a jab
                 // would let a fresh opener bypass the normal link window.
-                int stun = move.Ender ? 21 : Math.Max(24, nextWind + (src.IsSuper ? 15 : 11));
+                if(src.IsRien && src.IsSuper) dst.StunTicks=0;
+                int stun = src.IsRien ? src.R.Stun : move.Ender ? 21 : Math.Max(24, nextWind + (src.IsSuper ? 15 : 11));
                 if (move.Ender && src.Boosted && !src.IsSuper && !data.StaggerHit) stun += 3;
                 if (!brace) Enter(ref dst, Motion.Stun, stun);
             }
@@ -973,6 +1071,7 @@ namespace Duel.Core
             // the attacker, leaving room to dash back in even on a corner combo.
             int ticks = dst.Staggered ? 22 : move.Flight;
             int distance = dst.Staggered ? StaggerDistance : move.Knockback;
+            if(src.IsRien && !dst.Staggered) distance=Rien.Pull(src,dst,distance);
             int lift = dst.Staggered ? 196 : move.Lift;
             int room = src.Face > 0 ? Right - dst.X : dst.X - Left;
             int knock = Math.Min(distance, room);

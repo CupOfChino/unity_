@@ -20,6 +20,7 @@ namespace Duel.View
         Role first=Role.Val, second=Role.Verg;
         bool stock, training, pause, replay, debug, started, smoke, dummyAttack;
         int cursor;
+        uint openingSeed;
         bool guideHeld, fixture;
         Key pending, held;
         double accumulator;
@@ -31,6 +32,12 @@ namespace Duel.View
         Key waitForRelease;
         bool waitForDummy;
 
+        void OnDestroy()
+        {
+            stage?.DisposeHeart();
+            cup?.Dispose();
+        }
+
         void Start()
         {
             FighterPack.LoadAll();
@@ -39,7 +46,7 @@ namespace Duel.View
             if(CheckCup(args)) return;
             // An optional fixture exercises third-party content in a smoke run only.
             if(Array.IndexOf(args,"-duelSmoke")>=0 && File.Exists("Tools/FighterExample.json") &&
-                Roster.Next(Role.Verg)==Role.Val)
+                Roster.Next(Role.Rien)==Role.Val)
             {
                 FighterPack.Install(File.ReadAllText("Tools/FighterExample.json"));
                 fixture=true;
@@ -71,15 +78,28 @@ namespace Duel.View
             if(!fromTape) tape.Clear();
             var plan=strategies.Active;
             match=opening ?? Match.New(plan?.First ?? first,plan?.Second ?? second,training);
-            if(!opening.HasValue) match.Platforms=platforms;
-            if(training && stock) match.P1.EnergyUnits=Fight.EnergyCapacity;
+            if(!opening.HasValue)
+            {
+                match.Platforms=platforms;
+                if(match.P1.IsRien || match.P2.IsRien)
+                {
+                    // F3 must use the same draws as the original match.
+                    if(!fromTape) openingSeed=unchecked((uint)Guid.NewGuid().GetHashCode());
+                    match.SeedRien(openingSeed);
+                }
+            }
+            if(training && stock)
+            {
+                match.P1.EnergyUnits=Fight.EnergyCapacity;
+                if(match.P1.IsRien) match.P1.R.Mask=511;
+            }
             leftBot=rightBot=null;
             if(!fromTape && !training)
             {
                 if(plan?.Left!=null) leftBot=plan.Left.Create();
                 rightBot=(plan?.Right ?? Strategies.Computer).Create();
             }
-            stage.Reset(); hud.Reset(match);
+            stage.Reset(fromTape && !opening.HasValue); hud.Reset(match);
             pause=false; replay=fromTape; started=replay || leftBot!=null; cursor=0;
             accumulator=0; ClearInput();
         }
@@ -392,7 +412,7 @@ namespace Duel.View
             if(fixture)
             {
                 started=true;
-                match=Match.New(Roster.Next(Role.Verg),Role.Val,true);
+                match=Match.New(Roster.Next(Role.Rien),Role.Val,true);
                 hud.Reset(match);
                 match.P1.Power=Fight.MaxPower-Fight.PowerPerHit-2*Fight.HeavyPower-Fight.FinisherPower;
                 match.P1.X=1620; match.P2.X=1840;

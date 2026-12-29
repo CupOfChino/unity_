@@ -48,7 +48,7 @@ namespace Duel.View
         void TrackEgo(int side,Fighter f,Fighter other,Fighter prior)
         {
             var view=egoViews[side];
-            if(!f.Transformed)return;
+            if(!f.BloodBloom)return;
             if(f.Mode!=Motion.Idle || f.Airborne || f.JumpStart>0)view.settle=0;
             else if(prior.Mode==Motion.Walk && prior.Stride>0)
             {
@@ -80,11 +80,11 @@ namespace Duel.View
             view.Clear();
             DrawReadiness(view,match,f,other.X,body[side]);
             if(match.Intro==0)DrawBlind(view,marks[side],f);
-            if(!f.Transformed && !f.Transforming)return;
+            if(!f.BloodRitual)return;
             var actor=body[side];
             bool intro=match.Intro>0 && match.IntroSide==(side==0?1:-1);
             float progress=intro?1-match.Intro/(float)f.Kit.Ultimate.Intro:0;
-            if(f.Transforming)
+            if(f.Baptizing)
             {
                 float instant=baptism.duration*progress;
                 actor.sprite=baptism.Body(instant);

@@ -29,7 +29,7 @@ namespace Duel.Core
         }
 
         // Optional properties for future aerial moves. The clock counts physics ticks,
-        // independently of charge length and animation age. Current moves never suspend gravity.
+        // independently of charge length and animation age. Only a committed airborne scythe finish can postpone descent.
         public readonly struct AirMotion
         {
             public readonly int HangFrames, GravityPercent, DownSpeed;
@@ -116,6 +116,13 @@ namespace Duel.Core
             else
             {
                 var path=AirPath(f.Attacking&&!ko ? f.Skill : Skill.None);
+                // A ground finisher never initiates flight. Preserve the jump's rise and
+                // hold only the falling half, until recovery or cancellation releases it.
+                if(!ko && f.IsRien && f.Attacking && f.R.HoldScythe && f.VelocityQ<=0)
+                {
+                    f.SpeedY=0;
+                    return;
+                }
                 if(!f.Attacking || f.AirAge++>=path.HangFrames)
                 {
                     if(path.DownSpeed>0 && f.Age>=f.Move.Wind/2 && f.Age<=f.Move.Wind)

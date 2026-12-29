@@ -15,15 +15,18 @@ namespace Duel.View
         public readonly Key One, Two;
         public DuelInput(Key one,Key two) { One=one; Two=two; }
 
-        // DUL2 and DUL3 use the same wide key masks. Only DUL3 opts into the
-        // current combat rules. A headerless showcase still has two bytes per tick.
+        // The wide key masks are unchanged. DUL3 adds opening armor and DUL4
+        // changes the blood fee and the energy bonus after transformation.
         public static bool ReadWideHeader(BinaryReader reader) => ReadWideHeader(reader,out _);
         public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules)
+            => ReadWideHeader(reader,out legacyRules,out _);
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood)
         {
             uint header=reader.ReadUInt32();
-            const uint dul2=0x324C5544, dul3=0x334C5544;
-            legacyRules=header!=dul3;
-            if(header==dul2 || header==dul3) return true;
+            const uint dul2=0x324C5544, dul3=0x334C5544, dul4=0x344C5544;
+            legacyRules=header!=dul3 && header!=dul4;
+            legacyBlood=header!=dul4;
+            if(header==dul2 || header==dul3 || header==dul4) return true;
             if((header&0x00FFFFFF)==0x004C5544)
                 throw new InvalidDataException("Unsupported DUL tape version byte "+(header>>24));
             reader.BaseStream.Position-=4;
