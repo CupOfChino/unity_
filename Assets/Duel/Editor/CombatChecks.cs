@@ -42,19 +42,48 @@ public static partial class CombatChecks
         return paths;
     }
 
+    static void HitStopTiming()
+    {
+        foreach (var swap in new[]{false,true})
+        foreach (var key in new[]{Key.J,Key.K,Key.L})
+        {
+            var m = Close(swap);
+            var hit = UntilContact(ref m, key, 0);
+            int stop = key == Key.J ? 4 : key == Key.K ? 7 : 5;
+            Check(hit.Kind == Contact.Hit && m.Stop == stop, "contact weight "+hit.Move1);
+            int x = m.P2.X, hp = m.P2.Hp, age = m.P1.Age, remaining = m.Remaining;
+            Ticks(ref m, stop);
+            Check(m.Stop == 0 && m.P1.Age == age && m.P2.X == x && m.P2.Hp == hp &&
+                m.Remaining == remaining, "freeze holds poses and timers "+hit.Move1);
+            Fight.Step(ref m, 0, 0);
+            Check(m.P2.X != x && m.Remaining == remaining - 1, "release "+hit.Move1);
+        }
+        var test = Close();
+        UntilContact(ref test, Key.K, 0);
+        Check(UntilContact(ref test, Key.K, 0).Move1 == Skill.Pierce && test.Stop == 9, "heavy finisher");
+        test = Close();
+        UntilContact(ref test, Key.L, 0);
+        Fight.Step(ref test, 0, 0);
+        UntilContact(ref test, Key.K | Key.L, 0);
+        Fight.Step(ref test, 0, 0);
+        Check(UntilContact(ref test, Key.L, 0).Move1 == Skill.Volley && test.Stop == 9, "volley");
+        Fight.Step(ref test, 0, 0);
+        Check(UntilContact(ref test, Key.L, 0).Move1 == Skill.Elephant && test.Stop == 11, "elephant");
+    }
+
     static void Spacing()
     {
         var m = Close();
         UntilContact(ref m, Key.K, 0);
         var contact = m;
         int origin = m.P1.X, target = m.P2.X;
-        for (int i = 0; i < 21; i++) Fight.Step(ref m, 0, 0);
+        Ticks(ref m, m.Stop + 16);
         Check(m.P1.X == origin && m.P2.X == target + 560 && m.P2.Drift.Height == 0,
             "release to launch without chase");
         Check(!m.P1.Chasing && m.P1.Combo == 1, "no automatic follow-up");
 
         m = contact;
-        for (int i = 0; i < 14; i++) Fight.Step(ref m, Key.K, 0);
+        Ticks(ref m, m.Stop + 9, Key.K);
         Check(m.P1.X == origin && m.P2.X - m.P1.X > 645 && m.P2.Drift.Height > 104, "launch arc");
         var airborne = m;
         var hit = UntilContact(ref m, Key.K, 0);
@@ -62,11 +91,11 @@ public static partial class CombatChecks
             && m.Frame - airborne.Frame == 5 && m.P2.Drift.Height > 0, "five frame air pursuit");
         UntilContact(ref airborne, Key.K, 0);
         Check(airborne.Equals(m), "mid-flight restore");
-        for (int i = 0; i < 27; i++) Fight.Step(ref m, 0, 0);
+        Ticks(ref m, m.Stop + 19);
         Check(m.P2.X - m.P1.X >= 1150 && m.P2.Drift.Height == 0, "ender reset space");
 
         m = contact;
-        for (int i = 0; i < 14; i++) Fight.Step(ref m, 0, 0);
+        Ticks(ref m, m.Stop + 9);
         Fight.Step(ref m, Key.L, 0); // W+10, last possible cancel to the longest startup.
         hit = UntilContact(ref m, 0, Key.Guard);
         Check(hit.Kind == Contact.Hit && hit.Move1 == Skill.Sweep && m.P1.Combo == 2
@@ -78,7 +107,7 @@ public static partial class CombatChecks
         m = Close();
         m.P1.X = Fight.Right - 220; m.P2.X = Fight.Right;
         UntilContact(ref m, Key.K, 0);
-        for (int i = 0; i < 14; i++) Fight.Step(ref m, Key.K, 0);
+        Ticks(ref m, m.Stop + 9, Key.K);
         Check(m.P2.X == Fight.Right && m.P2.X - m.P1.X > 645, "corner recoil");
         Check(UntilContact(ref m, Key.K, 0).Move1 == Skill.Pierce && m.P1.Combo == 2,
             "corner chase");
@@ -96,7 +125,7 @@ public static partial class CombatChecks
         m.P2.Shield = 0; m.P2.Hp = 1;
         UntilContact(ref m, Key.K, 0);
         target = m.P2.X;
-        for (int i = 0; i < 20; i++) Fight.Step(ref m, Key.K, Key.J);
+        Ticks(ref m, m.Stop + 15, Key.K, Key.J);
         Check(!m.Over && m.P1.Combo == 1 && !m.P1.Chasing, "finish launch before KO");
         Fight.Step(ref m, Key.K, Key.J);
         Check(m.Over && m.P2.X == target + 560 && !m.P2.Drift.Moving, "KO lands");
@@ -277,7 +306,7 @@ public static partial class CombatChecks
         Ticks(ref m, 6, Key.J);
         e = Fight.Step(ref m, Key.Right | Key.Dodge, 0);
         Check(e.Kind == Contact.Hit && e.Cancels == 0 && m.P1.Stamina == 95, "active blade committed");
-        Ticks(ref m, 8);
+        Ticks(ref m, m.Stop + 3);
         Check(m.P1.Attacking && m.P1.Age == 9, "cannot dodge active frames");
         e = Fight.Step(ref m, 0, 0);
         Check(e.Cancels == 1 && m.P1.Stamina == 70 && m.P1.Direction == 1, "buffered directional cancel");
@@ -1037,6 +1066,8 @@ public static partial class CombatChecks
 
     public static string Run()
     {
+        HitStopTiming();
+        LinkFeedback();
         EnergyStocks();
         EyeAndHeart();
         AcceleratorRounds();

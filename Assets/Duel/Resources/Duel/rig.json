@@ -42,6 +42,7 @@
     },
     {
       "key": "A/rise",
+      "gripX": 349, "gripY": 324,
       "x": 285,
       "y": 660
     },
@@ -57,21 +58,25 @@
     },
     {
       "key": "A/aim",
+      "gripX": 325, "gripY": 138,
       "x": 572,
       "y": 362
     },
     {
       "key": "A/aim_double",
+      "gripX": 358, "gripY": 195,
       "x": 657,
       "y": 362
     },
     {
       "key": "A/thrust_out1",
+      "gripX": 446, "gripY": 214,
       "x": 388,
       "y": 420
     },
     {
       "key": "A/thrust_out2",
+      "gripX": 446, "gripY": 187,
       "x": 390,
       "y": 391
     },
@@ -82,6 +87,7 @@
     },
     {
       "key": "A/cross_out1",
+      "gripX": 353, "gripY": 263,
       "x": 327,
       "y": 495
     },
@@ -92,6 +98,7 @@
     },
     {
       "key": "A/finish_cut",
+      "gripX": 397, "gripY": 166,
       "x": 264,
       "y": 425
     },
@@ -112,6 +119,7 @@
     },
     {
       "key": "A/finish_spin",
+      "gripX": 548, "gripY": 292,
       "x": 421,
       "y": 473
     },
@@ -142,6 +150,7 @@
     },
     {
       "key": "B/lunge",
+      "gripX": 374, "gripY": 65,
       "x": 163,
       "y": 428
     },
@@ -157,6 +166,7 @@
     },
     {
       "key": "B/heel",
+      "gripX": 197, "gripY": 129,
       "x": 175,
       "y": 416
     },
@@ -172,11 +182,13 @@
     },
     {
       "key": "B/dive",
+      "gripX": 210, "gripY": 212,
       "x": 179,
       "y": 363
     },
     {
       "key": "B/sink",
+      "gripX": 198, "gripY": 208,
       "x": 167,
       "y": 363
     },
@@ -187,11 +199,13 @@
     },
     {
       "key": "B/edge",
+      "gripX": 43, "gripY": 251,
       "x": 159,
       "y": 437
     },
     {
       "key": "B/high",
+      "gripX": 152, "gripY": 124,
       "x": 87,
       "y": 557
     },
@@ -202,6 +216,7 @@
     },
     {
       "key": "B/reverse",
+      "gripX": 111, "gripY": 205,
       "x": 199,
       "y": 400
     },

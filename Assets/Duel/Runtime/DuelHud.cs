@@ -672,8 +672,6 @@ namespace Duel.View
             return tenths/10+"."+tenths%10+" 秒";
         }
 
-        static bool Queued(Fighter f) => f.Buffer==f.RouteKey && f.BufferTime>0;
-
         string RouteHint(Technique route)
         {
             bool branch=route.Chord!=0;
@@ -825,7 +823,8 @@ namespace Duel.View
                 string key=Layout.Buttons(m.P1.RouteKey);
                 int length=m.P1.RouteLength;
                 bool ready=m.P1.Confirm && m.P1.Age<=m.P1.LinkEnd;
-                bool queued=Queued(m.P1);
+                bool hasLink=Fight.QueuedLink(m.P1,m.P2)!=Skill.None;
+                bool queued=hasLink && m.P1.Buffer==m.P1.RouteKey;
                 string prompt=ready?(queued?key+" 已预输入":"再点 "+key+" 续招"):m.P1.Spent?"收招":"命中后点 "+key;
                 if(m.P1.ManualStep==1 && !queued && (!m.P1.Spent || ready))
                 {
@@ -833,7 +832,7 @@ namespace Duel.View
                     var alternate=m.P1.Kit.Branch(m.P1.Skill);
                     if(alternate!=null && m.P1.Stamina>=alternate.Cost)
                     {
-                        queued=m.P1.Buffer==alternate.Chord && m.P1.BufferTime>0;
+                        queued=hasLink && m.P1.Buffer==alternate.Chord;
                         prompt=queued?alternate.Name+" 已预输入":
                             key+" 续招    /    "+Layout.Buttons(alternate.Chord)+" 转"+alternate.Name;
                     }

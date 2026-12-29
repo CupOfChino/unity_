@@ -147,6 +147,8 @@ namespace Duel.Core
         public int HotDamagePerBurst;
         public bool HotBurst => HotDamagePerBurst > 0;
         public Skill Move1, Move2;
+        // One pulse per accepted manual input, including taps consumed on the same tick.
+        public Skill Link1, Link2;
         public int Source, X, Direction, Pass, Cancels, PerfectDodges, GuardDelta;
         public int HeatDamage, BurstLoad, Bursts;
         public int BlindHits; // Actual blind-blood damage this tick. P1 = 1, P2 = 2.
@@ -163,6 +165,24 @@ namespace Duel.Core
         public const int RunAt = 11, RunClearance = 9 * RunSpeed;
 
         public static Feedback Step(ref Match m, Key one, Key two)
+        {
+            var previous1 = QueuedLink(m.P1, m.P2);
+            var previous2 = QueuedLink(m.P2, m.P1);
+            var data = Simulate(ref m, one, two);
+            // A tap can be queued in hit-stop or consumed immediately by Advance.
+            // Do not replay its cue on thaw, on release or on automatic held chains.
+            if (m.Knockout || m.Over) data.Link1 = data.Link2 = Skill.None;
+            else
+            {
+                if (data.Link1 == Skill.None) data.Link1 = QueuedLink(m.P1, m.P2);
+                if (data.Link2 == Skill.None) data.Link2 = QueuedLink(m.P2, m.P1);
+                if (data.Link1 == previous1) data.Link1 = Skill.None;
+                if (data.Link2 == previous2) data.Link2 = Skill.None;
+            }
+            return data;
+        }
+
+        static Feedback Simulate(ref Match m, Key one, Key two)
         {
             var eventData = new Feedback();
             if (m.Over) return eventData;
@@ -212,8 +232,8 @@ namespace Duel.Core
             int room = Math.Abs(startA - startB) - Gap;
             bool runwayA = HasRunway(room, a, b), runwayB = HasRunway(room, b, a);
             bool followA = b.CanBeChained, followB = a.CanBeChained;
-            if (Advance(ref a, one, facing, runwayA, followA)) eventData.Cancels |= 1;
-            if (Advance(ref b, two, -facing, runwayB, followB)) eventData.Cancels |= 2;
+            if (Advance(ref a, one, facing, runwayA, followA, out eventData.Link1)) eventData.Cancels |= 1;
+            if (Advance(ref b, two, -facing, runwayB, followB, out eventData.Link2)) eventData.Cancels |= 2;
             // Extend stun for slow custom links only after the next attack actually starts.
             CoverFollowUp(a, ref b); CoverFollowUp(b, ref a);
             if (!b.Stunned) a.Combo = 0;
@@ -396,12 +416,17 @@ namespace Duel.Core
             f.Skill = Skill.None;
         }
 
-        static bool Start(ref Fighter f, Skill skill, Key key, bool follow = false, int manualStep = 0, Route route = Route.None)
+        static int StartCost(in Fighter f, Key key, bool follow, Route route)
         {
             int cost = follow && key == f.RouteKey ? 0 : key == Key.L ? 15 : key == Key.K ? 10 : 5;
             if (route != 0 && (!follow || f.ManualStep == 0 || f.Manual!=route)) cost = Roster.RouteOf(route).Cost;
             if (!follow && key == Key.J && (route == 0 || Roster.RouteOf(route).Dodge || Roster.RouteOf(route).Starter)) cost = Math.Min(cost, f.Stamina);
-            if (!Pay(ref f, cost)) { f.Buffer = 0; f.BufferedBoost=false; return false; }
+            return cost;
+        }
+
+        static bool Start(ref Fighter f, Skill skill, Key key, bool follow = false, int manualStep = 0, Route route = Route.None)
+        {
+            if (!Pay(ref f, StartCost(f, key, follow, route))) { f.Buffer = 0; f.BufferedBoost=false; return false; }
             bool shift=route!=0 && Roster.RouteOf(route).Shift;
             if (!follow && !shift) PlatformEffects.OnOpener(ref f);
             f.Prior = follow ? f.Skill : 0;
@@ -454,8 +479,48 @@ namespace Duel.Core
             f.Stride += step;
         }
 
-        static bool Advance(ref Fighter f, Key held, int facing, bool runway, bool canFollow)
+        const int LinkDelay = 4;
+
+        // Preview the same branch and cost as an actual link, with no held-key fallback.
+        // Confirm alone also covers hits absorbed by armor and the protected stagger bonus.
+        public static Skill QueuedLink(in Fighter f, in Fighter target)
         {
+            if (!f.Confirm || !f.Attacking || f.Hp <= 0 || (f.Buffer & Key.Attacks) == 0 || (f.Buffer & Key.Dodge) != 0 ||
+                !target.CanBeChained || target.EscapeQueued || f.Age >= f.LinkEnd) return Skill.None;
+            int wait = Math.Max(1, f.Move.Wind + LinkDelay - f.Age);
+            if (f.BufferTime < wait || f.Age + wait >= f.Length ||
+                target.Age + wait > target.Length || target.StunTicks + wait > StunLimit) return Skill.None;
+            var link = NextLink(f, Key.None, out var button, out _, out var route);
+            return link != Skill.None && f.Stamina >= StartCost(f, button, true, route) ? link : Skill.None;
+        }
+
+        static Skill NextLink(in Fighter f, Key held, out Key button, out int step, out Route route)
+        {
+            var alternate = f.ManualStep == 0 || (f.ManualStep == 1 && Roster.RouteOf(f.Manual).Starter)
+                ? f.Kit.Branch(f.Skill) : null;
+            if (alternate != null && f.Buffer == alternate.Chord)
+            {
+                button = alternate.Button;
+                step = 2;
+                route = alternate.Id;
+                return alternate.Beats[1];
+            }
+            if (f.ManualStep > 0)
+            {
+                button = f.RouteKey;
+                step = f.ManualStep + 1;
+                route = f.Manual;
+                return !f.FullRoute && f.Buffer == button ? MoveBook.Manual(route, f.ManualStep) : Skill.None;
+            }
+            button = Button(f.Buffer != 0 ? f.Buffer : held);
+            step = 0;
+            route = Route.None;
+            return f.Move.Chain(button);
+        }
+
+        static bool Advance(ref Fighter f, Key held, int facing, bool runway, bool canFollow, out Skill directLink)
+        {
+            directLink = Skill.None;
             bool cancelled = false;
             bool endingAttack = f.Attacking && f.Age + 1 >= f.Length;
             if (endingAttack && (f.Buffer & Key.Dodge) != 0) f.Buffer = 0;
@@ -500,26 +565,12 @@ namespace Duel.Core
                 else if (f.Move.Ender || f.DodgeLock > 0 ||
                          f.Age >= f.Move.Wind + f.Move.Active) f.Buffer = 0;
             }
-            if (canFollow && f.Attacking && f.Confirm && f.Age >= f.Move.Wind + 4 && f.Age <= f.LinkEnd)
+            if (canFollow && f.Attacking && f.Confirm && f.Age >= f.Move.Wind + LinkDelay && f.Age <= f.LinkEnd)
             {
-                var branchData = f.ManualStep == 0 || (f.ManualStep==1 && Roster.RouteOf(f.Manual).Starter)
-                    ? f.Kit.Branch(f.Skill) : null;
-                if (branchData != null && f.Buffer == branchData.Chord)
-                {
-                    Start(ref f, branchData.Beats[1], branchData.Button, true, 2, branchData.Id);
-                }
-                else if (f.ManualStep > 0)
-                {
-                    // Every beat requires a fresh press of the starter button.
-                    if (!f.FullRoute && f.Buffer == f.RouteKey)
-                        Start(ref f, MoveBook.Manual(f.Manual, f.ManualStep), f.RouteKey, true, f.ManualStep + 1, f.Manual);
-                }
-                else
-                {
-                    Key link = Button(f.Buffer != 0 ? f.Buffer : guard ? Key.None : held);
-                    Skill branch = f.Move.Chain(link);
-                    if (branch != 0) Start(ref f, branch, link, true);
-                }
+                var branch = NextLink(f, guard ? Key.None : held, out var button, out var step, out var route);
+                bool tapped = f.Buffer != Key.None;
+                if (branch != Skill.None && Start(ref f, branch, button, true, step, route) && tapped)
+                    directLink = branch;
             }
 
             bool counter = f.EarlyCounter && (f.Buffer & Key.Attacks) != 0;
@@ -811,7 +862,7 @@ namespace Duel.Core
                 if (dst.Hp>0)
                 {
                     dst.ArmorSpent = data.Armored = true;
-                    return 5;
+                    return HitStop(src);
                 }
                 Enter(ref dst, Motion.Stun, 24);
             }
@@ -850,9 +901,7 @@ namespace Duel.Core
             dst.Drift = new Impulse(src.Face * knock, ticks, lift, previousHeight);
             if (knock < distance)
                 src.Drift = new Impulse(-src.Face * (distance - knock), ticks);
-            if (src.IsSuper) return src.FullRoute ? 18 : src.ManualStep == src.RouteLength - 1 ? 20 : 13;
-            return src.Skill == Skill.Silence ? 14 : src.Skill == Skill.Elephant ? 11 :
-                src.Skill == Skill.Volley ? 9 : move.Ender ? 8 : 5;
+            return HitStop(src);
         }
     }
 }

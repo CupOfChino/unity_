@@ -8,7 +8,7 @@ namespace Duel.View
     public sealed partial class Stage
     {
         [Serializable] class Rig { public Pose[] poses; }
-        [Serializable] class Pose { public string key; public int x, y; }
+        [Serializable] class Pose { public string key; public int x, y, gripX, gripY; }
         public const int Floor = 642;
         const float BodyScale = 0.66f;
         readonly Camera cam;
@@ -50,7 +50,12 @@ namespace Duel.View
             bg.transform.localScale = Vector3.one * roomScale;
             var rig = JsonUtility.FromJson<Rig>(Resources.Load<TextAsset>("Duel/rig").text);
             foreach (Pose p in rig.poses)
-                poses[p.key[0]=='A'?0:1].Add(p.key.Substring(2),Load(p.key,p.x,p.y));
+            {
+                var art=Load(p.key,p.x,p.y);
+                poses[p.key[0]=='A'?0:1].Add(p.key.Substring(2),art);
+                if(p.gripX!=0 || p.gripY!=0)
+                    grips[art]=new Vector2(p.gripX-p.x,p.y-p.gripY)*BodyScale;
+            }
 
             var shade = new Texture2D(128,32,TextureFormat.RGBA32,false) {wrapMode = TextureWrapMode.Clamp};
             for (int y=0;y<32;y++)
@@ -74,6 +79,7 @@ namespace Duel.View
             SetupEgo();
             SetupEchoes();
             SetupMarks();
+            SetupLinkCues();
             sounds.Add("tremor",Resources.Load<AudioClip>("Duel/tremor_burst"));
             foreach (var key in new[]{"lift","cut","thrust","kick","rush","counter","heavy","impact","launch"})
                 sounds.Add(key,Resources.Load<AudioClip>("Duel/Sound/"+key));
@@ -107,6 +113,7 @@ namespace Duel.View
             foreach(var p in particles) { p.duration=0; p.renderer.enabled=false; }
             doubles[0].Reset(); doubles[1].Reset();
             ClearMarks();
+            ResetImpact();
             ClearEgo();
             audio.Stop(); Voice.Reset();
         }
@@ -123,6 +130,7 @@ namespace Duel.View
             if(e.Bursts>0) Voice.Sound(sounds["tremor"],.65f*(1f+.125f*Math.Min(4,e.Bursts-1)));
             if(m.Intro>0)
             {
+                ResetImpact();
                 var actor=m.IntroSide>0?m.P1:m.P2;
                 if(m.Intro==actor.Kit.Ultimate.Intro) Voice.Sound(sounds["counter"],.43f);
                 return;
@@ -130,6 +138,7 @@ namespace Duel.View
             if (NoticeTime>0) NoticeTime--;
             if (launch>0 && --launch==0) Voice.Sound(sounds["launch"],.55f);
             AdvanceEffects(m);
+            AdvanceImpact();
             UpdateMarks(m,e);
             TrackEgo(0,m.P1,m.P2,last1);
             TrackEgo(1,m.P2,m.P1,last2);
@@ -142,6 +151,8 @@ namespace Duel.View
             BreakableEcho(1,m.P2,last2,(e.PerfectDodges&2)!=0,e.Kind==Contact.Escape && e.Source<0);
             Movement(0,m.P1,ref last1,m.Frame,bind,touching);
             Movement(1,m.P2,ref last2,m.Frame,bind,touching);
+            LinkCue(0,m.P1,m.P2,e.Link1);
+            LinkCue(1,m.P2,m.P1,e.Link2);
             if(e.Cancels!=0)
             {
                 Notice=e.Cancels==1?"闪避取消":e.Cancels==2?"对手  ·  闪避取消":"双方  ·  闪避取消";
@@ -193,11 +204,17 @@ namespace Duel.View
             }
             bool steel=e.Kind==Contact.Clash || e.Kind==Contact.Parry;
             bool hard=m.Stop>=8;
-            contrast=hard?.53f:steel?.42f:.25f;
-            shake=hard?14:steel?11:5;
-            zoom=hard?.055f:steel?.035f:.016f;
+            Fighter source=e.Source>0?m.P1:m.P2;
+            var victim=e.Source>0?m.P2:m.P1;
             int lift=e.Source>0?m.P2.Drift.Height:m.P1.Drift.Height;
             int height=steel?176:(m.Stop==14?183:151)+lift/2;
+            if(interrupted) StrikeImpact(source,victim,m.Stop,height,e);
+            else
+            {
+                contrast=hard?.53f:steel?.42f:.25f;
+                shake=hard?14:steel?11:5;
+                zoom=hard?.055f:steel?.035f:.016f;
+            }
             Spawn("spark",e.X,height,e.Direction,steel?530:300,9);
             if (steel || hard) Spawn("flare",e.X,height,1,steel?405:210,8);
             if(e.Armored)
@@ -205,8 +222,6 @@ namespace Duel.View
                 Spawn("flare",e.X,height,1,270,8);
                 Spawn("spark",e.X,height,-e.Direction,400,7,20,.85f,11);
             }
-            Fighter source=e.Source>0?m.P1:m.P2;
-            var victim=e.Source>0?m.P2:m.P1;
             if(e.HotBurst && e.Bursts>0)
             {
                 Spawn("heat",victim.X,height,e.Direction,790,-1,0,.95f,19);
@@ -215,7 +230,7 @@ namespace Duel.View
             }
             if(source.IsSuper && source.FullRoute && source.Confirm)
             {
-                zoom=.36f; contrast=.75f; shake=18;
+                zoom=.36f; contrast=.75f;
                 Spawn("streak",e.X,height,e.Direction,1750,9,3,.85f,14);
             }
             if(victim.Staggered)
@@ -287,8 +302,9 @@ namespace Duel.View
             viewX=Mathf.Clamp(viewX,cx-margin,cx+margin);
             viewX=Mathf.Clamp(viewX,actual*.5f,Fight.Width-actual*.5f);
             cam.orthographicSize=actual*9f/32;
-            cam.transform.position=new Vector3(viewX+shake*Mathf.Sin(m.Frame*7.3f),
-                900-Floor+(Floor-450)/Projection+shake*.6f*Mathf.Cos(m.Frame*5.4f),-10);
+            var offset=ImpactOffset();
+            cam.transform.position=new Vector3(viewX+offset.x+shake*Mathf.Sin(m.Frame*7.3f),
+                900-Floor+(Floor-450)/Projection+offset.y+shake*.6f*Mathf.Cos(m.Frame*5.4f),-10);
             bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
             bool touching=distance<=Fight.Gap+2;
             DrawActor(0,m.P1,time,bind,touching);

@@ -3,6 +3,69 @@ using Duel.Core;
 
 public static partial class CombatChecks
 {
+    static void LinkFeedback()
+    {
+        var m = Close();
+        UntilContact(ref m, Key.L, 0);
+        Fight.Step(ref m, 0, 0);
+        var fork = m;
+        Check(Fight.Step(ref m, Key.K, 0).Link1 == Skill.Sever, "single tap during hit-stop");
+        var replay = m;
+        var fx = Fight.Step(ref m, Key.K | Key.L, 0);
+        Check(fx.Link1 == Skill.Thrust && fx.Link2 == Skill.None &&
+            Fight.QueuedLink(m.P1, m.P2) == Skill.Thrust, "second key replaces the provisional route");
+        Check(Fight.Step(ref replay, Key.K | Key.L, 0).Equals(fx) && replay.Equals(m), "restore input and cue");
+        for (int ticks = m.Stop + 4; ticks > 0; --ticks)
+            Check(Fight.Step(ref m, 0, 0).Link1 == Skill.None, "no echo on release or execution");
+        Check(m.P1.Skill == Skill.Thrust && m.P1.Chasing, "cue matches the committed branch");
+        UntilContact(ref m, 0, 0);
+        Check(Fight.Step(ref m, Key.J, 0).Link1 == Skill.None, "wrong manual button");
+        Check(Fight.Step(ref m, Key.L, 0).Link1 == Skill.Volley, "next manual beat");
+
+        m = fork;
+        m.P1.Stamina = 9;
+        Check(Fight.Step(ref m, Key.K | Key.L, 0).Link1 == Skill.None, "unaffordable switch");
+        m = fork;
+        m.P1.Stamina = 0;
+        Check(Fight.Step(ref m, Key.L, 0).Link1 == Skill.Return, "free same-key tap");
+        m = fork;
+        Ticks(ref m, m.Stop + 9);
+        var late = m;
+        Check(Fight.Step(ref m, Key.K | Key.L, 0).Link1 == Skill.Thrust &&
+            m.P1.Skill == Skill.Thrust && m.P1.Buffer == Key.None, "direct input on last legal frame");
+        Fight.Step(ref late, 0, 0);
+        Check(Fight.Step(ref late, Key.K | Key.L, 0).Link1 == Skill.None, "expired link window");
+
+        m = Close();
+        UntilContact(ref m, Key.K, 0);
+        for (int ticks = m.Stop + 4; ticks > 0; --ticks)
+            Check(Fight.Step(ref m, Key.K, 0).Link1 == Skill.None, "automatic hold is not a fresh input");
+        Check(m.P1.Skill == Skill.Pierce, "automatic pursuit unchanged");
+        UntilContact(ref m, 0, 0);
+        Check(Fight.Step(ref m, Key.J, 0).Link1 == Skill.None, "no link from ender");
+        m = Close();
+        Ticks(ref m, 5, Key.J);
+        Check(Fight.Step(ref m, Key.K, 0).Link1 == Skill.None, "a buffer alone cannot confirm");
+        fx = Fight.Step(ref m, 0, 0);
+        Check(fx.Kind == Contact.Hit && fx.Link1 == Skill.Point, "early tap lights on hit");
+        m = Close();
+        UntilContact(ref m, Key.J, Key.Guard);
+        Check(Fight.Step(ref m, Key.K, 0).Link1 == Skill.None, "no link when blocked");
+        m = ThreeHits(false);
+        Check(Fight.Step(ref m, Key.L, Key.Guard).Link1 == Skill.None && m.P2.EscapeQueued,
+            "fresh escape preempts a buffered continuation");
+        m = Close();
+        m.P2.Transformed = true;
+        UntilContact(ref m, 0, Key.J);
+        fx = Fight.Step(ref m, 0, Key.K);
+        Check(fx.Link1 == Skill.None && fx.Link2 == Skill.BloodNeedles, "form-specific alternate on P2");
+        m = Close();
+        m.P1.Power = 100;
+        UntilContact(ref m, Key.Left | Key.J, 0);
+        Fight.Step(ref m, 0, 0);
+        Check(Fight.Step(ref m, Key.J, 0).Link1 == Skill.Turn, "fresh super tap");
+    }
+
     static void EnergyStocks()
     {
         Check(Fight.MaxEnergy == 3 && Fight.EscapeCost == 1, "three stocks and one-stock escape");
@@ -259,6 +322,8 @@ public static partial class CombatChecks
             Check(fx.Armored && m.P2.ArmorSpent && m.P2.Attacking && m.P2.Skill == skill &&
                 m.P2.Hp + m.P2.Shield < life && !m.P2.Drift.Moving, "absorb a front jab without recoil " + skill);
             Check(!Fight.Step(ref spent, 0, 0).Armored && spent.P2.Stunned, "armor only once " + skill);
+            var armored = m;
+            Check(Fight.Step(ref armored, Key.K, 0).Link1 == Skill.None, "armor cannot confirm a chain " + skill);
             Ticks(ref m, m.Stop + 1, 0, Key.Dodge);
             Check(m.P2.Attacking && m.P2.Skill == skill, "no dodge feint after absorbing a jab " + skill);
         }

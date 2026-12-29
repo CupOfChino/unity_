@@ -90,6 +90,18 @@ namespace Duel.Core
         public const int StaggerPercent = 20, LoadDelay = 60, LoadDecay = 8;
         public const int EscapeCost = 1, EscapeCooldownFrames = 5 * Rate;
 
+        // Contact only. Blocks, clashes and evasions have their own freeze rules.
+        // Read the logical button from the route, even on a chord or a remapped key.
+        static int HitStop(in Fighter src)
+        {
+            if (src.IsSuper) return src.FullRoute ? 18 : src.ManualStep == src.RouteLength - 1 ? 20 : 13;
+            if (src.Skill == Skill.Silence) return 14;
+            if (src.Skill == Skill.Elephant) return 11;
+            if (src.Skill == Skill.Volley || src.Move.Ender) return 9;
+            if (src.RouteKey == Key.K) return 7;
+            return src.RouteKey == Key.J && src.Move.Force == 1 ? 4 : 5;
+        }
+
         // Whole groups of three toward zero. Round once after all damage factors.
         public static int Damage(FighterStats source, FighterStats target, Move move, int scale = 100, int bonus = 100) =>
             Damage(source.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, 100);

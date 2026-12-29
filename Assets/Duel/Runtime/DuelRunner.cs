@@ -490,8 +490,19 @@ namespace Duel.View
             if(match.P1.Skill!=Skill.Rise || match.P1.Combo!=2) { Debug.LogError("No rise"); Application.Quit(8); yield break; }
             yield return Capture(directory,"rise");
             Begin(false); started=true;
+            match.P1.X=1560; match.P2.X=1810;
+            Step(Key.L,0);
+            for(int n=0;n<24 && !match.P1.Confirm;n++) Step(0,0);
+            Step(0,0);
+            Step(Key.K|Key.L,0);
+            if(Fight.QueuedLink(match.P1,match.P2)!=Skill.Thrust)
+                { Debug.LogError("No manual link during freeze"); Application.Quit(55); yield break; }
+            yield return Capture(directory,"link");
+            Begin(false); started=true;
             for(int n=0;n<13;n++) Advance(Key.Right);
-            for(int n=0;n<26;n++) Advance(Key.K);
+            for(int n=0;n<30 && !match.P1.Confirm;n++) Advance(Key.K);
+            int launchFrames=match.Stop+9;
+            for(int n=0;n<launchFrames;n++) Advance(Key.K);
             if(match.P2.Drift.Height<104 || match.P2.X-match.P1.X<645)
                 { Debug.LogError("No launch"); Application.Quit(14); yield break; }
             yield return Capture(directory,"launch");

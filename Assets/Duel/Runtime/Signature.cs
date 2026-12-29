@@ -90,7 +90,7 @@ namespace Duel.View
                 return;
             }
             int n=f.RouteLength;
-            bool queued=Queued(f);
+            bool queued=Fight.QueuedLink(f,owner?m.P2:m.P1)!=Skill.None;
             bool linked=f.Confirm && !f.FullRoute && f.Age<=f.LinkEnd && (owner?m.P2:m.P1).CanBeChained;
             string input=Layout.Buttons(f.RouteKey);
             string message=strategies.Active?.Spectating==true ?
