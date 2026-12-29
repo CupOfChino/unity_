@@ -174,7 +174,7 @@ public static partial class CombatChecks
         var m = Close();
         var before = m;
         Fight.Step(ref m, Key.Special | Key.J, 0);
-        Check(m.P1.Boosted && m.P1.Ammo == 4 && m.P1.Move.Wind == 4 && m.P1.Move.Multiplier == 3623 &&
+        Check(m.P1.Boosted && m.P1.Ammo == 4 && m.P1.Move.Wind == 4 && m.P1.Move.Multiplier == 4294 &&
             m.P1.Length == 19, "ordinary W strike");
         Fight.Step(ref before, Key.Special | Key.J, 0);
         Check(m.Equals(before), "adjusted move survives deterministic replay");
@@ -186,7 +186,7 @@ public static partial class CombatChecks
         Check(m.P1.Ammo == 5 && !m.P1.Boosted, "unmodified gun strike costs no ammo");
         Fight.Step(ref m, Key.Special, 0);
         Check(m.P1.Ammo == 4 && m.P1.Boosted && m.P1.Move.Wind == 8 &&
-            m.P1.Move.Multiplier == 5789, "late W in early wind-up");
+            m.P1.Move.Multiplier == 7824, "late W in early wind-up");
         Fight.Step(ref m, Key.Dodge, 0);
         Check(m.P1.Mode == Motion.Evade && m.P1.Ammo == 4 && !m.P1.Boosted,
             "committed charge is not refunded on cancellation");
@@ -205,7 +205,12 @@ public static partial class CombatChecks
         var leading = m;
         Fight.Step(ref leading, Key.J | Key.Special, 0);
         Check(!leading.P1.Boosted && leading.P1.ResupplyTicks == 0, "interrupted reload does not consume a round");
-        Ticks(ref m, 15, Key.Left | Key.Special);
+        Ticks(ref m, 26, Key.Left | Key.Special);
+        Check(m.P1.Ammo == 1 && m.P1.ResupplyTicks == 41, "no partial ammunition before tick 42");
+        var guard = m;
+        Fight.Step(ref guard, Key.Special | Key.Guard, 0);
+        Check(guard.P1.ResupplyTicks == 0 && guard.P1.Ammo == 1, "guard cancels the final reload tick");
+        Fight.Step(ref m, Key.Left | Key.Special, 0);
         Check(m.P1.Ammo == 5 && m.P1.ResupplyTicks == 0, "reload survives changing directions");
         Fight.Step(ref m, Key.Special | Key.J, 0);
         Check(!m.P1.Boosted && m.P1.Ammo == 5, "holding W after reload must not spend a round");
@@ -238,9 +243,46 @@ public static partial class CombatChecks
             if (i == 3) Check(m.P2.HotTremor && m.P2.Tremor == 8, "impale primes eight hot stacks");
             if (i == 4)
                 Check(fx.HotBurst && fx.Bursts == 3 && fx.BurstLoad == 30 && fx.HotDamagePerBurst == 30 && m.P2.HotTremor &&
-                    m.P2.Tremor == 7 && m.P1.Move.Wind == 21 && m.P1.Move.Multiplier == 92941 &&
-                    m.P1.Ammo == 4, "execute single round, capped boost and grouped hot burst");
+                    m.P2.Tremor == 7 && m.P1.Move.Wind == 21 && m.P1.Move.Multiplier == 93941 &&
+                    m.P1.Ammo == 4 && m.P2.Length == 21, "boosted execute keeps super stun and grouped hot burst");
         }
+    }
+
+    static void BoostedFinish()
+    {
+        var m = Close();
+        UntilContact(ref m, Key.L, 0);
+        Fight.Step(ref m, 0, 0);
+        UntilContact(ref m, Key.Special | Key.K | Key.L, 0);
+        Check(m.P1.Skill == Skill.Thrust && m.P1.Move.Multiplier == 6882, "firearm thrust adds 30 points");
+        Fight.Step(ref m, 0, 0);
+        UntilContact(ref m, Key.Special | Key.L, 0);
+        Check(m.P1.Skill == Skill.Volley && m.P1.Move.Multiplier == 6706 && m.P2.Length == 33,
+            "volley does not extend the manual continuation");
+        Fight.Step(ref m, 0, 0);
+        var plain = m;
+        UntilContact(ref plain, Key.L, 0);
+        UntilContact(ref m, Key.Special | Key.L, 0);
+        Check(m.P1.Skill == Skill.Elephant && m.P1.Move.Multiplier == 9353 &&
+            m.P2.Length == 24 && plain.P2.Length == 21 && m.Stop == 11 && plain.Stop == m.Stop,
+            "boosted final slash adds three ticks of hit-stun only");
+        Ticks(ref m, m.Stop + 22);
+        Check(m.P1.Free && m.P2.Stunned && m.P2.Length - m.P2.Age == 2, "two-tick initiative on boosted finish");
+
+        m = Close();
+        UntilContact(ref m, Key.K, 0);
+        Fight.Step(ref m, 0, 0);
+        UntilContact(ref m, Key.K | Key.Special, 0);
+        Check(m.P1.Skill == Skill.Pierce && m.P1.Move.Multiplier == 10353 && m.P2.Length == 24,
+            "pierce after point gets the firearm bonus and ender stun");
+
+        // Delay until the continuation window expires. A new attack must be blockable.
+        m = Close();
+        UntilContact(ref m, Key.Special | Key.J, 0);
+        Check(m.P2.Length == 24 && m.P1.LinkEnd == m.P1.Move.Wind + 10, "no extra stun or link window on jab");
+        Ticks(ref m, m.Stop + 12, 0, Key.Guard);
+        Check(UntilContact(ref m, Key.Special | Key.L, Key.Guard).Kind == Contact.Block &&
+            !m.P1.Chasing && m.P1.Boosted, "defend against a fresh boosted opener");
     }
 
     // Start immediately after L, L, L leaves two hot stacks. Chase and fire
@@ -382,6 +424,50 @@ public static partial class CombatChecks
         UntilContact(ref bleed, Key.J, 0);
         Check(bleed.P1.Shield == before && bleed.P1.Hp > 225 && bleed.P1.Hp < 240 && bleed.P1.ShieldLock == 0,
             "bleed and same-tick healing change only life, not shield");
+    }
+
+    static void BloodTearRules()
+    {
+        // Clash on tick 6, recoil ends on tick 14. Pay again only at tick 15.
+        var m = Close(true);
+        Check(UntilContact(ref m, Key.J, Key.J).Kind == Contact.Clash && m.P1.BloodTearLock == 9,
+            "opening fee starts a 15-tick protection");
+        m.Intro = 3;
+        Ticks(ref m, m.Stop + m.Intro);
+        Check(m.P1.BloodTearLock == 9, "intro and clash freeze preserve blood tear lock");
+        Ticks(ref m, 7);
+        var delayed = m;
+        Fight.Step(ref m, Key.J, 0);
+        Check(m.P1.Attacking && m.P1.Shield == 555 && m.P1.BloodTearLock == 1,
+            "immediate riposte is free and does not refresh protection");
+        Fight.Step(ref delayed, 0, 0);
+        Fight.Step(ref delayed, Key.J, 0);
+        Check(delayed.P1.Attacking && delayed.P1.Shield == 510 && delayed.P1.BloodTearLock == 15,
+            "new fee on first unprotected tick");
+
+        foreach (bool transformed in new[] { false, true })
+        foreach (int hp in new[] { 1500, 1499, 749 })
+        {
+            m = Close(true);
+            m.P1.Transformed = transformed;
+            m.P1.Hp = hp;
+            var hit = UntilContact(ref m, Key.J, 0);
+            int loss = transformed ? 78 : 71;
+            Check(hit.HeatDamage == 30 && m.P2.MaxHp - m.P2.Hp == loss && m.P1.Shield == 555 &&
+                m.P1.Hp == hp + loss * (hp < 1500 ? 15 : 10) / 100, "direct bonus, unscaled heat and two leech tiers");
+            if (transformed || hp != 1499) continue;
+            Fight.Step(ref m, 0, 0);
+            UntilContact(ref m, Key.J, 0);
+            // First hit heals 10.65, then 5.4 at the regular rate.
+            Check(m.P1.Hp == 1515 && m.P1.Shield == 555 && m.P1.BloodTearLock == 0,
+                "crossing half HP preserves leech fractions, delayed follow-ups remain free");
+        }
+        m = Close(true);
+        m.P1.Transformed = true;
+        m.P1.Skill = Skill.BloodBurst;
+        m.P1.ChargeTicks = 16;
+        var unit = new Move("base", 1, 1, 2, 1, 0, Move.MultiplierScale, 0, 0, 0, 0);
+        Check(Fight.Damage(m.P1, m.P2, unit) == 144, "charged blood slash combines heart, blood tears and levels before rounding");
     }
 
     static void BloodAndHeat()

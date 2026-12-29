@@ -144,6 +144,8 @@ namespace Duel.View
             if (NoticeTime>0) NoticeTime--;
             if (launch>0 && --launch==0) Voice.Sound(sounds["launch"],.55f);
             AdvanceEffects(m);
+            FinishReload(last1,m.P1,snapshots[0]);
+            FinishReload(last2,m.P2,snapshots[1]);
             AdvanceImpact();
             UpdateMarks(m,e);
             TrackEgo(0,m.P1,m.P2,last1);

@@ -63,7 +63,8 @@ namespace Duel.Core
     {
         public const int Capacity = 12, FutureLimit = 5, Duration = 5 * Fight.Rate, FutureDuration = Duration;
         public const int Magazine = 5, ShieldMax = 600, LockDuration = 8 * Fight.Rate;
-        public const int ReloadTime = Fight.Rate / 2, ResupplyTime = Fight.Rate;
+        public const int ReloadTime = Fight.Rate * 7 / 10, ResupplyTime = Fight.Rate;
+        public const int BloodTearLockDuration = Fight.Rate / 4;
         public const int BurnLimit = 5, BurnInterval = Fight.Rate / 2;
         public const int EyeMax = 30, BleedMax = 5, TremorMax = 10;
 
@@ -127,6 +128,7 @@ namespace Duel.Core
             }
             if (f.BleedTime > 0 && --f.BleedTime == 0) f.Bleed = f.Blind = 0;
             if (f.HeatCooldown > 0) f.HeatCooldown--;
+            if (f.BloodTearLock > 0) f.BloodTearLock--;
             if (f.ShieldLock > 0) f.ShieldLock--;
             f.OffenseUp.Tick();
             f.DefenseDown.Tick();
@@ -194,7 +196,8 @@ namespace Duel.Core
 
         internal static void OnOpener(ref Fighter f)
         {
-            if (!f.Kit.BloodTears) return;
+            if (!f.Kit.BloodTears || f.BloodTearLock > 0) return;
+            f.BloodTearLock = BloodTearLockDuration;
             int cost = (f.MaxHp * 3 + 199) / 200; // One charge of 1.5% for the entire route.
             // As in PayBloodCost, the cost alone cannot kill the user.
             f.Hp = Math.Max(1, f.Hp - Absorb(ref f, cost));
@@ -203,9 +206,10 @@ namespace Duel.Core
         internal static void RecoverBlood(ref Fighter f, int actualLifeLost)
         {
             if (!f.Kit.BloodTears || actualLifeLost <= 0) return;
-            f.HealCarry += actualLifeLost;
-            f.Hp = Math.Min(f.MaxHp, f.Hp + f.HealCarry / 10);
-            f.HealCarry %= 10;
+            // Twentieths preserve fractional healing when a hit crosses half health.
+            f.HealCarry += actualLifeLost * (f.Hp * 2 < f.MaxHp ? 3 : 2);
+            f.Hp = Math.Min(f.MaxHp, f.Hp + f.HealCarry / 20);
+            f.HealCarry %= 20;
         }
 
         internal static void Ignite(ref Fighter target, int layers)

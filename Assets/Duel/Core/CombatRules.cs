@@ -104,23 +104,24 @@ namespace Duel.Core
 
         // Whole groups of three toward zero. Round once after all damage factors.
         public static int Damage(FighterStats source, FighterStats target, Move move, int scale = 100, int bonus = 100) =>
-            Damage(source.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, 100);
+            Damage(source.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, 10000);
 
         public static int Damage(in Fighter source, in Fighter target, Move move, int scale = 100, int bonus = 100)
         {
             // The W bonus is part of the adjusted move. Heart affects direct damage only.
             int percent = source.Role == Role.Verg ? 110 : 100;
             if (source.Skill == Skill.BloodBurst && source.ChargeTicks >= 16) percent = percent * 6 / 5;
-            return Damage(source.Kit.Stats.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, percent);
+            int basisPoints = percent * (source.Kit.BloodTears ? 105 : 100);
+            return Damage(source.Kit.Stats.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, basisPoints);
         }
 
-        static int Damage(int power, int gap, Move move, int scale, int bonus, int percent)
+        static int Damage(int power, int gap, Move move, int scale, int bonus, int basisPoints)
         {
             int level = Math.Max(0, 100 + gap / 3);
-            // Only the built-in guide can combine Heart and a charged blood slash.
-            // Reduce the common percentage denominator before multiplying large card values.
+            // Split before multiplying to keep maximum card values in Int64, and
+            // carry the remainder so Heart, Blood Tears and charge round only once.
             long total = (long)power * move.Multiplier * scale * bonus * level;
-            return (int)((total / 100 * percent + total % 100 * percent / 100) /
+            return (int)((total / 10000 * basisPoints + total % 10000 * basisPoints / 10000) /
                 (Move.MultiplierScale * 1000000L));
         }
 

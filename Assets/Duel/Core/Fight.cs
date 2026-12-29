@@ -26,7 +26,7 @@ namespace Duel.Core
 
     public partial struct Fighter
     {
-        public int Ammo, ShotAmmo, ShieldLock, ResupplyTicks, HeatCooldown;
+        public int Ammo, ShotAmmo, ShieldLock, ResupplyTicks, HeatCooldown, BloodTearLock;
         public int Burn, BurnTime, Tremor, TremorTime;
         public TimedLevels OffenseUp, DefenseDown;
         internal int BurnPulse, HealCarry;
@@ -881,7 +881,11 @@ namespace Duel.Core
                 // Leave time for both non-damaging turns and for the last legal tap.
                 int nextWind = src.ManualStep > 0 && !src.FullRoute
                     ? src.Kit.GetMove(MoveBook.Manual(src.Manual, src.ManualStep)).Wind : 0;
-                if (!brace) Enter(ref dst, Motion.Stun, move.Ender ? 21 : Math.Max(24, nextWind + (src.IsSuper ? 15 : 11)));
+                // Extra recovery belongs to the last boosted hit only. Extending a jab
+                // would let a fresh opener bypass the normal link window.
+                int stun = move.Ender ? 21 : Math.Max(24, nextWind + (src.IsSuper ? 15 : 11));
+                if (move.Ender && src.Boosted && !src.IsSuper && !data.StaggerHit) stun += 3;
+                if (!brace) Enter(ref dst, Motion.Stun, stun);
             }
             dst.Face = -src.Face;
             src.Confirm = true;

@@ -42,7 +42,8 @@ namespace Duel.Core
             if (!f.Attacking || f.Boosted || f.Kit.Weapon != Weapon.Palermo || f.Ammo <= 0) return false;
             bool firearm = f.Skill == Skill.Point || f.Skill == Skill.Twin || f.Skill == Skill.Thrust ||
                 f.Skill == Skill.Volley || f.Skill == Skill.Execute || (f.Skill == Skill.Pierce && f.Prior == Skill.Point);
-            int bonus = Math.Min(Move.MultiplierScale / 5, (f.Move.Multiplier * (firearm ? 2 : 1) + 5) / 10);
+            // Add 10 or 30 percentage points to this segment before damage scaling.
+            int bonus = Move.MultiplierScale * (firearm ? 30 : 10) / 100;
             f.AdjustedMove = Faster(f.Move, firearm ? 3 : 2, bonus);
             f.Ammo--;
             f.ShotAmmo = 1;

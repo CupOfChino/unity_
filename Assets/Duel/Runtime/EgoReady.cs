@@ -11,7 +11,6 @@ namespace Duel.View
         readonly Sprite[] readyFront=ReadyFrames("front",224,88,112,73);
         readonly Sprite[] readyBlade=ReadyFrames("weapon",156,166,78,83);
         readonly Sprite[] heartFire=HeartFrames();
-
         // Both mod checkouts use the very same glow sequence. The editor attaches it
         // to the floor under a living fighter, never to a pose echo or a weapon bone.
         static Sprite[] HeartFrames()
@@ -67,7 +66,10 @@ namespace Duel.View
                 {
                     int n=m.Frame*16/Fight.Rate%48;
                     float y=f.Y+.025f*Height;
-                    ReadyLayer(view,readyRear[n],-2,f.X,y,Height/128f,0,1);
+                    // The rear sheet includes a solid floor flare. Keep that part of
+                    // the ultimate aura clear of the lighter wind around the hilt.
+                    if(f.ResupplyTicks==0)
+                        ReadyLayer(view,readyRear[n],-2,f.X,y,Height/128f,0,1);
                     ReadyLayer(view,readyFront[n],6,f.X,y,Height/128f,0,1);
                     if(actor.sprite==poses[0]["idle"])
                     {
@@ -77,31 +79,66 @@ namespace Duel.View
                         ReadyLayer(view,readyBlade[n],5,x,bladeY,BodyScale,0,1,actor.flipX);
                     }
                 }
-                if(f.ResupplyTicks>0 && f.NeedsAmmo)DrawReload(view,f);
             }
             else if(f.Role==Role.Verg && f.Charged)
                 DrawBloodPearls(view,f,m.Frame,rivalX-f.X);
+            if(f.ResupplyTicks>0 && f.NeedsAmmo)DrawReload(view,f,actor.sprite,actor.flipX);
         }
 
-        void DrawReload(EgoView view,Fighter f)
+        // The cylinder sits behind the hip. Idle and walking art face opposite ways.
+        Vector2 ReloadGrip(in Fighter f,Sprite pose,bool flip)
         {
-            // The idle sprite faces left. Both movement cycles face right.
-            // Anchor the small vortex to the grip rather than the tip of the scabbard.
-            bool running=f.Mode==Motion.Walk && f.Running;
-            float progress=f.ResupplyTicks/(float)PlatformEffects.ReloadTime;
-            int frame=(int)(progress*48)%48;
-            float x=f.X-f.Face*(running?108:124)*BodyScale;
-            float y=f.Y+(running?222:246)*BodyScale;
-            float scale=.58f+.25f*Mathf.Sin(progress*Mathf.PI);
-            float spin=progress*2*Mathf.PI;
-            float rise=y-19+progress*36;
-            float tilt=f.Face*(18+9*Mathf.Sin(spin));
-            ReadyLayer(view,readyRear[frame],7,x,rise,scale,tilt,1,f.Face<0);
-            ReadyLayer(view,readyFront[frame],9,x,rise,scale,tilt,1,f.Face<0);
-            // The travelling glint makes the half-second refill legible while running.
-            float arc=Mathf.Cos(spin)*56;
-            ReadyLayer(view,clips["flare"][3],8,x+f.Face*arc,rise+19*Mathf.Sin(spin)+arc*.31f,
-                .24f,spin*35,.96f);
+            if(pose!=null && grips.TryGetValue(pose,out var grip))
+                return new Vector2(f.X+(flip?-grip.x:grip.x),f.Y+grip.y);
+            return new Vector2(f.X-f.Face*(f.Mode==Motion.Walk?104:111)*BodyScale,f.Y+231*BodyScale);
+        }
+
+        // Pair the thin sweeps from the front sheet into three tilted orbits.
+        // Use supply progress so hit stop also freezes the winding motion.
+        void DrawReload(EgoView view,in Fighter f,Sprite pose,bool flip)
+        {
+            Vector2 h=ReloadGrip(f,pose,flip);
+            float t=f.ResupplyTicks/(float)PlatformEffects.ReloadTime;
+            float spread=Mathf.SmoothStep(0,1,t*7)*Mathf.SmoothStep(0,1,(1-t)*7);
+            float spin=4*Mathf.PI*t;
+            for(int i=0;i<6;i++)
+            {
+                int band=i/2;
+                bool far=(i&1)!=0;
+                float phase=spin+band*2*Mathf.PI/3+(far?Mathf.PI:0);
+                float tilt=f.Face*(-16+9*Mathf.Cos(phase));
+                float scale=(.38f+.7f*spread)*(1+.13f*Mathf.Sin(phase));
+                float level=((band-1)*32+9*Mathf.Sin(phase))*spread;
+                float x=h.x+f.Face*(level*.28f+24*Mathf.Cos(phase)*spread);
+                float y=h.y+level+(far?26:-26)*scale;
+                int frame=((int)(t*readyFront.Length*2)+i*7)%readyFront.Length;
+                var r=EgoRenderer(view,far?3:8);
+                r.sprite=readyFront[frame];
+                r.flipX=(f.Face<0)!=far;
+                r.flipY=far;
+                float alpha=Mathf.Clamp01(t*10)*(far?.78f:1);
+                Place(r,x,y,r.sprite.rect.width*scale,r.sprite.rect.height*scale,tilt,new Color(1,1,1,alpha));
+            }
+        }
+
+        // Let the wind tighten on completion or fly apart on interruption.
+        void FinishReload(in Fighter prior,in Fighter now,PoseSample pose)
+        {
+            if(prior.ResupplyTicks<5 || now.ResupplyTicks!=0 || !prior.NeedsAmmo)return;
+            bool full=now.Ammo>prior.Ammo;
+            Vector2 h=ReloadGrip(full?now:prior,pose.sprite,pose.flip);
+            for(int i=-1;i<=1;i++)
+            {
+                var wind=New(h.x,h.y-15+i*(full?5:32),prior.Face,8,full?6:9);
+                wind.frames=readyFront;
+                wind.angle=(-16+7*i)*prior.Face;
+                wind.width=full?106:215;
+                wind.growth=full?-90:63;
+                wind.dx=full?0:i*84*prior.Face;
+                wind.dy=full?12:44*i;
+                wind.linearFade=true;
+                Show(wind);
+            }
         }
 
         void DrawBloodPearls(EgoView view,Fighter f,int tick,int gap)

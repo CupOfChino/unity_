@@ -373,7 +373,7 @@ namespace Duel.View
                 case StatusKind.Eye: return "闪避成功消耗 6 层，受击消耗 2 层（冷却 1 秒）。每 5 秒恢复 6 层。";
                 case StatusKind.EyeHot: return "暂时失去预知眼的闪避加成。每 5 秒恢复 10 层，回满 30 层解除过热。";
                 case StatusKind.Future: return "拼刀 +1 层，每层速度 +1%。3 / 5 层减少普通起手 1 / 2 帧，每 5 秒减 1 层。";
-                case StatusKind.Ammo: return Layout.Hint("W + 攻击消耗 1 发，加快出刀并提高伤害。站立或移动时长按 W 0.5 秒装满 5 发。");
+                case StatusKind.Ammo: return Layout.Hint($"W + 攻击耗 1 发，倍率加 10 或 30 个百分点。长按 W {ReloadSeconds} 秒装满 5 发。");
                 case StatusKind.BloodShield: return Layout.Hint("蓝条为剩余护盾，最多 600 点，不超过生命上限。破盾 8 秒后长按 W 1 秒开盾。");
                 case StatusKind.ShieldLock: return Layout.Hint("禁盾结束前无法恢复鲜血护盾。倒计时结束后长按 W 1 秒开盾。");
                 case StatusKind.BloodBarrier: return "完美格挡或主动解控时获得屏障，优先抵扣受到的伤害。";
@@ -450,6 +450,7 @@ namespace Duel.View
             }
         }
 
+        static readonly string ReloadSeconds=(PlatformEffects.ReloadTime/(float)Fight.Rate).ToString("0.##");
         string supplyKey,ammoHint,shieldHint;
         void SupplyHint(bool shield,float x)
         {
@@ -457,7 +458,7 @@ namespace Duel.View
             if(supplyKey!=key)
             {
                 supplyKey=key;
-                ammoHint=$"长按 {key}  {PlatformEffects.ReloadTime/(float)Fight.Rate:0.##} 秒装弹";
+                ammoHint=$"长按 {key}  {ReloadSeconds} 秒装弹";
                 shieldHint=$"长按 {key}  {PlatformEffects.ResupplyTime/(float)Fight.Rate:0.##} 秒开盾";
             }
             string hint=shield?shieldHint:ammoHint;
@@ -809,7 +810,7 @@ namespace Duel.View
                 hint+=plan!=null?"    ·    Esc 更换策略":
                     "    ·    "+Button(DuelAction.Player)+" / "+Button(DuelAction.Opponent)+" 切换角色    ·    Esc 键位设置 / 策略对战";
                 Label(230,765,1140,hint,Fit(hint,19,1140),pale);
-                string usage=m.P1.Kit.Weapon==Weapon.Palermo?"W + 任一攻击强化    ·    站立或移动时长按 W 0.5 秒装弹":
+                string usage=m.P1.Kit.Weapon==Weapon.Palermo?$"W + 任一攻击强化    ·    站立或移动时长按 W {ReloadSeconds} 秒装弹":
                     m.P1.Kit.BloodShield?"禁盾结束后长按 W 1 秒开盾    ·    站立或移动时可用":"";
                 if(usage.Length>0) Label(300,796,1000,Layout.Hint(usage),17,gold);
             }

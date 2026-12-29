@@ -42,7 +42,7 @@ new Strategy("示范", Role.Verg, () => new ExampleStrategy()),
 - `Stop` 是命中停顿剩余帧，停顿中仍可预输入。`Intro` 是特写剩余帧，特写中 `IntroSide` 为 1 表示己方发动，−1 表示对方发动。特写会记录哪些键已松开，不会保存下一招的输入。此时可返回 `Key.None`，结束后再按。
 - 每帧通过 `m.Self.Kit` 读取当前形态。用 `Kit.Stats` 和 `Kit.GetMove(skill)` 查基础配置。对方已出招时读 `m.Opponent.Move` 才包含前摇缩短和 W 强化。用 `AttackLevel`、`DefenseLevel`、`Speed` 读取实时等级和速度。读取[已装备状态](AddingFighters.md#平台状态)时可以在策略实例内复用数组。
 - 防守直接看 `m.Self.Stamina`。接刀时满 `Fight.GuardCost`（8 点）才能普通格挡，承受 20% 直接伤害。体力不足时仍可尝试完美格挡。当前评级给出的能量获取效率读 `m.Self.Style.PowerEfficiency`，范围 100 到 118。受击获得的能量只按对手直接攻击造成的实际失血计算。
-- `m.Self.CanResupply` 表示缺弹，或护盾已破且禁盾时间已过。还要检查当前动作与距离。补给时持续返回 `Key.Special`，可附带后退方向。铳剑补满五发需要 30 个有效帧，开启 600 点鲜血护盾需要 60 帧。进度看 `ResupplyTicks`，禁盾剩余时间看 `ShieldLock`。格挡、出招、闪避、受击和松键都会打断补给。
+- `m.Self.CanResupply` 表示缺弹，或护盾已破且禁盾时间已过。补给时持续返回 `Key.Special`，可附带后退方向。装满五发需要 `PlatformEffects.ReloadTime`（42 个有效帧），开盾需要 `PlatformEffects.ResupplyTime`（60 帧）。进度看 `ResupplyTicks`，禁盾看 `ShieldLock`。格挡、出招、闪避、疾冲、起跳、受击和松键都会清空进度。
 - `m.Self.CanEscape(m.Opponent)` 同时检查受击窗口、至少 1 颗能量豆和 5 秒冷却。窗口内要新按一次 `Key.Guard`。解控扣 1 颗，下一颗的积攒进度不变。可比较当前血量和对方剩余段数，再决定是否留到 3 颗开大。
 - `EnergyCount` 为整颗数量，`EnergyRemainder` 为下一颗的进度，每颗为 10000 单位。总量 `EnergyUnits = EnergyCount * Fight.EnergyUnit + EnergyRemainder`，上限 30000。`Power` 和 `PowerFraction` 仅提供兼容旧格式的百分比读数，会截去尾数。判断解控请用 `CanEscape`，判断满 3 颗且当前形态有大招请用 `Charged`。
 - 把连招进度、冷却计数和随机种子存在实例字段里。用 `m.Frame` 计时，避免依赖系统时间、Unity 渲染帧或共享可变状态。策略只交按键，不修改 `Fight` 或角色配置。
@@ -55,9 +55,10 @@ new Strategy("示范", Role.Verg, () => new ExampleStrategy()),
 var self = m.Self;
 int gap = System.Math.Abs(m.Opponent.X - self.X);
 Key back = self.X < m.Opponent.X ? Key.Left : Key.Right;
-if (self.Free && self.CanResupply && gap > 1200)
+if (self.Free && !self.Airborne && self.JumpStart == 0 && self.LandLag == 0 &&
+    self.CanResupply && gap > 1200)
 {
-    if (self.SpecialUsed) return Key.None;
+    if (self.ResupplyTicks == 0 && (self.Previous & Key.Special) != 0) return Key.None;
     return back | Key.Special;
 }
 if (self.Free && self.Kit.Weapon == Weapon.Palermo && self.Ammo > 0 &&
@@ -65,7 +66,9 @@ if (self.Free && self.Kit.Weapon == Weapon.Palermo && self.Ammo > 0 &&
     return Key.Special | Key.K;
 ```
 
-- **瓦伦希娜**　每次按 W 最多强化一个攻击段。长按不自动强化后续攻击。想强化下一拍，先松开 W 和攻击键，再把 W 与这拍输入一起提交。读 `Boosted` 确认强化结果。预知眼过热时不要预设完美闪避后必出解兔，检查 `RabbitTime`。未来层数可以缩短普通起手，不能直接当作拼刀值。
+- **判断换弹机会**　对手满足 `m.Opponent.NeedsAmmo && m.Opponent.ResupplyTicks > 0` 时，用 `PlatformEffects.ReloadTime - m.Opponent.ResupplyTicks` 估算剩余有效帧。把接近和出刀时间都算进去，最后一帧命中仍能打断。对方也能松手防御。
+- **瓦伦希娜**　每次按 W 最多强化一段。想强化下一拍，先松开 W 和攻击键，再把 W 与这拍输入一起提交。读 `Boosted` 确认结果。解象第二、三刀各加 30 个倍率百分点，终斩加 10 个百分点并在正常命中时延长 3 帧硬直。可用 `self.Ammo` 决定是否留弹给收尾。解兔检查 `RabbitTime`。未来层数能缩短普通起手的前摇，拼刀值不变。
+- **血泪**　支付后，`self.BloodTearLock` 设为 `PlatformEffects.BloodTearLockDuration`（15 帧）。每个有效帧先减计时再处理出招，读到 1 时下一个有效帧独立起手就要付费。免费起手不会刷新计时。两种形态的吸血比例都在 `self.Hp * 2 < self.MaxHp` 时由 10% 升至 15%，护盾另看 `self.Shield`。
 - **维吉里乌斯**　用 `self.Charged` 和 `self.Kit.Ultimate` 判断当前能发动什么。常态不足 3 颗时，后 + J 是我将开拓道路，攒满后同指令优先发动血之洗礼。`Transforming` 表示正在绽放，`Transformed` 表示已切换形态。绽放完成后保留 1.5 颗，随后积攒速度翻倍。再次攒满 3 颗且体力至少 20 时，后 + J 发动葬礼，首击命中后逐拍再按四次 J。
 - **选择分支**　手动路线中检查 `Confirm`、`FullRoute`、`RouteKey` 和对方的 `CanBeChained`。若首拍属于 `Starter`，可通过 `self.Kit.Branch(self.Skill)` 查询分叉。例如绽放后首拍 J 命中，续 J 可完成内出血，改按 K 再点 K 走溺死于血中。望血斩第二段 `Skill.BloodBurst` 可以按住 L 蓄力，最多 16 帧。松开后要再点一次 L 才能接末段。蓄满给了对方恢复防御的时间，建议结合对方的体力判断是否蓄力。
 

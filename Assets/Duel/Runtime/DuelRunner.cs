@@ -454,6 +454,18 @@ namespace Duel.View
             }
             if(match.P1.Ammo!=PlatformEffects.Magazine)
                 { Debug.LogError("Moving reload missing"); Application.Quit(43); yield break; }
+            yield return Capture(directory,"supplyFull");
+            // The mirrored grip must stay readable even with the full-energy aura.
+            Begin(false); started=true;
+            match.P1.X=Fight.Right-300; match.P2.X=Fight.Left+300;
+            match.P1.Ammo=1; match.P1.EnergyUnits=Fight.EnergyCapacity;
+            hud.Reset(match);
+            for(int j=0;j<PlatformEffects.ReloadTime/2;j++) Step(Key.Special,0);
+            yield return Capture(directory,"supplyReady");
+            for(int j=0;j<4;j++) Step(Key.Guard,0);
+            if(match.P1.Ammo!=1 || match.P1.ResupplyTicks!=0)
+                { Debug.LogError("Interrupted reload granted rounds"); Application.Quit(62); yield break; }
+            yield return Capture(directory,"supplyCancel");
             foreach(var id in new[]{Role.Val,Role.Verg})
             for(var form=Roster.Get(id);form!=null;form=form.NextForm)
             foreach(var route in form.Routes)
