@@ -12,6 +12,13 @@
 .idea/
 .vscode/
 *.csproj
+!/Tools/Cup/Cup.csproj
+/Tools/Cup/bin/
+/Tools/Cup/obj/
+/Octagon/*.cs
+/Octagon/*.cs.meta
+/Octagon/.cup-running
+/Octagon/Results/
 *.unityproj
 *.sln
 *.slnx

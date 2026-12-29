@@ -34,8 +34,10 @@ namespace Duel.View
         {
             FighterPack.LoadAll();
 #if !UNITY_EDITOR
+            string[] args=Environment.GetCommandLineArgs();
+            if(CheckCup(args)) return;
             // An optional fixture exercises third-party content in a smoke run only.
-            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-duelSmoke")>=0 && File.Exists("Tools/FighterExample.json") &&
+            if(Array.IndexOf(args,"-duelSmoke")>=0 && File.Exists("Tools/FighterExample.json") &&
                 Roster.Next(Role.Verg)==Role.Val)
             {
                 FighterPack.Install(File.ReadAllText("Tools/FighterExample.json"));
@@ -46,9 +48,11 @@ namespace Duel.View
             stage=new Stage(Camera.main,transform);
             bindings=new BindingMenu(DuelBindings.Load());
             hud=new DuelHud(bindings,strategies);
+#if !UNITY_EDITOR
+            if(BeginCup(args)) return;
+#endif
             Begin(false);
 #if !UNITY_EDITOR
-            string[] args=Environment.GetCommandLineArgs();
             if(BeginShowcase(args)) return;
             int i=Array.IndexOf(args,"-duelSmoke");
             if(i>=0 && args.Length>i+1)
@@ -61,12 +65,12 @@ namespace Duel.View
 #endif
         }
 
-        void Begin(bool fromTape)
+        void Begin(bool fromTape,Match? opening=null)
         {
             if(!fromTape) tape.Clear();
             var plan=strategies.Active;
-            match=Match.New(plan?.First ?? first,plan?.Second ?? second,training);
-            match.Platforms=platforms;
+            match=opening ?? Match.New(plan?.First ?? first,plan?.Second ?? second,training);
+            if(!opening.HasValue) match.Platforms=platforms;
             if(training && stock) match.P1.EnergyUnits=Fight.EnergyCapacity;
             leftBot=rightBot=null;
             if(!fromTape && !training)
@@ -83,14 +87,26 @@ namespace Duel.View
         {
             if (!smoke)
             {
-                Controls();
+                if(cup!=null) CupControls();
+                else Controls();
+                if(!enabled) return;
                 stage.Voice.Pause(pause);
                 if(!pause && match.Over)
                 {
                     accumulator+=Time.unscaledDeltaTime;
-                    while(accumulator>=Tick) { accumulator-=Tick; stage.Voice.Tail(); }
+                    while(accumulator>=Tick)
+                    {
+                        accumulator-=Tick;
+                        stage.Voice.Tail();
+                        if(cup!=null && hud.CupRound<cup.Count && ++cursor>=tape.Count)
+                        {
+                            PlayCupRound(hud.CupRound+1);
+                            if(!enabled) return;
+                            break;
+                        }
+                    }
                 }
-                if(!pause && !match.Over)
+                else if(!pause && !match.Over)
                 {
                     clock+=Time.unscaledDeltaTime;
                     if(started)

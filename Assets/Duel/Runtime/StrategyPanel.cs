@@ -88,6 +88,8 @@ namespace Duel.View
             Label(r.xMax-56,r.center.y,56,"›",36,gold,bold:true,serif:true);
         }
 
+        internal int CupRound,CupCount;
+
         void WatchLegend(StrategyPlan plan,bool replay)
         {
             Box(0,818,1600,82,Hex(0x0d0c10,.95f));
@@ -98,6 +100,7 @@ namespace Duel.View
                 var accent=side==0?gold:red;
                 var buttons=side==0?flash1.Keys:flash2.Keys;
                 string label=side==0?"P1   "+plan.Left.Name:"P2   "+plan.Right.Name;
+                label=CompactName(label,149);
                 Label(x,859,154,label,Fit(label,21,149),accent,TextAnchor.MiddleLeft,true);
                 for(int i=0;i<(int)DuelAction.Dummy;i++)
                 {
@@ -109,6 +112,12 @@ namespace Duel.View
                     Border(pos,841,42,36,down?accent:brass);
                     Label(pos,859,42,name,Fit(name,18,40),down?coal:ivory,bold:true);
                 }
+            }
+            if(CupCount>0)
+            {
+                Label(644,843,312,"← 上一场      R 重播      下一场 →",18,gold);
+                Label(644,874,312,"空格 暂停 / 继续       Esc 返回游戏",17,pale);
+                return;
             }
             string hint=Button(DuelAction.Restart)+" 重开    "+Button(DuelAction.Replay)+(replay?" 返回":" 回看")+"    Esc 暂停";
             Label(644,859,312,hint,Fit(hint,19,306),pale);

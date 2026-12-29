@@ -4,9 +4,9 @@
 
 ## 怎么交
 
-- 每套策略交一个独立的 `.cs` 文件和一行注册说明。文件名和类名都用「作者 + 角色」，例如 `DotVal`、`CatVal`、`DotVerg`、`CatVerg`。角色分工自行约定。若 Unity 已生成同名 `.meta`，一并交回。
-- 放在 `Assets/Duel/Core/`，命名空间为 `Duel.Core`。用公开类实现 [IDuelStrategy](../Assets/Duel/Core/Strategies.cs)，入口为 `public Key Next(StrategyFrame m)`。每局每侧各建一个实例，计数和固定随机种子放实例内，不依赖系统时间、共享可变状态或 Unity。
-- 注册说明示例为 `new Strategy("示范瓦", Role.Val, () => new ExampleVal()),`。替换名称、角色和类名即可。由接入者统一追加到 `Strategies.All`，两位作者都不用改注册表。[完整代码示例与接入步骤](AddingStrategies.md)
+- 每套策略只交一个独立的 `.cs` 文件。文件名和公开类名都用「作者 + 角色」，例如 `DotVal`、`CatVal`、`DotVerg`、`CatVerg`。同一位作者的前缀和大小写要一致。
+- 临时比赛放到项目根目录的 [Octagon](../Octagon/README.md)，不需要注册行、Unity 或 `.meta`。保留原有游戏文件，名字与内置参赛者相同时由裁判程序仅在本次比赛中替换。裁判只应运行可信的 C# 脚本。
+- 命名空间为 `Duel.Core`，公开类提供公开无参构造，实现 [IDuelStrategy](../Assets/Duel/Core/Strategies.cs)，入口为 `public Key Next(StrategyFrame m)`。每局每侧各建一个实例，计数和固定随机种子放实例内，不依赖系统时间、共享可变状态或 Unity。[代码示例和长期接入游戏菜单的步骤](AddingStrategies.md)
 
 ## 每帧怎么出招
 

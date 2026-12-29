@@ -495,6 +495,7 @@ namespace Duel.View
             var accent=f.Kit.Future?gold:red;
             float badge=left?64:1456;
             var seat=strategies.Active==null?accent:left?gold:red;
+            controller=CompactName(controller,74);
             Box(badge,20,80,27,Hex(0x120e12,.92f));
             Border(badge,20,80,27,seat);
             Label(badge,33,80,controller,Fit(controller,16,74),seat,bold:true);
@@ -622,12 +623,28 @@ namespace Duel.View
         }
 
         // Cap text to the space inside each keycap, including modifiers and keypad keys.
-        static int Fit(string text,int size,float width)
+        static float GlyphUnits(char c) => c==' '?.32f:c>127 || c=='W' || c=='M'?1.04f:.68f;
+        static float TextUnits(string text)
         {
             float units=0;
-            foreach(char c in text)
-                units+=c==' '?.32f:c>127 || c=='W' || c=='M'?1.04f:.68f;
+            foreach(char c in text) units+=GlyphUnits(c);
+            return units;
+        }
+        static int Fit(string text,int size,float width)
+        {
+            float units=TextUnits(text);
             return units*size<=width?size:Mathf.Max(10,(int)(width/units));
+        }
+        static string CompactName(string text,float width)
+        {
+            if(TextUnits(text)*10<=width) return text;
+            float used=11;
+            for(int i=0;i<text.Length;i++)
+            {
+                used+=GlyphUnits(text[i])*10;
+                if(used>width) return text.Substring(0,i)+"…";
+            }
+            return text;
         }
         string Button(DuelAction action) => Layout.Name(action);
         void Legend(Key held,bool training,bool escape,in Fighter player,bool expanded,bool platforms)
@@ -777,7 +794,7 @@ namespace Duel.View
                 Label(736,65,128,m.Training?"∞":((m.Remaining+59)/60).ToString("D2"),44,ivory,bold:true,serif:true);
                 Gem(800,104,6,gold);
                 if(replay || m.Training || plan!=null)
-                    Label(654,149,292,replay?"对 局 回 放":m.Training?"自 由 练 习":spectating?"策 略 观 战":"策 略 挑 战",16,gold);
+                    Label(654,149,292,CupCount>0?$"八角笼   {CupRound} / {CupCount}":replay?"对 局 回 放":m.Training?"自 由 练 习":spectating?"策 略 观 战":"策 略 挑 战",16,gold);
                 if(stage.NoticeTime>0) Label(595,212,410,stage.Notice,Fit(stage.Notice,28,404),ivory,bold:true);
                 if(!m.Over && (first.Visible>0 || second.Visible>0))
                 {
@@ -876,15 +893,23 @@ namespace Duel.View
                 if(spectating && m.Over && m.P1.Hp!=m.P2.Hp)
                     title=(m.P1.Hp>m.P2.Hp?"P1   "+plan.Left.Name:"P2   "+plan.Right.Name)+"   获胜";
                 Label(410,401,780,title,Fit(title,55,770),gold,bold:true);
-                string restart=Button(DuelAction.Restart), watch=Button(DuelAction.Replay);
-                string hint=replay?watch+" 返回对战    ·    "+restart+" 重新开始":
-                    m.Over?restart+" 再来一局    ·    "+watch+" 回看本局":
-                    "Esc 继续    ·    "+restart+" 重开    ·    "+Button(DuelAction.Debug)+" 显示判定";
-                hint+="    ·    "+Button(DuelAction.Arena)+(m.Platforms?" 切到平地并重开":" 切到双平台并重开");
-                Label(200,486,1200,hint,Fit(hint,22,1180),ivory);
-                PaintPauseEntry(BindingMenu.Entry,paused?"Enter":"点击","键位设置");
-                PaintPauseEntry(StrategyMenu.Entry,paused?"→":"点击","策略对战");
-                Label(300,650,1000,"悬停图标查看状态     ·     解控消耗 1 颗能量     ·     攒满 3 颗可放大招",18,pale);
+                if(CupCount>0)
+                {
+                    string status=paused?"空格继续":CupRound==CupCount?"全部播完":"即将进入下一场";
+                    Label(200,486,1200,$"第 {CupRound} / {CupCount} 场    ·    {status}    ·    ← → 切换    ·    R 重播    ·    Esc 返回游戏",22,ivory);
+                }
+                else
+                {
+                    string restart=Button(DuelAction.Restart), watch=Button(DuelAction.Replay);
+                    string hint=replay?watch+" 返回对战    ·    "+restart+" 重新开始":
+                        m.Over?restart+" 再来一局    ·    "+watch+" 回看本局":
+                        "Esc 继续    ·    "+restart+" 重开    ·    "+Button(DuelAction.Debug)+" 显示判定";
+                    hint+="    ·    "+Button(DuelAction.Arena)+(m.Platforms?" 切到平地并重开":" 切到双平台并重开");
+                    Label(200,486,1200,hint,Fit(hint,22,1180),ivory);
+                    PaintPauseEntry(BindingMenu.Entry,paused?"Enter":"点击","键位设置");
+                    PaintPauseEntry(StrategyMenu.Entry,paused?"→":"点击","策略对战");
+                    Label(300,650,1000,"悬停图标查看状态     ·     解控消耗 1 颗能量     ·     攒满 3 颗可放大招",18,pale);
+                }
             }
             Subtitle(stage.Voice,stage.GroundY,m.Intro>0);
             if(m.Intro==0)

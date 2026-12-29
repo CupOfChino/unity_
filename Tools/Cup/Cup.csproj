@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Use the installed SDK's matching reference pack, including on an offline PC. -->
+    <TargetFramework>net$([System.Text.RegularExpressions.Regex]::Match('$(NETCoreSdkVersion)', '^\d+')).0</TargetFramework>
+    <StartupObject>Octagon.Cup</StartupObject>
+    <UseAppHost>false</UseAppHost>
+    <NuGetAudit>false</NuGetAudit>
+    <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+    <CupFolder Condition="'$(CupFolder)'==''">$(MSBuildThisFileDirectory)../../Octagon</CupFolder>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Duel/Core/*.cs" />
+    <!-- Only a contestant with one of these four names may replace a built-in file. -->
+    <Compile Remove="../../Assets/Duel/Core/DotVal.cs" Condition="Exists('$(CupFolder)/DotVal.cs')" />
+    <Compile Remove="../../Assets/Duel/Core/DotVerg.cs" Condition="Exists('$(CupFolder)/DotVerg.cs')" />
+    <Compile Remove="../../Assets/Duel/Core/CatVal.cs" Condition="Exists('$(CupFolder)/CatVal.cs')" />
+    <Compile Remove="../../Assets/Duel/Core/CatVerg.cs" Condition="Exists('$(CupFolder)/CatVerg.cs')" />
+    <Compile Include="$(CupFolder)/*.cs" />
+    <EmbeddedResource Include="Report.html" LogicalName="Report" />
+    <AssemblyMetadata Include="CupFolder" Value="$([System.IO.Path]::GetFullPath('$(CupFolder)'))" />
+  </ItemGroup>
+</Project>

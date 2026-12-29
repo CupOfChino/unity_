@@ -132,6 +132,9 @@
 
 ## 验证与交付
 
+- [八角笼](Octagon/README.md)只接收可信的本机 C# 程序，临时参赛不改 Unity 注册表。脚本会在当前账户权限下运行。双击入口先强制重编，避免旧时间戳同名文件复用上次生成物。更改裁判、投稿约定或比赛回放后，构建独立版再运行 `pwsh -NoProfile -File Tools/Test-Cup.ps1 -Player`。测试用临时投稿目录，覆盖新作者、同名替换、换边、缺席、非法名称、超时平局、平地、主赛和独立版终局核对。验收后清理测试生成的 Logs/CupChecks。
+- 独立版 `-duelWatch <目录>` 按 DUL2 和 lineups.tsv 逐局播放，可用 `-duelRound 2` 从第二场开始。完整比赛后追加 90 帧双方松键。用 `-batchmode -nographics -duelWatchCheck <目录>` 检查所有场次，日志按序输出血量和帧数，错误退出码为 64。录屏也可直接读取这两份文件。未知操作者按合法文件名显示，不在播放器中执行脚本或查找外部资源。
+
 - 在工程根目录执行 `./Tools/Verify-Resources.ps1`，使用 Git 核对清单内每个文件的字节内容。
 - Unity 菜单 **Duel → Run combat checks** 由 DuelEditor.Check 调用 [BindingChecks.cs](Assets/Duel/Editor/BindingChecks.cs) 检查键位。人工复测时先打一段连招，交换两个攻击键并取消。再交换并保存，先回看本局，再试双键连招。重启后确认键位仍生效，最后恢复默认并保存。
 - [StrategyChecks.cs](Assets/Duel/Editor/StrategyChecks.cs) 检查选择、取消、左右视角、镜像和重演。改动输入流程时从带 3 颗能量豆的训练切到策略观战，检查能量豆归零、R 自动重开和 F3 回放。再试「亲自挑战」下玩家控制左方，回普通对战后确认键位和阵容不变。

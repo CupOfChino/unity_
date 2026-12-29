@@ -111,14 +111,6 @@ namespace Duel.View
             return new FileStream(Path.Combine(dir,"video.rgb"),FileMode.CreateNew,FileAccess.Write);
         }
 
-        static Strategy Seat(string name,Role role)
-        {
-            foreach(var strategy in Strategies.All)
-                if(strategy.Name==name && (!strategy.FixedRole.HasValue || strategy.FixedRole==role))
-                    return strategy;
-            throw new InvalidDataException("Unknown strategy or wrong fighter: "+name);
-        }
-
         IEnumerator Showcase(string dir,string pipe)
         {
             started=true;
@@ -129,46 +121,25 @@ namespace Duel.View
             AudioListener.volume=0;
             Debug.Log($"[Showcase] {target.width}x{target.height} audio 48000 Hz x 2");
             int frame=0;
-            using var reader=new BinaryReader(File.OpenRead(Path.Combine(dir,"inputs.bin")));
+            using var scenes=new DuelTape(dir,false);
+            var keys=new List<DuelInput>();
             using var video=VideoSink(dir,pipe);
             using var audio=new FileStream(Path.Combine(dir,"audio.f32"),FileMode.CreateNew,FileAccess.Write);
             var mixer=new FrameAudio();
             stage.Voice.ExportSound=mixer.Add;
             try
             {
-                bool wide=DuelInput.ReadWideHeader(reader);
-                string seats=Path.Combine(dir,"lineups.tsv");
-                var lineups=File.Exists(seats)?File.ReadAllLines(seats):null;
-                int scene=0;
-                while(reader.BaseStream.Position<reader.BaseStream.Length)
+                for(int scene=1;scene<=scenes.Count;scene++)
                 {
-                    // At scene boundaries only set seats, positions, gauges and arena.
-                    // All movement, form changes and damage must originate from live keys.
-                    first=(Role)reader.ReadByte();
-                    second=(Role)reader.ReadByte();
-                    int x=reader.ReadUInt16(),y=reader.ReadUInt16();
-                    int p=reader.ReadByte(),q=reader.ReadByte(),ticks=reader.ReadUInt16();
-                    platforms=wide && reader.ReadBoolean();
-                    // Old tapes need no sidecar. Named exhibition rounds display
-                    // their authors and key flashes without calling the bots again.
-                    if(lineups!=null)
-                    {
-                        if(scene>=lineups.Length) throw new InvalidDataException("Missing lineup");
-                        var pair=lineups[scene++].Split('\t');
-                        if(pair.Length!=2) throw new InvalidDataException("Expected two strategy names");
-                        strategies.SetLineup(new StrategyPlan(Seat(pair[0],first),first,Seat(pair[1],second),second));
-                    }
-                    Begin(lineups!=null);
+                    var start=scenes.Read(scene,keys,out var plan);
+                    strategies.SetLineup(plan);
+                    Begin(true,start);
+                    replay=plan!=null;
                     mixer.Reset();
-                    started=true;
-                    match.P1.X=x; match.P2.X=y;
-                    match.P1.Power=p; match.P2.Power=q;
-                    hud.Reset(match);
-                    for(int i=0;i<ticks;i++)
+                    foreach(var input in keys)
                     {
-                        var keys=DuelInput.Read(reader,wide);
-                        held=keys.One;
-                        Step(keys.One,keys.Two);
+                        held=input.One;
+                        Step(input.One,input.Two);
                         clock=frame/(float)Fight.Rate;
                         stage.Draw(match,clock);
                         yield return end;
@@ -184,7 +155,6 @@ namespace Duel.View
                         if(++frame%300==0) Debug.Log("[Showcase] frames "+frame);
                     }
                 }
-                if(lineups!=null && scene!=lineups.Length) throw new InvalidDataException("Unused lineup");
                 Debug.Log("[Showcase] complete "+frame);
             }
             finally

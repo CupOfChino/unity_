@@ -1,5 +1,7 @@
 # 给角色接入对战策略
 
+**只参加八角笼时**，请按[临时投稿说明](../Octagon/README.md)交文件。下方示例可直接将类和文件都改名为 ExampleVerg，放到 Octagon 即可。只有需要长期加入游戏菜单时才用以下注册流程。
+
 每名作者可以单独维护一个 C# 文件。先看[策略接口与注册表](../Assets/Duel/Core/Strategies.cs)，通用策略可参考[简单陪练](../Assets/Duel/Core/PracticePartner.cs)的停步、出招和两次轻击。专属策略见[白龙娘的瓦伦希娜](../Assets/Duel/Core/WhiteDragon.cs)。战斗规则和角色数值仍由游戏统一处理。
 
 ## 写一份维吉里乌斯策略
