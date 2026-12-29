@@ -31,6 +31,7 @@ public static class PaceReport
         var periods = new[]{new Period(), new Period()};
         var replay = new List<Tick>();
         int valReady=0, vergReady=0, attempts=0, repeats=0, staggers=0, timeouts=0;
+        int transformed=0,afterWins=0,funerals=0,vergWins=0;
         long frames=0;
         for (uint seed = 1; seed <= rounds; seed++)
         {
@@ -38,29 +39,32 @@ public static class PaceReport
             var b = new Sparring(743 + seed * 17);
             var m = Match.New(seed % 2 == 1);
             replay.Clear();
-            bool ready=false, otherReady=false;
+            bool ready=false, otherReady=false, funeral=false;
             int casts=0;
             while (!m.Over && !m.Knockout)
             {
-                // Sparring reads the world from P2. Feed both bots the same pre-tick state.
-                var reverse = m;
-                reverse.P2 = m.P1;
-                reverse.P1 = m.P2;
-                var e = Fight.Step(ref m, a.Next(reverse), b.Next(m));
+                var e = Fight.Step(ref m,a.Next(new StrategyFrame(m,true)),b.Next(new StrategyFrame(m,false)));
+                if((e.Kind==Contact.Hit || e.Kind==Contact.Break) &&
+                   (e.Source>0?m.P1:m.P2).Skill==Skill.FuneralEnd) funeral=true;
                 if (m.Knockout) break;
                 var val=seed%2==1?m.P2:m.P1;
                 var verg=seed%2==1?m.P1:m.P2;
                 ready |= val.Power==Fight.MaxPower;
                 otherReady |= verg.Power==Fight.MaxPower;
-                if (m.Intro>0 && m.Intro==val.Kit.Ultimate.Intro) casts++;
+                if (m.Intro>0 && m.IntroSide==(seed%2==1?-1:1) && m.Intro==val.Kit.Ultimate.Intro) casts++;
                 if ((e.Kind==Contact.Hit || e.Kind==Contact.Break) && (e.Source>0?m.P2:m.P1).Staggered)
                     staggers++;
                 replay.Add(new Tick {
-                    Low = (m.P1.Stamina < Fight.EvadeCost ? 1 : 0) + (m.P2.Stamina < Fight.EvadeCost ? 1 : 0),
+                    Low = (m.P1.Stamina < PlatformEffects.EyeCost(m.P1,Fight.EvadeCost) ? 1 : 0) + (m.P2.Stamina < PlatformEffects.EyeCost(m.P2,Fight.EvadeCost) ? 1 : 0),
                     Stamina = m.P1.Stamina + m.P2.Stamina,
                     Kind = e.Kind
                 });
             }
+            Fighter guide=seed%2==1?m.P1:m.P2;
+            bool won=guide.Hp>(seed%2==1?m.P2:m.P1).Hp;
+            if(won) vergWins++;
+            if(guide.Transformed) { transformed++; if(won) afterWins++; }
+            if(funeral) funerals++;
             if(ready) valReady++;
             if(otherReady) vergReady++;
             if(casts>0) attempts++;
@@ -72,7 +76,8 @@ public static class PaceReport
         }
         Console.WriteLine($"{rounds} CPU rounds including hit-stop, excluding KO");
         Console.WriteLine($"Mean length {frames/(double)rounds/Fight.Rate:F2}s, timeouts {timeouts}, staggers {staggers/(double)rounds:F2} per match");
-        Console.WriteLine($"Full before KO: Val {valReady}, Verg {vergReady}, matches with super {attempts}, multiple {repeats}");
+        Console.WriteLine($"Full before KO: Val {valReady}, Verg {vergReady}, matches with Execution {attempts}, multiple {repeats}");
+        Console.WriteLine($"Verg wins {vergWins}, transformed {transformed}, wins after shift {afterWins}, Funeral finishes {funerals}");
         Console.WriteLine("First half  " + periods[0]);
         Console.WriteLine("Second half " + periods[1]);
     }

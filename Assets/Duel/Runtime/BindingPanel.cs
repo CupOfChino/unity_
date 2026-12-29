@@ -25,14 +25,14 @@ namespace Duel.View
 
             for(int col=0;col<2;col++)
             {
-                float x=BindingMenu.Area(8*col).x;
+                float x=BindingMenu.Area(BindingMenu.Rows*col).x;
                 Gem(x+7,179,10,gold);
                 Label(x+26,179,200,col==0?"战斗与训练":"对局与辅助",21,gold,TextAnchor.MiddleLeft,true);
                 Box(x+152,178,308,2,Hex(0x594432));
             }
 
             bool dirty=false;
-            for(int i=0;i<16;i++)
+            for(int i=0;i<DuelBindings.Count;i++)
             {
                 Rect r=BindingMenu.Area(i);
                 bool selected=menu.Focus==i;
@@ -44,7 +44,7 @@ namespace Duel.View
                 if(selected) Box(r.x,r.y,5,r.height,listen?mint:gold);
                 Label(r.x+24,r.center.y,251,menu.Name(i),21,selected?gold:ivory,TextAnchor.MiddleLeft,selected);
                 if(changed) Gem(r.xMax-174,r.center.y,9,mint);
-                Box(r.xMax-152,r.y+7,136,34,selected?tone:coal);
+                Box(r.xMax-152,r.center.y-17,136,34,selected?tone:coal);
                 string name=listen?"按下新键":menu.KeyName(i);
                 Label(r.xMax-152,r.center.y,136,name,name.Length>10?16:19,selected?coal:tone,bold:true);
             }
@@ -58,13 +58,14 @@ namespace Duel.View
                 Gem(566,770,9,mint);
                 Label(584,770,237,"有未保存的更改",18,mint,TextAnchor.MiddleLeft);
             }
-            for(int i=16;i<=18;i++)
+            for(int i=BindingMenu.Reset;i<=BindingMenu.Save;i++)
             {
                 Rect r=BindingMenu.Area(i);
                 bool selected=menu.Focus==i;
-                Box(r.x,r.y,r.width,r.height,selected?gold:i==18?Hex(0x423021):Hex(0x211e23));
-                Border(r.x,r.y,r.width,r.height,selected || i==18?gold:brass,2);
-                Label(r.x,r.center.y,r.width,i==16?"恢复默认":i==17?"取消":"保存",22,selected?coal:i==18?gold:ivory,bold:true);
+                bool save=i==BindingMenu.Save;
+                Box(r.x,r.y,r.width,r.height,selected?gold:save?Hex(0x423021):Hex(0x211e23));
+                Border(r.x,r.y,r.width,r.height,selected || save?gold:brass,2);
+                Label(r.x,r.center.y,r.width,i==BindingMenu.Reset?"恢复默认":save?"保存":"取消",22,selected?coal:save?gold:ivory,bold:true);
             }
 
             if(menu.Conflict<0) return;
@@ -82,8 +83,8 @@ namespace Duel.View
                 Label(764,y,152,menu.KeyName(from),19,pale);
                 Label(916,y,48,"→",22,brass);
                 Label(964,y,152,menu.KeyName(to),19,mint,bold:true);
-                Rect r=BindingMenu.Area(19+i);
-                bool selected=menu.Focus==19+i;
+                Rect r=BindingMenu.Area(BindingMenu.Reject+i);
+                bool selected=menu.Focus==BindingMenu.Reject+i;
                 Box(r.x,r.y,r.width,r.height,selected?gold:coal);
                 Border(r.x,r.y,r.width,r.height,selected?gold:brass,2);
                 Label(r.x,r.center.y,r.width,i==0?"取消":"确认交换",21,selected?coal:ivory,bold:true);

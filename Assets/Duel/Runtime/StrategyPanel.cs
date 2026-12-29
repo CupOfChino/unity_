@@ -14,7 +14,7 @@ namespace Duel.View
             public void Tick(Key value)
             {
                 var move=value&(Key.Left|Key.Right);
-                var press=value&(Key.Attacks|Key.Guard|Key.Dodge);
+                var press=value&(Key.Attacks|Key.Guard|Key.Dodge|Key.Special);
                 if(move!=0) { direction=move; moveTime=6; }
                 else if(moveTime>0 && --moveTime==0) direction=0;
                 if(press!=0) { action=press; actionTime=10; }
@@ -92,20 +92,20 @@ namespace Duel.View
             Box(0,818,1600,2,brass);
             for(int side=0;side<2;side++)
             {
-                float x=side==0?45:1015;
+                float x=side==0?35:1005;
                 var accent=side==0?gold:red;
                 var buttons=side==0?flash1.Keys:flash2.Keys;
                 string label=side==0?"P1   "+plan.Left.Name:"P2   "+plan.Right.Name;
                 Label(x,859,180,label,Fit(label,21,174),accent,TextAnchor.MiddleLeft,true);
-                for(int i=0;i<7;i++)
+                for(int i=0;i<(int)DuelAction.Dummy;i++)
                 {
                     var key=(Key)(1<<i);
                     bool down=(buttons&key)!=0;
                     var name=Button((DuelAction)i);
-                    float pos=x+181+52*i;
-                    Box(pos,841,46,36,down?accent:Hex(0x211e23));
-                    Border(pos,841,46,36,down?accent:brass);
-                    Label(pos,859,46,name,Fit(name,18,43),down?coal:ivory,bold:true);
+                    float pos=x+181+48*i;
+                    Box(pos,841,44,36,down?accent:Hex(0x211e23));
+                    Border(pos,841,44,36,down?accent:brass);
+                    Label(pos,859,44,name,Fit(name,18,41),down?coal:ivory,bold:true);
                 }
             }
             string hint=Button(DuelAction.Restart)+" 重开    "+Button(DuelAction.Replay)+(replay?" 返回":" 回看")+"    Esc 暂停";

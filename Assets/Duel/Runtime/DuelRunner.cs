@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Duel.View
 {
-    public sealed class DuelRunner : MonoBehaviour
+    public sealed partial class DuelRunner : MonoBehaviour
     {
         readonly List<ushort> tape = new List<ushort>(7200);
         Stage stage;
@@ -48,6 +48,7 @@ namespace Duel.View
             Begin(false);
 #if !UNITY_EDITOR
             string[] args=Environment.GetCommandLineArgs();
+            if(BeginShowcase(args)) return;
             int i=Array.IndexOf(args,"-duelSmoke");
             if(i>=0 && args.Length>i+1)
             {
@@ -239,7 +240,7 @@ namespace Duel.View
 
         void LateUpdate()
         {
-            hud.Paint(match,stage,started,pause,replay,debug,held);
+            hud.Paint(match,stage,started,pause,replay,debug,held,!smoke);
         }
 
         // A non-interactive player run exercises the actual render path and input tape.
@@ -247,6 +248,9 @@ namespace Duel.View
         {
             for(int i=0;i<5;i++) yield return null;
             yield return Capture(directory,"arena");
+            bindings.Open(hud.Pointer);
+            yield return Capture(directory,"keyboard");
+            bindings.Handle(KeyCode.Escape,hud.Pointer,false,null);
             if(fixture)
             {
                 started=true;
@@ -272,7 +276,7 @@ namespace Duel.View
                 Begin(false);
             }
             started=true;
-            for(int n=0;n<235;n++) Advance(n%54<30?Key.Right:Key.J);
+            for(int n=0;n<235;n++) Advance(n%54<30?Key.Right:Key.J|Key.Special);
             Match original=match;
             Begin(true);
             while(cursor<tape.Count && !match.Over) Advance(0);
@@ -350,27 +354,60 @@ namespace Duel.View
             }
             for(int j=0;j<12;j++) Advance(0);
             yield return Capture(directory,"wind");
+            Begin(false); started=true;
+            Advance(Key.J|Key.Special);
+            if(!match.P1.Boosted || match.P1.Ammo!=PlatformEffects.Magazine-1)
+                { Debug.LogError("W attack missing"); Application.Quit(42); yield break; }
+            yield return Capture(directory,"boost");
+            for(int j=0;j<64 && !match.P1.Free;j++) Advance(0);
+            for(int j=0;j<PlatformEffects.ReloadTime;j++)
+            {
+                Advance(Key.Left|Key.Special);
+                if(j==PlatformEffects.ReloadTime/2) yield return Capture(directory,"supply");
+            }
+            if(match.P1.Ammo!=PlatformEffects.Magazine)
+                { Debug.LogError("Moving reload missing"); Application.Quit(43); yield break; }
             foreach(var id in new[]{Role.Val,Role.Verg})
-            foreach(var route in Roster.Get(id).Routes)
+            for(var form=Roster.Get(id);form!=null;form=form.NextForm)
+            foreach(var route in form.Routes)
             {
                 if(route.Dodge) continue;
                 Begin(false); started=true;
-                match=Match.New(id==Role.Verg,true); hud.Reset(match);
+                match=Match.New(id==Role.Verg,true);
+                match.P1.Transformed=form!=Roster.Get(id);
+                hud.Reset(match);
                 match.P1.X=1620; match.P2.X=1840;
                 match.P1.Power=route.Super?Fight.MaxPower:0;
                 if(route.Super) { match.P2.X=Fight.Right; match.P1.X=Fight.Right-230; }
                 Key open=route.Direction==0 ? (route.Beats[0]==match.P1.Kit.Light?Key.J:route.Beats[0]==match.P1.Kit.Heavy?Key.K:Key.L)
                     : (route.Direction<0?Key.Left:Key.Right)|route.Button;
                 Step(open,0);
+                if(route.Shift)
+                {
+                    if(!match.P1.Transforming || match.Intro!=route.Intro)
+                        { Debug.LogError("Transformation missing"); Application.Quit(44); yield break; }
+                    for(int j=0;j<route.Intro;j++)
+                    {
+                        Step(0,0);
+                        if(j==route.Intro/2) yield return Capture(directory,"baptism");
+                    }
+                    if(!match.P1.Transformed || match.P1.Kit!=form.NextForm || match.P1.Power!=Fight.MaxPower/2)
+                        { Debug.LogError("Transformation incomplete"); Application.Quit(45); yield break; }
+                    yield return Capture(directory,"transformed");
+                    continue;
+                }
                 for(int j=0;j<310 && !(match.P1.FullRoute && match.P1.Confirm);j++)
                 {
-                    var key=match.P1.ManualStep==0?route.Chord:route.Button;
-                    Step(match.P1.Confirm && match.Stop==3?key:0,0);
+                    var key=match.P1.ManualStep<2 && route.Chord!=0?route.Chord:route.Button;
+                    bool charging=match.P1.Skill==Skill.BloodBurst && match.P1.Age<match.P1.Move.Wind;
+                    Step(charging || match.P1.Confirm && match.Stop==3?key:0,0);
+                    if(charging && match.P1.ChargeTicks==15) yield return Capture(directory,"bloodcharge");
                     if(match.P1.Skill==Skill.Impale && match.P1.Age==11)yield return Capture(directory,"crossing");
                     if(match.P1.Skill==Skill.Impale && match.Stop==16)yield return Capture(directory,"stab");
                     if(match.P1.Skill==Skill.Execute && match.P1.Age==17)yield return Capture(directory,"fuse");
-                    if(match.Intro==21)yield return Capture(directory,"intro");
-                    if(match.P1.IsSuper && match.P1.ManualStep==2 && match.Stop==8)yield return Capture(directory,"prompt");
+                    if(match.Intro==21)yield return Capture(directory,match.P1.Transformed?"funeralintro":"intro");
+                    if(match.P1.IsSuper && match.P1.ManualStep==2 && match.Stop==8)
+                        yield return Capture(directory,match.P1.Transformed?"funeralprompt":"prompt");
                 }
                 if(!match.P1.FullRoute || !match.P1.Confirm || match.P1.Manual!=route.Id)
                     { Debug.LogError("Missing route "+route.Id); Application.Quit(33); yield break; }
@@ -429,7 +466,7 @@ namespace Duel.View
             while(match.P2.X-match.P1.X>235) Advance(Key.Right);
             for(int n=0;n<12;n++) Advance(Key.K);
             for(int n=0;n<12;n++) Advance(Key.Dodge);
-            if(match.P1.Mode!=Motion.Evade || match.P1.Stamina!=60)
+            if(match.P1.Mode!=Motion.Evade || match.P1.Stamina!=65)
                 { Debug.LogError("No hit cancel"); Application.Quit(23); yield break; }
             yield return Capture(directory,"cancel");
             stock=true;

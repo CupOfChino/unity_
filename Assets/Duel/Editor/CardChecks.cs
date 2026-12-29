@@ -23,10 +23,13 @@ public static class CardChecks
         const string legacy=@"{""id"":910,""name"":""Legacy"",""rig"":""B"",""invulnerableFrames"":10,
             ""light"":""Scorch"",""heavy"":""Burn"",""special"":""Flow""}";
         var old=FighterPack.Parse(legacy).Compile();
-        Check(old.Stats==FighterStats.Vergilius && old.Stats.AttackPower==75 && old.GetMove(Skill.Burn)==MoveBook.Get(Skill.Burn),"legacy rig B");
+        Check(old.Stats==FighterStats.Vergilius && old.Stats.AttackPower==100 && old.GetMove(Skill.Burn)==MoveBook.Get(Skill.Burn),"legacy rig B");
+        var explicitPower=FighterPack.Parse(legacy);
+        explicitPower.stats=new FighterPack.Card { maxHp=3000,attackPower=75,attackLevel=93,defenseLevel=89 };
+        Check(explicitPower.Compile().Stats.AttackPower==75,"preserve explicit legacy attack power");
 
         var minimal=FighterPack.Parse(File.ReadAllText("Tools/FighterStarter.json")).Compile();
-        Check(minimal.Stats==FighterStats.Valencina && minimal.Stats.AttackPower==75 &&
+        Check(minimal.Stats==FighterStats.Valencina && minimal.Stats.AttackPower==100 &&
             minimal.Weapon==Weapon.None && minimal.Routes.Count==0,"minimal starter");
         var guard=FighterPack.Parse(File.ReadAllText("Tools/FighterExampleB.json")).Compile();
         Check(guard.Rig==1 && guard.BloodShield && guard.BloodTears && guard.Weapon==Weapon.Gladius &&

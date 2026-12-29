@@ -47,6 +47,10 @@ namespace Duel.View
                 view.transform.localPosition=new Vector3(X,900-Floor+Y,0);
                 view.transform.localRotation=Quaternion.Euler(0,0,Lean(f));
                 material.mainTexture=sprite.texture;
+                var area=sprite.rect;
+                var pivot=sprite.pivot;
+                float unit=BodyScale/sprite.pixelsPerUnit;
+                float texWidth=sprite.texture.width,texHeight=sprite.texture.height;
                 material.SetColor("_Tint",f.Kit.Rig==0?new Color(1,.14f,.37f):new Color(1,.44f,.08f));
                 var rng=new System.Random(457);
                 float Next()=>(float)rng.NextDouble();
@@ -56,9 +60,9 @@ namespace Duel.View
                         (y+(y==0 || y==Rows?0:(Next()-.5f)*.59f))/Rows);
                 Vector2 Pixel(Vector2 tex)
                 {
-                    var p=Vector2.Scale(sprite.rect.size,tex)-sprite.pivot;
+                    var p=Vector2.Scale(area.size,tex)-pivot;
                     if(flip)p.x=-p.x;
-                    return p*BodyScale;
+                    return p*unit;
                 }
                 void Triangle(Vector2 a,Vector2 b,Vector2 c)
                 {
@@ -71,7 +75,8 @@ namespace Duel.View
                     for(int n=0;n<3;n++)
                     {
                         var tex=n==0?a:n==1?b:c;
-                        uv[index]=tex;
+                        // The rendered frame may occupy one tile in a large atlas.
+                        uv[index]=new Vector2((area.x+tex.x*area.width)/texWidth,(area.y+tex.y*area.height)/texHeight);
                         points[index++]=Pixel(tex);
                         motion.Add(velocity);
                         shard.Add(new Vector4(n==0?1:0,n==1?1:0,spin,0));

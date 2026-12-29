@@ -36,17 +36,41 @@ new Strategy("示范", Role.Verg, () => new ExampleStrategy()),
 ## 逐帧决策
 
 - 游戏每秒推进 60 个逻辑帧。两边都读取上一帧的状态副本，`Self` 永远是自己，`Opponent` 是对方。`Left` 和 `Right` 始终指向屏幕左、右，换边后要重新判断前进方向。
-- 返回本帧按住的[逻辑动作](../Assets/Duel/Core/MoveBook.cs)。`Key.None` 表示松开所有键，`Key.K | Key.L` 表示同时按重击和技能。手动接段需要重新按键，详见[手搓与预输入](Design.md#手搓与预输入)。
-- `Stop` 是命中停顿剩余帧，停顿中仍可预输入。`Intro` 是大招特写剩余帧，特写中 `IntroSide` 为 1 表示己方发动，−1 表示对方发动。
-- `m.Self.Kit.Stats` 是角色卡的基础属性。用 `m.Self.Kit.GetMove(skill)` 查该角色实际的倍率和后续分支。用 `m.Self.AttackLevel` 和 `m.Self.DefenseLevel` 读取叠加状态后的等级。读取[已装备状态](AddingFighters.md#平台状态)时可以在策略实例内复用数组。
+- 返回本帧按住的[逻辑动作](../Assets/Duel/Core/MoveBook.cs)。`Key.None` 表示松开所有键，`Key.K | Key.L` 表示同时按重击和技能，`Key.Special` 对应默认 W。角色卡里的 special 技能仍用 `Key.L`。手动接段需要重新按键，详见[手搓与预输入](Design.md#手搓与预输入)。
+- `Stop` 是命中停顿剩余帧，停顿中仍可预输入。`Intro` 是特写剩余帧，特写中 `IntroSide` 为 1 表示己方发动，−1 表示对方发动。特写会记录哪些键已松开，不会保存下一招的输入。此时可返回 `Key.None`，结束后再按。
+- 每帧通过 `m.Self.Kit` 读取当前形态。用 `Kit.Stats` 和 `Kit.GetMove(skill)` 查基础配置。对方已出招时读 `m.Opponent.Move` 才包含前摇缩短和 W 强化。用 `AttackLevel`、`DefenseLevel`、`Speed` 读取实时等级和速度。读取[已装备状态](AddingFighters.md#平台状态)时可以在策略实例内复用数组。
 - 防守直接看 `m.Self.Stamina`。接刀时满 `Fight.GuardCost`（8 点）才能普通格挡，承受 20% 直接伤害。体力不足时仍可尝试完美格挡。当前评级给出的回气效率读 `m.Self.Style.PowerEfficiency`，范围 100 到 118。受击回气只认对手实际打掉的直接生命。
-- `m.Self.CanResupply` 表示有补给需求且当前允许补给。安全时持续返回 `Key.Guard`，进度看 `ResupplyTicks`。连续守满 1 秒（60 个有效帧）完成补给，松手、挨打、普通或完美格挡均会打断。破盾禁盾时间看 `ShieldLock`。
+- `m.Self.CanResupply` 表示缺弹，或护盾已破且禁盾时间已过。还要检查当前动作与距离。补给时持续返回 `Key.Special`，可附带后退方向。铳剑补满五发需要 30 个有效帧，开启 600 点鲜血护盾需要 60 帧。进度看 `ResupplyTicks`，禁盾剩余时间看 `ShieldLock`。格挡、出招、闪避、受击和松键都会打断补给。
 - `m.Self.CanEscape(m.Opponent)` 同时检查受击窗口、30 点气力和 5 秒冷却。需要新按一次 `Key.Guard`。有大招的角色可比较当前血量和对方剩余段数，再决定是否留气。`Power` 为整数百分比，`PowerFraction` 为百分比小数部分的百分之一，例如 1 和 5 表示 1.05%。
 - 把连招进度、冷却计数和随机种子存在实例字段里。用 `m.Frame` 计时，避免依赖系统时间、Unity 渲染帧或共享可变状态。策略只交按键，不修改 `Fight` 或角色配置。
+
+## 让策略用好 W 和形态切换
+
+**先判断当前动作。** 以下片段适合插在策略已处理受击解控、连段和特写后的空闲决策中。距离 1200 只是后退补给的示例门槛。对方高速接近时，可以松开 W 改为防守。
+
+```csharp
+var self = m.Self;
+int gap = System.Math.Abs(m.Opponent.X - self.X);
+Key back = self.X < m.Opponent.X ? Key.Left : Key.Right;
+if (self.Free && self.CanResupply && gap > 1200)
+{
+    if (self.SpecialUsed) return Key.None;
+    return back | Key.Special;
+}
+if (self.Free && self.Kit.Weapon == Weapon.Palermo && self.Ammo > 0 &&
+    self.Stamina >= 10 && gap < 400 && (self.Previous & (Key.K | Key.Special)) == 0)
+    return Key.Special | Key.K;
+```
+
+- **瓦伦希娜**　每次按 W 最多强化一个攻击段。长按不自动强化后续攻击。想强化下一拍，先松开 W 和攻击键，再把 W 与这拍输入一起提交。读 `Boosted` 确认强化结果。预知眼过热时不要预设完美闪避后必出解兔，检查 `RabbitTime`。未来层数可以缩短普通起手，不能直接当作拼刀值。
+- **维吉里乌斯**　用 `self.Charged` 和 `self.Kit.Ultimate` 判断当前能发动什么。常态未满气时后 + J 是我将开拓道路，满气后同指令优先发动血之洗礼。`Transforming` 表示正在绽放，`Transformed` 表示已切换形态。绽放完成后气力为 50%，随后回气翻倍。再次满气且体力至少 20 时，后 + J 发动葬礼，首击命中后逐拍再按四次 J。
+- **选择分支**　手动路线中检查 `Confirm`、`FullRoute`、`RouteKey` 和对方的 `CanBeChained`。若首拍属于 `Starter`，可通过 `self.Kit.Branch(self.Skill)` 查询分叉。例如绽放后首拍 J 命中，续 J 可完成内出血，改按 K 再点 K 走溺死于血中。望血斩第二段 `Skill.BloodBurst` 可以按住 L 蓄力，最多 16 帧。松开后要再点一次 L 才能接末段。蓄满给了对方恢复防御的时间，建议结合对方的体力判断是否蓄力。
+
+具体决策可对照[原版电脑](../Assets/Duel/Core/Sparring.cs)和[白龙娘](../Assets/Duel/Core/WhiteDragon.cs)。上面的示范策略仅演示走位与点按轻击，不会主动切换形态。
 
 ## 验证接入
 
 1. 等 Unity 编译完成，运行 **Duel → Run combat checks**，查看 Console 的检查结果。
 2. 打开 [Arena](../Assets/Scenes/Arena.unity) 并按 Play。按 **Esc → 策略对战**，观战时选「白龙娘」对「示范」，再反过来选一次，确认维吉里乌斯从两侧都会走近出刀。
-3. 按 **F3** 核对刚才的回放，再按 **R** 重开检查策略状态已重置。回放使用当局记录的双方按键，改过脚本后要开新局看效果。
+3. 按 **F3** 核对刚才的回放，再按 **R** 重开检查策略状态已重置。回放使用当局记录的双方逻辑按键，不会重新执行脚本。若策略使用 W 或变身，核对两侧观战栏的 W、弹槽、护盾、形态和气力是否逐帧一致。改过脚本后要开新局看效果。
 4. 切到「亲自挑战」，选择「示范」作对手，尝试绕到它背后，检查换边后是否仍能追击。快捷键以[当前键位设置](../README.md#开始试玩)为准。

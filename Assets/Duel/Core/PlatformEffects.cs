@@ -5,7 +5,7 @@ namespace Duel.Core
     public enum StatusKind
     {
         Future, BloodBarrier, Ammo, Tremor, Burn, AttackLevelUp, DefenseLevelDown,
-        BloodShield, Heat, Burst, ShieldLock
+        BloodShield, Heat, Burst, ShieldLock, Heart, Eye, EyeHot, Bleed, Blind, HotTremor
     }
 
     public readonly struct StatusView
@@ -49,18 +49,46 @@ namespace Duel.Core
 
     public partial struct Fighter
     {
-        public int AttackLevel => Kit.Stats.AttackLevel + OffenseUp.Amount;
-        public int DefenseLevel => Math.Max(0, Kit.Stats.DefenseLevel - DefenseDown.Amount);
+        public int Speed => Kit.Stats.Speed + Future + (Role == Role.Val ? 3 : Role == Role.Verg ? 2 : 0)
+            + (Transformed ? 3 : 0);
+        public int AttackLevel => Kit.Stats.AttackLevel + OffenseUp.Amount + (Transformed ? 5 : 0);
+        public int DefenseLevel => Math.Max(0, Kit.Stats.DefenseLevel + (Role == Role.Val ? 6 : 0)
+            + (Transformed ? 5 : 0) - DefenseDown.Amount);
         public bool NeedsAmmo => Kit.Weapon == Weapon.Palermo && Ammo < PlatformEffects.Magazine;
         public bool CanResupply => NeedsAmmo ||
             (Kit.BloodShield && Shield == 0 && ShieldLock == 0);
     }
 
-    public static class PlatformEffects
+    public static partial class PlatformEffects
     {
-        public const int Capacity = 8, FutureLimit = 3, Duration = 5 * Fight.Rate, FutureDuration = Duration;
-        public const int Magazine = 10, ShieldMax = 300, LockDuration = 10 * Fight.Rate;
-        public const int ResupplyTime = Fight.Rate, BurnLimit = 5;
+        public const int Capacity = 12, FutureLimit = 5, Duration = 5 * Fight.Rate, FutureDuration = Duration;
+        public const int Magazine = 5, ShieldMax = 600, LockDuration = 8 * Fight.Rate;
+        public const int ReloadTime = Fight.Rate / 2, ResupplyTime = Fight.Rate;
+        public const int BurnLimit = 5, BurnInterval = Fight.Rate / 2;
+        public const int EyeMax = 30, BleedMax = 5, TremorMax = 10;
+
+        internal static void Init(ref Fighter f)
+        {
+            if (f.Role == Role.Val) f.Eye = EyeMax;
+        }
+
+        internal static int EyeCost(in Fighter f, int cost) =>
+            f.Role == Role.Val && !f.EyeHot ? Math.Max(0, cost - 5) : cost;
+
+        internal static void SpendEye(ref Fighter f, int count)
+        {
+            if (f.Role != Role.Val || f.EyeHot) return;
+            f.Eye = Math.Max(0, f.Eye - count);
+            f.EyeHot = f.Eye == 0;
+            if (f.EyeHot || f.EyeTime == 0) f.EyeTime = Duration;
+        }
+
+        internal static void OnHitTaken(ref Fighter f)
+        {
+            if (f.Role != Role.Val || f.EyeHot || f.EyeGuard > 0) return;
+            SpendEye(ref f, 2);
+            f.EyeGuard = Fight.Rate;
+        }
 
         public static int Read(in Fighter f, StatusView[] slots)
         {
@@ -68,6 +96,9 @@ namespace Duel.Core
             int n = 0;
             if (kit.Future) slots[n++] = new StatusView(StatusKind.Future, f.Future, f.AdvantageTime, FutureDuration);
             if (kit.Weapon == Weapon.Palermo) slots[n++] = new StatusView(StatusKind.Ammo, f.Ammo);
+            if (f.Role == Role.Val || f.Role == Role.Verg) slots[n++] = new StatusView(StatusKind.Heart, 1);
+            if (f.Role == Role.Val)
+                slots[n++] = new StatusView(f.EyeHot ? StatusKind.EyeHot : StatusKind.Eye, f.Eye, f.EyeTime, Duration);
             if (kit.Barrier) slots[n++] = new StatusView(StatusKind.BloodBarrier, f.Shield);
             if (kit.BloodShield)
                 slots[n++] = f.ShieldLock > 0 ? new StatusView(StatusKind.ShieldLock, 1, f.ShieldLock, LockDuration)
@@ -77,22 +108,37 @@ namespace Duel.Core
             if (f.DefenseDown.Amount > 0)
                 slots[n++] = new StatusView(StatusKind.DefenseLevelDown, f.DefenseDown.Amount, f.DefenseDown.Remaining, Duration);
             if (f.Burn > 0) slots[n++] = new StatusView(StatusKind.Burn, f.Burn, f.BurnTime, Duration);
-            if (f.Tremor > 0) slots[n++] = new StatusView(StatusKind.Tremor, f.Tremor, f.TremorTime, Duration);
+            if (f.Tremor > 0)
+                slots[n++] = new StatusView(f.HotTremor ? StatusKind.HotTremor : StatusKind.Tremor, f.Tremor, f.TremorTime, Duration);
+            if (f.Bleed > 0 || f.Blind > 0)
+                slots[n++] = new StatusView(f.Blind > 0 ? StatusKind.Blind : StatusKind.Bleed, f.Bleed + f.Blind, f.BleedTime, Duration);
             return n;
         }
 
         internal static void Tick(ref Fighter f)
         {
-            if (f.AdvantageTime > 0 && --f.AdvantageTime == 0) f.Future = 0;
+            if (f.AdvantageTime > 0 && --f.AdvantageTime == 0 && --f.Future > 0) f.AdvantageTime = FutureDuration;
+            if (f.EyeGuard > 0) f.EyeGuard--;
+            if (f.EyeTime > 0 && --f.EyeTime == 0)
+            {
+                f.Eye = Math.Min(EyeMax, f.Eye + (f.EyeHot ? 10 : 6));
+                if (f.Eye == EyeMax) f.EyeHot = false;
+                else f.EyeTime = Duration;
+            }
+            if (f.BleedTime > 0 && --f.BleedTime == 0) f.Bleed = f.Blind = 0;
             if (f.HeatCooldown > 0) f.HeatCooldown--;
             if (f.ShieldLock > 0) f.ShieldLock--;
             f.OffenseUp.Tick();
             f.DefenseDown.Tick();
-            if (f.TremorTime > 0 && --f.TremorTime == 0 && --f.Tremor > 0) f.TremorTime = Duration;
+            if (f.TremorTime > 0 && --f.TremorTime == 0)
+            {
+                if (--f.Tremor > 0) f.TremorTime = Duration;
+                else f.HotTremor = false;
+            }
             if (f.BurnTime > 0)
             {
                 // Refreshing lifetime never postpones a pulse. Tick once more on the last frame.
-                if (++f.BurnPulse == Fight.Rate)
+                if (++f.BurnPulse == BurnInterval)
                 {
                     f.BurnPulse = 0;
                     f.Hp = Math.Max(0, f.Hp - Absorb(ref f, f.Burn));
@@ -103,13 +149,14 @@ namespace Duel.Core
 
         internal static void Resupply(ref Fighter f, Key held, bool wasLocked)
         {
-            // Evaluate after contact. Block and perfect guard interrupt even on the final tick.
-            if ((held & Key.Guard) == 0 || f.Mode != Motion.Guard || !f.CanResupply || (wasLocked && !f.NeedsAmmo))
+            // Check after contact. Taking a hit on the final tick interrupts supply.
+            if ((held & Key.Special) == 0 || (f.Mode != Motion.Idle && f.Mode != Motion.Walk)
+                || !f.CanResupply || (wasLocked && !f.NeedsAmmo))
             {
                 f.ResupplyTicks = 0;
                 return;
             }
-            if (++f.ResupplyTicks < ResupplyTime) return;
+            if (++f.ResupplyTicks < (f.NeedsAmmo ? ReloadTime : ResupplyTime)) return;
             f.ResupplyTicks = 0;
             // A custom card with both abilities reloads first. Shield time never borrows reload progress.
             if (f.NeedsAmmo) f.Ammo = Magazine;
@@ -120,13 +167,12 @@ namespace Duel.Core
         {
             if (!f.Kit.Future) return;
             f.Future = Math.Min(f.Future + 1, FutureLimit);
-            f.AdvantageTime = FutureDuration;
+            if (f.AdvantageTime == 0) f.AdvantageTime = FutureDuration;
         }
 
         // Old content packs can still request the original barrier passive.
         internal static void OnParry(ref Fighter defender)
         {
-            Charge(ref defender);
             if (defender.Kit.Barrier) defender.Shield = Math.Max(defender.Shield, 40);
         }
         internal static void OnEscape(ref Fighter user)
@@ -149,7 +195,7 @@ namespace Duel.Core
         internal static void OnOpener(ref Fighter f)
         {
             if (!f.Kit.BloodTears) return;
-            int cost = (f.MaxHp + 99) / 100; // 1% per opener, rounded up.
+            int cost = (f.MaxHp * 3 + 199) / 200; // One charge of 1.5% for the entire route.
             // As in PayBloodCost, the cost alone cannot kill the user.
             f.Hp = Math.Max(1, f.Hp - Absorb(ref f, cost));
         }
@@ -173,7 +219,7 @@ namespace Duel.Core
         {
             if (layers <= 0) return;
             if (target.Tremor == 0) target.TremorTime = Duration;
-            target.Tremor += layers;
+            target.Tremor = Math.Min(TremorMax, target.Tremor + layers);
         }
 
         internal static void Burst(ref Fighter attacker, ref Fighter target, int count, ref Feedback fx)
@@ -182,6 +228,13 @@ namespace Duel.Core
             if (actual <= 0) return;
             fx.Bursts = actual;
             fx.BurstLoad = actual * target.Tremor;
+            // The entire group reads the same pre-burst stack count and one hot flag.
+            if (target.HotTremor)
+            {
+                fx.HotBurst = true;
+                target.Hp = Math.Max(0, target.Hp - Absorb(ref target, 3 * fx.BurstLoad));
+                target.HotTremor = false;
+            }
             target.Tremor -= actual;
             if (target.Tremor == 0) target.TremorTime = 0;
             if (attacker.Kit.Weapon == Weapon.Palermo)

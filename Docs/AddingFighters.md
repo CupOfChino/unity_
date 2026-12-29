@@ -12,7 +12,7 @@
 
 1. **改名和编号。** 复制现有角色时，换掉根级 `id` 和所有 `routes[].id`。角色之间不能重号，各角色的路线之间也不能重号。示例中 902 使用 9021、9022，方便查找。
 2. **先检查，再开局。** 用下面的格式文件检查候选卡。退出 Play 后让 Unity 导入，再次按 Play。角色按文件名注册，默认 F4 切换玩家，F5 切换对手，Tab 交换。策略对战用玩家席、「简单陪练」或「原版电脑」选人，「白龙娘」固定使用瓦伦希娜。
-3. **练习和复盘。** F2 进训练，F6 满气重开，F3 回放。箭头表示命中后再按，连按同一键也要先松手。试作剑士从 D 级打完整套追刺，三段依次回 2%、3%、5.15%，合计 10.15%。试作近卫完整折返只在起手付 30 点盾。
+3. **练习和复盘。** F2 进训练，F6 满气重开，F3 回放。箭头表示命中后再按，手动路线连按同一键也要先松手。试作剑士从 D 级打完整套追刺，三段依次回 2%、3%、5.15%，合计 10.15%。试作近卫完整折返只在起手付 45 点盾。
 4. **卸下测试卡。** 退出 Play，通过 Unity 的 Project 窗口将测试角色移出 Resources，再开局确认轮换恢复。日常游戏不读取 Tools。无额外角色时，从仓库根目录运行独立程序的 `-duelSmoke` 会临时安装试作剑士验证流程。
 
 ### 写卡前的格式检查
@@ -33,7 +33,7 @@ Test-Json -LiteralPath './Tools/FighterExampleB.json' -SchemaFile './Tools/Fight
 | rig | A 和 B 是当前两套动作与特效模板。A 原图朝左，B 原图朝右。换皮和重新组合路线时沿用其中一套 |
 | stats | 角色的最大生命、攻击力、攻击等级、防御等级与移动速度。见下表 |
 | skills | 本角色的技能倍率与普通连招覆盖。省略时沿用模板 |
-| light、heavy、special | 分别为 J、K、L 的起手，用所属模板的 Skill 名称。普通长按路径仍走 Move.Chain |
+| light、heavy、special | 分别为 J、K、L 的起手，用所属模板的 Skill 名称。普通长按路径仍走 Move.Chain。卡里的 special 是 L，逻辑键 Key.Special 才对应 W |
 | invulnerableFrames、future | 闪避无敌帧数为 1 至 19。future 启用加速的未来 |
 | weapon | 默认 None。A 模板可选 Palermo 铳剑，B 模板可选 Gladius 短剑 |
 | bloodShield、bloodTears | 独立开关，分别启用鲜血护盾、血泪。旧包可继续用 barrier 启用旧屏障，与 bloodShield 互斥 |
@@ -43,12 +43,14 @@ Test-Json -LiteralPath './Tools/FighterExampleB.json' -SchemaFile './Tools/Fight
 
 ### 角色数值与技能倍率
 
-[角色卡](../Assets/Duel/Core/FighterStats.cs)中攻击力与等级分开设置。两个内置角色均有 3000 最大生命，攻击力 75，速度 0。A 模板瓦伦希娜为 77 攻、79 防，B 模板维吉里乌斯为 93 攻、89 防。旧包省略整个 `stats` 时继承对应模板。旧包只缺 `attackPower` 时默认为 75。武器和被动需要单独配置。
+[角色卡](../Assets/Duel/Core/FighterStats.cs)中攻击力与等级分开设置。两套模板均有 3000 最大生命，攻击力 100，基础速度 0。A 模板为 77 攻、79 防，B 模板为 93 攻、89 防。旧包省略整个 `stats` 时继承对应模板。只缺 `attackPower` 时默认为 100，显式写入的 75 仍按 75 计算。
+
+按 F1 看的是当前战斗属性。内置瓦伦希娜的「心」额外提供 6 防御等级与 3% 速度，维吉里乌斯的「心」提供 2% 速度与 10% 直接伤害。角色包复用 A、B 动作模板时不会自动获得这两项被动、预知眼资源或血之洗礼形态。武器和其他可选被动按字段配置。
 
 | stats 字段 | 整数范围 | 效果 |
 |---|---|---|
 | maxHp | 1–1,000,000 | 本角色生命上限及混乱阈值的基数 |
-| attackPower | 1–10,000 | 每段伤害的基数，默认 75 |
+| attackPower | 1–10,000 | 每段伤害的基数，默认 100 |
 | attackLevel | 1–10,000 | 参与伤害修正与拼刀回能比较 |
 | defenseLevel | 0–10,000 | 与对方攻击等级比较计算减伤。格挡消耗体力 |
 | speed | −90 至 300 | 每点增加 1% 移动速度。0 表示原速 |
@@ -63,25 +65,42 @@ Test-Json -LiteralPath './Tools/FighterExampleB.json' -SchemaFile './Tools/Fight
 }
 ```
 
-- 这是[试作剑士](../Tools/FighterExample.json)的局部配置。示例显式把攻击力从默认的 75 改为 100。J 起手 `Point` 的基础伤害为 100 × 0.8 = 80，再按 J 直接接 `Sever`。K 起手 `Cut` 以 1.1 倍攻击结算，再按 K 接 `Pierce`。实际伤害还受攻防等级差、连击和终结奖励影响。
+- 这是[试作剑士](../Tools/FighterExample.json)的局部配置。J 起手 `Point` 的基础伤害为 100 × 0.8 = 80，再按 J 直接接 `Sever`。K 起手 `Cut` 以 1.1 倍攻击结算，再按 K 接 `Pierce`。实际伤害还受攻防等级差、连击和终结奖励影响。
 - 每个 `skills` 项填写唯一的 `skill` 和正数 `multiplier`（0.0001 至 100）。载入时四舍五入到小数点后四位，核心用整数表示，8000 即 0.8 倍。同一角色复用该动作时共用该倍率，其他角色不受影响。
 - 项内 `light`、`heavy`、`special` 分别覆盖本段命中后点 J、K、L 的去向。省略某项保留模板分支，写 `"None"` 关闭对应分支。三个分支全部关闭即终结技。连招不能成环，禁止混用另一套动作模板。手动分叉的首段必须可从普通起手到达。
-- 编辑内置角色时，在 [Roster.cs](../Assets/Duel/Core/Roster.cs) 的 `FighterKit` 传入 `stats` 和可选的 `skills`。例如 `new SkillOverride(Skill.Point, 8000, light: Skill.Sever)`。运行时读取 `kit.GetMove(skill)` 获取角色实际配置，`MoveBook.Get(skill)` 仅返回共享模板。调整路线后同步更新 `hint`，使用逻辑键 J、K、L 让改键提示自动替换。
+- 编辑内置角色时，在 [Roster.cs](../Assets/Duel/Core/Roster.cs) 的 `FighterKit` 传入 `stats` 和可选的 `skills`。例如 `new SkillOverride(Skill.Point, 8000, light: Skill.Sever)`。`MoveBook.Get(skill)` 返回共享模板，`f.Kit.GetMove(skill)` 读取当前形态配置，出招时读 `f.Move` 才含加速和强化修正。
+- 调整路线后同步更新 `hint`。逻辑键 A、D、J、K、L、U、I、W 会跟随玩家改键，连招写成 `J → K → K`，组合键写成 `J + K`。连写的 `JKK` 不会被替换。角色卡的 `button`、`chord` 仍只用 J、K、L，W 随武器或护盾能力生效。
 
 ### 平台状态
 
-状态保存在每名战斗者的快照中，重开按配置初始化。拼刀与完美格挡可叠加「加速的未来」，每层提高 1 点拼刀值，最多 3 层，300 个有效帧未刷新则清空。旧包启用 `barrier` 时仍按完美格挡 40 点、解控 60 点取高值。内置维吉里乌斯使用 `bloodShield`，开局 300，破盾后禁盾 10 秒。
+状态保存在每名战斗者的快照中，重开按配置初始化。所有补给进度都用有效战斗帧计时，命中停顿与特写冻结进度。可逐项选用以下字段。
 
-[武器效果](../Assets/Duel/Core/WeaponEffects.cs)按动作标识和前一段动作判断触发条件，重组连招时请检查共用的起手与末段。维吉里乌斯专属的 1.05 倍只写入内置角色卡，B 模板与短剑本身不附加这项加成。若同时装备铳剑和鲜血护盾，缺弹时先用 1 秒装弹，再单独计时 1 秒开盾。查看[逐段结算](PartnerMechanics.md)。
+| 配置 | 生效规则 | 推荐检查 |
+|---|---|---|
+| `future: true` | 拼刀加 1 层，最多 5 层，每层速度 +1%。3 / 5 层减少普通起手 1 / 2 帧前摇。每 300 个有效帧减 1 层，叠层不刷新计时 | 完美格挡不加层。追击和大招前摇不变 |
+| `weapon: "Palermo"` | 五发弹槽。W 配合攻击强化一段，消耗一发。站立或走动时长按 W 30 帧补满 | 连续按住 W 不会重复强化。空弹仍可普通出招 |
+| `bloodShield: true` | 开局 600 点盾。破盾禁盾 480 帧，之后站立或走动时长按 W 60 帧开盾 | U 格挡和解控不补盾。与铳剑并用时先装弹，开盾从零重新计时 |
+| `bloodTears: true` | 每套攻击起手支付最大生命的 1.5%，向上取整，优先扣盾。直接伤害和高温装置造成的实际失血按 10% 累积回血 | 连段中途不重复支付，起手自耗不会致死 |
+| `barrier: true` | 旧版屏障，完美格挡时保底 40 点，解控时保底 60 点 | 与 `bloodShield` 互斥 |
 
-新效果放在 [PlatformEffects.cs](../Assets/Duel/Core/PlatformEffects.cs) 中，触发后由 `Read` 提供数值和时限。脚本策略也可用它读取自己或对手的状态。用长度为 `PlatformEffects.Capacity` 的 `StatusView[]` 接收，仅读取返回数量内的项。画面层的 `DuelHud.StatusRow` 只负责图标和显示，新增种类时同步扩展容量与布局。
+[武器效果](../Assets/Duel/Core/WeaponEffects.cs)按动作标识和前一段动作判断触发条件，重组连招时请检查共用的起手与末段。维吉里乌斯常态动作的 1.05 倍只写入内置角色卡，B 模板与短剑本身不附加这项加成。具体强化和流血结算另见 [Passives.cs](../Assets/Duel/Core/Passives.cs) 和[逐段结算](PartnerMechanics.md)。
+
+新效果放在 [PlatformEffects.cs](../Assets/Duel/Core/PlatformEffects.cs) 中，触发后由 `Read` 提供数值和时限。脚本策略也可用它读取自己或对手的状态。用长度为 `PlatformEffects.Capacity` 的 `StatusView[]` 接收，仅读取返回数量内的项。新增种类时核对容量、[图标顺序和悬停说明](../Assets/Duel/Runtime/DuelHud.cs)。弹药已由[独立弹槽](../Assets/Duel/Runtime/DuelHudMagazine.cs)绘制，状态行会跳过它。
 
 ### 定义路线
 
-- 每条路线提供全局唯一的整数 id、名称 name、后续按键 button 和动作列表 beats。cost 表示体力消耗，省略时为 0。button 是后续单次按键，beats 按顺序列出 2 至 8 个模板动作。最后一个必须是终结动作，前面的动作必须可续。普通路线的最晚接段为 W+10，大招为 W+14。
+- 每条路线提供全局唯一的整数 id、名称 name、后续按键 button 和动作列表 beats。cost 表示体力消耗，省略时为 0。button 是后续单次按键，beats 按顺序列出 2 至 8 个模板动作。最后一个必须是终结动作，前面的动作必须可续。普通路线最晚在 `Move.Wind + 10` 帧接段，大招为 `Move.Wind + 14`。这里的 Wind 指前摇帧数。
 - 后方向起手用 direction 为 -1，前方向用 1。命中后分叉用 chord，如 `J+K`，并把共用起手写在 beats[0]。同一个起手目前允许一条双键分叉，分叉额外消耗 cost。两项都省略时表示完美闪避后的派生，每角色最多一条。当前配置闪避派生时会自动显示预知眼。
 - 所有角色统一按实际命中和防守事件蓄力，沿用旧配置时忽略路线奖励。大招需要方向、`"super": true`、intro 和 portrait，每个角色最多一招。旧角色包的正数 marks 仅兼容为大招标记，不再决定消耗。intro 是特写逻辑帧数，portrait 填姿势键名。大招蓄力和消耗绑定在路线。把大招末段直接作为普通动作时也会继承它的倍率，需要单独检查。较慢的普通派生只在实际接上时补足对手的受击时间。长连招仍要检查 120 帧保护上限、墙边追击和末拍前摇。
 - 一次性动作、数值与碰撞定义见 [MoveBook.cs](../Assets/Duel/Core/MoveBook.cs)。[Roster.cs](../Assets/Duel/Core/Roster.cs) 负责按 ID 绑定角色与招式。[FighterPack.cs](../Assets/Duel/Runtime/FighterPack.cs) 将内容文件编译成同一种定义。模板的动作名称和时序可查 [Choreography.cs](../Assets/Duel/Runtime/Choreography.cs)。开发时遇到重复 ID、无效按键或混用不兼容模板会报错。
+
+### 在代码中扩展第二形态
+
+现有 JSON 格式只描述一个形态。要实现形态切换，参考 [Roster.cs](../Assets/Duel/Core/Roster.cs) 中的维吉里乌斯。基础卡把 `nextForm` 指向同一角色编号、同一动作模板的第二张卡，第二张卡不能再串接。每个形态可以有自己的大招、语音库、起手和提示，路线编号仍要全局唯一。
+
+1. 基础卡把单拍变身设为 `super: true, shift: true`。满气时同方向同键的大招优先，否则保留原方向技。切换后根据 `fighter.Kit` 取当前卡，`Roster.Get(fighter.Role)` 始终返回基础卡。
+2. 绽放后的普通手动起手用 `starter: true`。例如 J 首段后按 J 续内出血，改按 K 进入溺死于血中。代码中的单键分叉、单拍变身和专用血刃动作尚未开放给 JSON 卡。
+3. 形态快照、变身后 50% 气力和回气翻倍由 [Fight.cs](../Assets/Duel/Core/Fight.cs) 处理。绽放速度与攻防加成、流血免疫和表现层也读取形态标记。给新角色接入前逐项确认是否共用，并为专属效果添加独立配置。复测左右墙、镜像、暂停和 F3 回放。
 
 ### 替换美术和语音
 

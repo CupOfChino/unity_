@@ -5,27 +5,9 @@ namespace Duel.Core
     // Weapon effects attach to real attack segments, independent of the visual timeline.
     static class WeaponEffects
     {
-        // Spend only when the attack becomes active. A cancelled wind-up costs no ammo.
-        internal static void Swing(ref Fighter f)
-        {
-            if (f.Kit.Weapon != Weapon.Palermo || f.Ammo == 0) return;
-            int spend;
-            switch (f.Skill)
-            {
-                case Skill.Point:
-                case Skill.Twin:
-                case Skill.Thrust:
-                case Skill.Volley:
-                    spend = 1; break;
-                case Skill.Pierce:
-                    spend = f.Prior == Skill.Point ? 1 : 0; break;
-                case Skill.Execute:
-                    spend = Math.Min(f.Ammo, 5); break;
-                default: return;
-            }
-            f.Ammo -= spend;
-            f.ShotAmmo = spend;
-        }
+        // A swing is the unique first active frame, including whiffs and clashes.
+        // Cancellations before that frame and movement never trigger bleeding.
+        internal static void Swing(ref Fighter f) => PlatformEffects.TriggerBleed(ref f);
 
         internal static void OnHit(ref Fighter owner, ref Fighter target, ref Feedback fx)
         {
@@ -60,8 +42,12 @@ namespace Duel.Core
                 case Skill.Impale: tremor = burn = 1; break;
                 case Skill.Execute: tremor = burn = 1; bursts = 3; break;
             }
-            PlatformEffects.Ignite(ref target, burn);
-            PlatformEffects.Shake(ref target, tremor);
+            // Palermo's former burn application now adds the same amount of tremor.
+            PlatformEffects.Shake(ref target, tremor + burn);
+            if (target.Tremor > 0 && (owner.Skill == Skill.Rabbit ||
+                (owner.Skill == Skill.Sever && owner.Prior == Skill.Return) ||
+                owner.Skill == Skill.Volley || owner.Skill == Skill.Impale))
+                target.HotTremor = true;
             PlatformEffects.Burst(ref owner, ref target, bursts, ref fx);
         }
 
@@ -73,6 +59,12 @@ namespace Duel.Core
             int loss = (target.MaxHp * (first ? 2 : 1) + 199) / 200;
             fx.HeatDamage = Math.Min(target.Hp, loss);
             target.Hp -= fx.HeatDamage;
+
+            if (owner.Transformed)
+            {
+                BloodBlade(owner.Skill, ref target);
+                return;
+            }
 
             switch (owner.Skill)
             {
@@ -90,6 +82,38 @@ namespace Duel.Core
                 case Skill.Reprise:
                     PlatformEffects.Ignite(ref target, 1);
                     target.DefenseDown.Apply(EffectSource.Silence, 3); break;
+            }
+        }
+        static void BloodBlade(Skill skill, ref Fighter target)
+        {
+            switch (skill)
+            {
+                case Skill.BloodMoon:
+                    PlatformEffects.Bleed(ref target, 1, false);
+                    PlatformEffects.TriggerBleed(ref target);
+                    break;
+                case Skill.BloodBurst:
+                    target.DefenseDown.Apply(EffectSource.Silence, 3);
+                    PlatformEffects.Bleed(ref target, 2, false);
+                    break;
+                case Skill.BloodNeedles:
+                case Skill.FuneralThree:
+                    PlatformEffects.Bleed(ref target, 2, true);
+                    break;
+                case Skill.BloodLift:
+                case Skill.BloodCleave:
+                case Skill.FuneralRain:
+                case Skill.FuneralEnd:
+                    PlatformEffects.Bleed(ref target, 2, false);
+                    break;
+                case Skill.BloodThrust:
+                case Skill.BloodReturn:
+                case Skill.BloodDash:
+                case Skill.BloodHeavy:
+                case Skill.FuneralOne:
+                case Skill.FuneralTwo:
+                    PlatformEffects.Bleed(ref target, 1, false);
+                    break;
             }
         }
     }

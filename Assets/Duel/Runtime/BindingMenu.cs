@@ -5,16 +5,17 @@ namespace Duel.View
 {
     public sealed class BindingMenu
     {
-        const int Reset=16, Cancel=17, Save=18, Reject=19, Swap=20;
+        public const int Rows=(int)DuelAction.Swap, Reset=(int)DuelAction.Charge+1,
+            Cancel=Reset+1, Save=Reset+2, Reject=Reset+3, Swap=Reset+4;
         static readonly string[] Actions={
-            "向左移动","向右移动","轻击","重击","技能","格挡 / 解控","闪避","训练木桩出刀",
+            "向左移动","向右移动","轻击","重击","技能","格挡 / 解控","闪避","强化 / 长按补给","训练木桩出刀",
             "交换双方","重新开始","显示判定","训练 / 对战","回看本局","轮换玩家角色","轮换对手角色","训练满能量重开"
         };
         static readonly KeyCode[] Keyboard=Array.FindAll((KeyCode[])Enum.GetValues(typeof(KeyCode)),DuelBindings.Allowed);
         public static readonly Rect Entry=new Rect(466,552,320,56);
         public static Rect Area(int index)
         {
-            if(index<Reset) return new Rect(330+(index/8)*480,212+(index%8)*54,460,48);
+            if(index<Reset) return new Rect(330+(index/Rows)*480,206+(index%Rows)*50,460,44);
             if(index<=Save) return new Rect(index==Reset?330:index==Cancel?844:1070,742,200,56);
             return new Rect(index==Reject?580:820,496,200,56);
         }
@@ -72,11 +73,11 @@ namespace Duel.View
             if(Focus>=Reset)
             {
                 if(left || right) Focus=Reset+(Focus-Reset+(left?2:1))%3;
-                else Focus=(Focus==Reset?0:8)+(up?7:0);
+                else Focus=Focus==Reset?(up?Rows-1:0):(up?Reset-1:Rows);
                 return;
             }
-            if(left || right) Focus=(Focus+8)%16;
-            else if(up && Focus%8==0 || down && Focus%8==7) Focus=Focus<8?Reset:Save;
+            if(left || right) Focus=Focus<Rows?Math.Min(Reset-1,Focus+Rows):Focus-Rows;
+            else if(up && Focus%Rows==0 || down && (Focus==Rows-1 || Focus==Reset-1)) Focus=Focus<Rows?Reset:Save;
             else Focus+=down?1:-1;
         }
 

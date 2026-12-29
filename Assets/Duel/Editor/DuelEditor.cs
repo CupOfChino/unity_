@@ -13,6 +13,7 @@ public static class DuelEditor
     public static void Check()
     {
         Debug.Log("[Duel] "+CombatChecks.Run());
+        Debug.Log("[Duel] "+FormChecks.Run());
         Debug.Log("[Duel] Cards: "+CardChecks.Run());
         Debug.Log("[Duel] Keyboard: "+BindingChecks.Run());
         Debug.Log("[Duel] Strategies: "+StrategyChecks.Run());

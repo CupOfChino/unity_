@@ -51,7 +51,16 @@ namespace Duel.Core
             }
             if (self.ManualStep > 0)
             {
-                if (self.Confirm && !self.FullRoute && m.Stop == 3) return held = self.RouteKey;
+                if (self.Confirm && !self.FullRoute && m.Stop == 3)
+                {
+                    var fork=self.ManualStep==1 ? self.Kit.Branch(self.Skill) : null;
+                    if(fork!=null && self.Stamina>=fork.Cost && Roll(2)==0) return held=fork.Chord;
+                    if(self.Manual==Route.Elephant && self.ManualStep==2 && self.Ammo>0)
+                        return held=self.RouteKey|Key.Special;
+                    return held=self.RouteKey;
+                }
+                if (self.Skill==Skill.BloodBurst && !self.Spent && other.Stamina<15 && self.ChargeTicks<16)
+                    return held=Key.L;
                 return held = 0;
             }
             if (self.Confirm && m.Stop == 4 && self.Kit.Branch(self.Skill) != null)
@@ -69,10 +78,11 @@ namespace Duel.Core
             }
             if (self.Free && self.CanResupply && !other.Staggered &&
                 (self.Shield == 0 && self.Kit.BloodShield || self.Kit.Weapon == Weapon.Palermo && self.Ammo <= 2) &&
-                (self.ResupplyTicks > 0 || Math.Abs(self.X - other.X) > 1400))
+                (self.ResupplyTicks > 0 || Math.Abs(self.X - other.X) > 1180))
             {
                 dashTicks = ticks = 0;
-                return held = Key.Guard;
+                if(self.SpecialUsed) return held=0;
+                return held = Key.Special | (self.X<other.X ? Key.Left : Key.Right);
             }
             if (other.Staggered && dashTicks == 0 && self.Stamina >= 15)
             {
@@ -143,7 +153,9 @@ namespace Duel.Core
             if (d > 675 || (d > 392 && roll < 27)) return held = forward;
             if (d < 410 && roll > 89) return held = away;
             if (d < 410 && roll > 79) return held = Key.Guard;
-            return held = d <= 380 && roll < 46 ? Key.J : d < 586 && roll < 70 ? Key.K : Key.L;
+            var start=d <= 380 && roll < 46 ? Key.J : d < 586 && roll < 70 ? Key.K : Key.L;
+            if(self.Ammo>0 && (start==Key.K || (other.Attacking && roll<64))) start|=Key.Special;
+            return held=start;
         }
     }
 }

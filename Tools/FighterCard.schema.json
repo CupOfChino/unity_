@@ -13,7 +13,7 @@
     "light": { "type": "string", "description": "轻击 J 的起手动作。" },
     "heavy": { "type": "string", "description": "重击 K 的起手动作。" },
     "special": { "type": "string", "description": "技能 L 的起手动作。" },
-    "hint": { "type": "string", "description": "操作提示，用 J、K、L 等逻辑键名自动适配改键。" },
+    "hint": { "type": "string", "description": "操作提示，A、D、J、K、L、U、I、W 自动适配改键。组合键用 + 分隔，连续按键用 → 分隔。W 为强化与补给键。" },
     "voices": { "type": "string", "description": "语音库标识，留空可使用无语音的角色。" },
     "stats": { "$ref": "#/$defs/stats" },
     "weapon": { "enum": ["None", "Palermo", "Gladius"], "default": "None" },
@@ -91,12 +91,12 @@
     "linkB": { "anyOf": [{ "$ref": "#/$defs/actionB" }, { "const": "None" }] },
     "stats": {
       "type": "object",
-      "description": "省略整个 stats 时沿用模板。新卡显式配置时写齐生命、攻防等级和速度，攻击力默认 75。",
+      "description": "省略整个 stats 时沿用模板。新卡显式配置时写齐生命、攻防等级和速度，攻击力默认 100。",
       "additionalProperties": false,
       "required": ["maxHp", "attackLevel", "defenseLevel", "speed"],
       "properties": {
         "maxHp": { "type": "integer", "minimum": 1, "maximum": 1000000 },
-        "attackPower": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 75 },
+        "attackPower": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 100 },
         "attackLevel": { "type": "integer", "minimum": 1, "maximum": 10000 },
         "defenseLevel": { "type": "integer", "minimum": 0, "maximum": 10000 },
         "speed": { "type": "integer", "minimum": -90, "maximum": 300 }

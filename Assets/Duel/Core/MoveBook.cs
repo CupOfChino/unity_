@@ -5,7 +5,7 @@ namespace Duel.Core
     [Flags]
     public enum Key : byte
     {
-        None = 0, Left = 1, Right = 2, J = 4, K = 8, L = 16, Guard = 32, Dodge = 64,
+        None = 0, Left = 1, Right = 2, J = 4, K = 8, L = 16, Guard = 32, Dodge = 64, Special = 128,
         Attacks = J | K | L
     }
 
@@ -20,10 +20,14 @@ namespace Duel.Core
         Hare, Rabbit, Round, Twin, Bullet,
         Sentence, Turn, Pursuit, Impale, Execute,
         Road, Backcut, Barrage, Sear, Slice, Brand, Rush, Heel, Plunge,
-        Rebuke, Reprise, Crush
+        Rebuke, Reprise, Crush,
+        Baptism, BloodThrust, BloodReturn, BloodMoon, BloodNeedles, BloodLift,
+        BloodDash, BloodBurst, BloodCleave, BloodHeavy,
+        FuneralOne, FuneralTwo, FuneralThree, FuneralRain, FuneralEnd
     }
 
-    public enum Route { None, Elephant, Rabbit, Bullet, Execution, Silence, Road, Burn, Flow }
+    public enum Route { None, Elephant, Rabbit, Bullet, Execution, Silence, Road, Burn, Flow,
+        Baptism, InternalBleed, Drown, BloodSlash, Funeral }
 
     // All times are simulation ticks. Active starts at Wind and ends before Wind + Active.
     public sealed class Move
@@ -95,7 +99,24 @@ namespace Duel.Core
             new Move("下劈",     13,4,35,300,310,  7412,3,896, 72,19),
             new Move("切入",      6,4,21,248,138,  3353,1,335, 46,12,l:Skill.Reprise),
             new Move("回锋",     11,4,31,286,306,  5118,2,540,126,16,l:Skill.Crush),
-            new Move("压斩",      9,4,26,235,426,  4471,2,442,122,16,l:Skill.Silence)
+            new Move("压斩",      9,4,26,235,426,  4471,2,442,122,16,l:Skill.Silence),
+            // The form change is a cut-in and never has an active swing.
+            new Move("血之洗礼",       1,0, 2,  0,  0,    1,0,  0,  0, 0),
+            // Alternate form values already include the extra form damage.
+            new Move("贴身直刺",       7,4,24,282,235, 4049,1,315, 40,12,Skill.BloodReturn,Skill.BloodNeedles),
+            new Move("换边反刺",      10,4,28,320,280, 4333,2,545,110,16,Skill.BloodMoon,crossAt:6),
+            new Move("暗月离刃",      16,5,38,725,258, 8698,3,998,134,21),
+            new Move("留刃放针",      12,4,33,390,306, 3874,2,242, 56,11,k:Skill.BloodLift),
+            new Move("穿身上挑",      14,4,35,326,354, 7502,3,820,205,23,crossAt:10),
+            new Move("折返直刺",      17,4,36,333,693, 5400,2,355, 47,14,l:Skill.BloodBurst),
+            new Move("牵血引爆",      22,4,43,725,172, 5898,2,520,132,18,l:Skill.BloodCleave),
+            new Move("穿棘回斩",      13,5,36,361,353, 9060,3,958,163,20,crossAt:9),
+            new Move("血刃重斩",      13,4,34,375,304, 7198,3,765,115,16),
+            new Move("血洼",          16,4,33,401,522, 7300,2,359, 70,16,j:Skill.FuneralTwo),
+            new Move("折返低扫",      10,4,28,356,294, 6637,2,355, 76,16,j:Skill.FuneralThree),
+            new Move("血浪反挑",      13,4,34,372,311, 6970,3,498,165,18,j:Skill.FuneralRain),
+            new Move("雨枪与血海",    56,6,81,798,  0,12950,3,452,160,20,j:Skill.FuneralEnd),
+            new Move("葬礼 · 终斩",   28,5,58,449,361,92500,3,998,132,20,crossAt:8)
         };
         internal static int Count => Table.Length;
         public static string Title(Route route) => Roster.RouteOf(route)?.Name ?? "";

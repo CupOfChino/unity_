@@ -19,7 +19,8 @@ namespace Duel.Core
             // Send a fresh chord during the hit stop, then release between beats.
             if(a.Confirm && m.Stop==3)
             {
-                if(a.ManualStep>0) return a.FullRoute?0:a.RouteKey;
+                if(a.ManualStep>0) return a.FullRoute?0:a.RouteKey |
+                    (a.Ammo>0 && (a.Manual==Route.Elephant || a.Manual==Route.Execution) ? Key.Special : 0);
                 if(a.Move.Ender) return 0;
                 var z=a.Kit.Branch(a.Skill);
                 if(z!=null && a.Stamina>=z.Cost) return z.Chord;
@@ -29,7 +30,7 @@ namespace Duel.Core
             }
             if(m.Stop>0) return 0;
             if(a.Free && a.CanResupply && a.Ammo<=2 && !b.Staggered && (a.ResupplyTicks>0 || d>1400))
-            { dashes=0; return Key.Guard; }
+            { dashes=0; return a.SpecialUsed ? Key.None : Key.Special|back; }
             if(a.EarlyCounter && a.RabbitTime>1 && d<820) return Key.J;
             if(!(a.Free || (a.Mode==Motion.Dash && a.Age>=2))) {dashes=0;return 0;}
             // Read the wind-up before choosing a parry, cross-through or quick cut.
@@ -64,7 +65,7 @@ namespace Duel.Core
             if(d<358+bonus && (a.Stamina<20 || (b.Attacking && !b.Spent) || attacks%4==2))
             {attacks++;return Key.J;}
             if(d<570+bonus && a.Stamina>=10 && (a.Stamina<25 || attacks%3!=1 || b.Attacking))
-            {attacks++;return Key.K;}
+            {attacks++;return a.Ammo>0?Key.Special|Key.K:Key.K;}
             if(a.Stamina>=15){attacks++;return Key.L;}
             return front;
         }

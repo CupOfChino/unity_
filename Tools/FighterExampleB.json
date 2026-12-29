@@ -5,7 +5,7 @@
   "hint": "后 + J → J → J  折返     ·     L → K  突刺     ·     蓄满后按 前 + L → L → L  破晓",
   "voices": "",
   "invulnerableFrames": 10,
-  "stats": { "maxHp": 3000, "attackPower": 75, "attackLevel": 93, "defenseLevel": 89, "speed": 0 },
+  "stats": { "maxHp": 3000, "attackPower": 100, "attackLevel": 93, "defenseLevel": 89, "speed": 0 },
   "weapon": "Gladius",
   "bloodShield": true,
   "bloodTears": true,

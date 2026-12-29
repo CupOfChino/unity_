@@ -6,25 +6,25 @@ using UnityEngine;
 
 namespace Duel.View
 {
-    // The first seven indices follow the bits in Duel.Core.Key. Never put physical codes on tape.
+    // The first eight indices follow the bits in Duel.Core.Key. Never put physical codes on tape.
     public enum DuelAction
     {
-        Left, Right, Light, Heavy, Skill, Guard, Dodge, Dummy,
+        Left, Right, Light, Heavy, Skill, Guard, Dodge, Special, Dummy,
         Swap, Restart, Debug, Training, Replay, Player, Opponent, Charge
     }
 
     public sealed class DuelBindings
     {
-        const string Pref = "ProjectDuel.Keyboard.v1";
+        const string Pref = "ProjectDuel.Keyboard.v2", LegacyPref = "ProjectDuel.Keyboard.v1";
         static readonly KeyCode[] Defaults = {
-            KeyCode.A, KeyCode.D, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.U, KeyCode.I, KeyCode.Space,
+            KeyCode.A, KeyCode.D, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.U, KeyCode.I, KeyCode.W, KeyCode.Space,
             KeyCode.Tab, KeyCode.R, KeyCode.F1, KeyCode.F2, KeyCode.F3, KeyCode.F4, KeyCode.F5, KeyCode.F6
         };
         public static int Count => Defaults.Length;
         readonly KeyCode[] codes;
         readonly string[] names = new string[Count];
         readonly Dictionary<string,string> hints = new Dictionary<string,string>();
-        static readonly Regex Tokens = new Regex(@"(?<![A-Za-z0-9_])[ADJKLUI](?![A-Za-z0-9_])");
+        static readonly Regex Tokens = new Regex(@"(?<![A-Za-z0-9_])[ADJKLUIW](?![A-Za-z0-9_])");
 
         public DuelBindings() : this((KeyCode[])Defaults.Clone()) {}
         DuelBindings(KeyCode[] keys)
@@ -56,19 +56,29 @@ namespace Duel.View
         {
             if(string.IsNullOrEmpty(data) || data.Length>Count*5) return new DuelBindings();
             var parts=data.Split(',');
-            if(parts.Length!=Count) return new DuelBindings();
+            bool legacy=parts.Length==Count-1;
+            if(!legacy && parts.Length!=Count) return new DuelBindings();
             var result=new KeyCode[Count];
-            for(int i=0;i<Count;i++)
+            const int special=(int)DuelAction.Special;
+            for(int i=0;i<parts.Length;i++)
             {
                 if(!int.TryParse(parts[i],out int n)) return new DuelBindings();
                 var code=(KeyCode)n;
-                if(!Allowed(code) || Array.IndexOf(result,code,0,i)>=0) return new DuelBindings();
-                result[i]=code;
+                if(!Allowed(code) || Array.IndexOf(result,code)>=0) return new DuelBindings();
+                result[legacy && i>=special?i+1:i]=code;
+            }
+            if(legacy)
+            {
+                // Preserve all sixteen old keys, including W if it was previously bound.
+                foreach(var candidate in new[]{KeyCode.W,KeyCode.E,KeyCode.Q,KeyCode.LeftShift})
+                    if(Array.IndexOf(result,candidate)<0) { result[special]=candidate; break; }
+                if(result[special]==KeyCode.None)
+                    result[special]=Array.Find(Defaults,k=>Array.IndexOf(result,k)<0);
             }
             return new DuelBindings(result);
         }
 
-        public static DuelBindings Load() => Parse(PlayerPrefs.GetString(Pref,""));
+        public static DuelBindings Load() => Parse(PlayerPrefs.GetString(Pref,PlayerPrefs.GetString(LegacyPref,"")));
         public void Save()
         {
             PlayerPrefs.SetString(Pref,Serialize());
@@ -99,7 +109,7 @@ namespace Duel.View
             if(string.IsNullOrEmpty(source)) return "";
             if(!hints.TryGetValue(source,out string s))
             {
-                s=Tokens.Replace(source,m=>names["ADJKLUI".IndexOf(m.Value[0])]);
+                s=Tokens.Replace(source,m=>names["ADJKLUIW".IndexOf(m.Value[0])]);
                 hints.Add(source,s);
             }
             return s;

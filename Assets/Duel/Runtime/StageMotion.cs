@@ -76,6 +76,7 @@ namespace Duel.View
 
         PoseSample Appearance(Fighter f,bool bind,bool touching)
         {
+            if (f.Transformed || f.Transforming) return EgoAppearance(f,bind,touching);
             var pose=bind?(f.Kit.Rig==0?"guard":"edge"):Beat.PoseOf(f);
             bool moving=f.Mode==Motion.Walk || f.Mode==Motion.Dash;
             bool pressing=moving && touching && f.Stride==0 && f.Direction==f.Face;
@@ -110,7 +111,8 @@ namespace Duel.View
                 Spawn("dust",now.X,24,-now.Face,380,-1,0,.89f,18);
             if(prior.sprite!=null)
             {
-                bool passed=now.Crossed && !previous.Crossed;
+                bool passed=now.Crossed && (!previous.Crossed ||
+                    now.Skill==Skill.FuneralEnd && now.Face!=previous.Face);
                 bool branch=previous.Attacking && now.Attacking && previous.Skill!=now.Skill;
                 bool poseChange=prior.sprite!=current.sprite && previous.Mode!=Motion.Idle &&
                     (now.Attacking || previous.Attacking || now.Mode==Motion.Evade);
@@ -144,7 +146,7 @@ namespace Duel.View
                     Echo(middle,prior,8,.62f,true);
                     Spawn("trail",middle.X,152,now.Direction,970,4,0,.86f,11);
                     Spawn("streak",middle.X,146,now.Direction,1150,8,now.Direction*4,.93f,10);
-                    audio.PlayOneShot(sounds["rush"],.51f);
+                    Voice.Sound(sounds["rush"],.51f);
                 }
                 if(passed)
                 {

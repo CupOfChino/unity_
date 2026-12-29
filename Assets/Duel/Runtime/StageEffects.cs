@@ -145,6 +145,7 @@ namespace Duel.View
         {
             var prior=actor==1?last1:last2;
             if(!f.Attacking || f.Age>=f.Move.Wind || prior.Skill==f.Skill && prior.Age==f.Age)return;
+            if (egoParts.ContainsKey(f.Skill) || f.Transforming) return;
             windingBody=actor;
             int before=f.Move.Wind-f.Age;
             if(f.Kit.Rig==0)
@@ -218,6 +219,7 @@ namespace Duel.View
         }
         void Swing(Skill skill,Fighter f,Fighter other,Feedback e)
         {
+            if (egoParts.ContainsKey(skill) || skill==Skill.Baptism) return;
             int dir=MoveBook.Passes(skill) && f.Confirm ? e.Direction:f.Face;
             int target=f.Confirm?other.X:f.X+dir*Mathf.Min(f.Move.Reach,220);
             if(f.Kit.Rig==0) ValStrike(skill,f,target,dir,f.Confirm);
@@ -228,7 +230,7 @@ namespace Duel.View
                         VergCue(c,dir==f.Face?f.X:target-dir*150,target,dir,f.Confirm,c.delay);
                 if(skill==Skill.Silence && f.Confirm)launch=14;
             }
-            audio.PlayOneShot(sounds[Beat.Of(skill).Sound],.52f);
+            Voice.Sound(sounds[Beat.Of(skill).Sound],.52f);
         }
     }
 }

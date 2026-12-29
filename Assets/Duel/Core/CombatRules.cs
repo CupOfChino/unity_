@@ -50,8 +50,11 @@ namespace Duel.Core
 
     public partial struct Fighter
     {
-        public int InvulnerableFrames => Kit.IFrames;
-        public bool Dodging => Mode == Motion.Evade && Age >= 1 && Age <= InvulnerableFrames;
+        // Snapshot the eye before a dodge. Spending its last layers can never shorten
+        // that same dodge or retroactively deny the earned follow-up.
+        public int InvulnerableFrames => Role == Role.Val
+            ? ((Mode == Motion.Evade ? Foresaw : !EyeHot) ? 13 : 10) : Kit.IFrames;
+        public bool Dodging => Mode == Motion.Evade && Age >= (Foresaw ? 0 : 1) && Age <= InvulnerableFrames;
         public bool EarlyCounter => Mode == Motion.Evade && Age >= 11 &&
             (Perfect || (Crossed && !CancelledAttack));
         public bool Staggered => Mode == Motion.Stagger;
@@ -89,16 +92,24 @@ namespace Duel.Core
 
         // Whole groups of three toward zero. Round once after all damage factors.
         public static int Damage(FighterStats source, FighterStats target, Move move, int scale = 100, int bonus = 100) =>
-            Damage(source.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, false);
+            Damage(source.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, 100);
 
-        public static int Damage(in Fighter source, in Fighter target, Move move, int scale = 100, int bonus = 100) =>
-            Damage(source.Kit.Stats.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, source.ShotAmmo > 0);
+        public static int Damage(in Fighter source, in Fighter target, Move move, int scale = 100, int bonus = 100)
+        {
+            // The W bonus is part of the adjusted move. Heart affects direct damage only.
+            int percent = source.Role == Role.Verg ? 110 : 100;
+            if (source.Skill == Skill.BloodBurst && source.ChargeTicks >= 16) percent = percent * 6 / 5;
+            return Damage(source.Kit.Stats.AttackPower, source.AttackLevel - target.DefenseLevel, move, scale, bonus, percent);
+        }
 
-        static int Damage(int power, int gap, Move move, int scale, int bonus, bool fired)
+        static int Damage(int power, int gap, Move move, int scale, int bonus, int percent)
         {
             int level = Math.Max(0, 100 + gap / 3);
-            return (int)((long)power * move.Multiplier * scale * bonus * level * (fired ? 11 : 10) /
-                (Move.MultiplierScale * 10000000L));
+            // Only the built-in guide can combine Heart and a charged blood slash.
+            // Reduce the common percentage denominator before multiplying large card values.
+            long total = (long)power * move.Multiplier * scale * bonus * level;
+            return (int)((total / 100 * percent + total % 100 * percent / 100) /
+                (Move.MultiplierScale * 1000000L));
         }
 
         public const int DashCost = 8, EvadeCost = 20, StunLimit = 120;
@@ -171,7 +182,8 @@ namespace Duel.Core
             f.Stamina = Math.Min(100, f.Stamina + 8);
             f.Style.Earn(f.CancelledAttack ? 90 : 32);
             f.Riposte = 34 - f.Age;
-            if (f.Kit.Evasion != null) f.RabbitTime = 48 - f.Age;
+            if (f.Kit.Evasion != null && (f.Role != Role.Val || f.Foresaw)) f.RabbitTime = 48 - f.Age;
+            if (f.Foresaw) PlatformEffects.SpendEye(ref f, 6);
             return true;
         }
 
@@ -180,6 +192,7 @@ namespace Duel.Core
             f.RabbitTime = 0;
             bool cancel = f.Attacking;
             Enter(ref f, Motion.Evade, 20);
+            f.Foresaw = f.Role == Role.Val && !f.EyeHot;
             f.CancelledAttack = cancel;
             f.EvadeOrigin = f.X;
             f.Direction = dir == 0 ? -f.Face : dir;

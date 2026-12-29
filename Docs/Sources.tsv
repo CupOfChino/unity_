@@ -409,3 +409,92 @@ mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus
 mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_heat.png	buff_heat.png	a850812af57907b9228227763d7f9fbb29c61ddb
 mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_bloodshield.png	buff_bloodshield.png	b727fb6810bda99c153da8a8e6f37ee28f700a0d
 mods/boss战 瓦伦希娜/resource/sound/震颤引爆.ogg	tremor_burst.ogg	00ab63ea75c15ba1e2aa9783d1865acd4d739c3a
+mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/BuffIcon/valenna_eye_charge_icon.png	buff_eye.png	63698044c37f9cc3b205b693a9d3871886fde23b
+mods/boss战 瓦伦希娜/Project_Depersonal/Assets/Resources/Texture/BuffIcon/valenna_eye_overheat_icon.png	buff_eyehot.png	3b7670ed6f8cb52ed2e18d09fe2c6019f0924923
+mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_scorchtremor.png	buff_hottremor.png	6796264a70160af49878c7d0c9e29f7a8edfac76
+mods/维吉尔/Project_Depersonal/Assets/Resources/Texture/BuffIcon/vg945_baptism.png	buff_baptism.png	062a8dbcae31bfdaa3fcf97b6bd1bd91f26e5f6b
+mods/维吉尔/Project_Depersonal/Assets/Resources/Texture/BuffIcon/vg945_blind.png	buff_blind.png	07e9e27deb12e29a8db251e2682bbcfcd48fbcdc
+mods/维吉尔/Project_Depersonal/Assets/Resources/Texture/BuffIcon/vg945_heart.png	buff_heart.png	b37a333f728ca9396e38fd73dfecb47367c2a53f
+mods/里恩/resource/状态图标/通用状态/流血.png	buff_bleed.png	536ec583f1d91950c186047b51abc5dbadd3dfa1
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/index.json	7e2a4b53bdbbe85d11a6de53a35311de7fb0d8e6
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet00.png	d5022da6e836cb6ee25076e063757f247d6ea0da
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet01.png	d9e5a911a5d47600fe7c2d662f59f5a1e3cfb5a4
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet02.png	1c2886d959600322aa5ca3df4390449c3004558c
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet03.png	f0dd0a9f2a2809b5267f2ff9eed96e27e72f400a
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet04.png	940d4fbbf72d290a5aae5089d6d344f7490f0a83
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet05.png	9e489e03e47851dbb93aae975edfbc269f5e29a2
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet06.png	142b85de557a04d740dc58c452407d957a15e838
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet07.png	e205df688468cc8a6ff9ed31894420572868a9d8
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet08.png	2d810a07374ea97a23cabea1779938e5318a646c
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet09.png	d06e89d66ea7ae99f0ae8333da2a590019387090
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet10.png	5beaf8fbfcc82204959adb76d6bcc7af62e938bd
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet11.png	61ca24b4ae7283655bc47a14dc9f1421e9a55851
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet12.png	bc5c86cda39745b327e9fcee00ff4c53c1dfdb0f
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet13.png	87c8f1eb83a2cb1078d81fe1f282683b97ddd2c3
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet14.png	1ae0a668e884b00224c27a12cd4b8baf4382ca62
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet15.png	e89a8bb14a3fd89a51e382f603ed510c5c95773f
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet16.png	2e7f509723e200d8e6e606ab29fc977ae741d0d5
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet17.png	644908e7ff1bc38ab71f9ea25dd418b46e29608d
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet18.png	b2810ab6c34f5ade9cb3aa95b5f93a897e9e5d11
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet19.png	623814990e74c432e8c7d865313e0c7445ebe746
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet20.png	4e4e74bd1f5ed4ca75e4b4c074c6d3b6a2709e24
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet21.png	1089cb3d907af4949c4f03bcf7470ade471c5ab0
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet22.png	c33916cabd98f1b57bb29961425008e8f3890346
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet23.png	e84601973e7ca15b1113f284c0d0ffbda5ca2f60
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet24.png	7e07f7382c7f1577b6b81f591a88db91e20dc09e
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet25.png	b89575b269cdd7fc7b99628fd881185a63d705be
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet26.png	787a54c9ef275b964d2b101e300fe98f20c72982
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet27.png	105cb2f2c34dbb092e24b84823c2cbf233c1788f
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet28.png	899bc61eb74bea58b372d860416019c28385506f
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet29.png	f5d42561e4d3678a8bfaf98bf693700fb7a5ed08
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet30.png	17c44d27225e523a17ee49125153f47cef336803
+mods/维吉尔/resource @ ed5bd2d9 via Tools/ImportEgo.cjs	Ego/sheet31.png	476d122cbd0512be11f41907e8e8a78eb147063f
+mods/boss战 瓦伦希娜/resource/execution-ready/valenna_ready_front.png	Ego/valenna_ready_front.png	19f037a3f0afefed966a128d9cbd6dd97071aaa7
+mods/boss战 瓦伦希娜/resource/execution-ready/valenna_ready_rear.png	Ego/valenna_ready_rear.png	86a1ffb04180e3cc0c34befb4056658169b95c01
+mods/boss战 瓦伦希娜/resource/execution-ready/valenna_ready_weapon.png	Ego/valenna_ready_weapon.png	52d2c903b19fa3f5f4f6eccf47fa8c8566358cc4
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/01 穿身反刺.ogg	Sound/blood01.ogg	d97d702270262fe64f2e02c2a003de91fa1344d8
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/02 血枪贯穿.ogg	Sound/blood02.ogg	38568f9a80fae87eff6659f2a33a0d93a0ece2cb
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/03 暗月离刃.ogg	Sound/blood03.ogg	712c516168793f128086da1384190c41fe65e4ff
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/04 迎面折斩.ogg	Sound/blood04.ogg	4b5ed8f9e5a00854c7398531460c28414f9af8c6
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/05 反手穿刺.ogg	Sound/blood05.ogg	58c7d5fc78d53ff922719df669d4ead80cd90bbb
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/06 聚血.ogg	Sound/blood06.ogg	f29f942bb0b47c548b13d3a6dd3ecb2e7d87acba
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/07 交叉血线.ogg	Sound/blood07.ogg	11bd87a35acb3b70fa5c5886f86335ea1c6b3538
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/08 血球引爆.ogg	Sound/blood08.ogg	0a8bb412d588954112caac905e3da4295b2de23d
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/09 血棘穿身.ogg	Sound/blood09.ogg	146a9a066f1facc4ded35141b8460d9e3534c8ce
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/10 贯入.ogg	Sound/blood10.ogg	bec4117d6ecd3dea32cccc5b5bab6924cc446c17
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/11 留刃连刺.ogg	Sound/blood11.ogg	9471053e866a5ca3d2f15683a76196e3e572b294
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/12 卷血斩出.ogg	Sound/blood12.ogg	9dea1dd114aac91d04f704c4d870909e66887bd4
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/13 铺血起斩.ogg	Sound/blood13.ogg	e75195f8737a0f16350a5aee4b0161bbcf945fd6
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/14 旋身.ogg	Sound/blood14.ogg	5dc5423c14099f37c05e65285153981ce65fedb9
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/15 反挑.ogg	Sound/blood15.ogg	f83ba3c0f9ff71a330a11baccaff3f543066c682
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/16 悬血.ogg	Sound/blood16.ogg	ffb96ea478bf55167fbfa8e46475126e09ddc0aa
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/17 化锥落雨.ogg	Sound/blood17.ogg	1d4499c656014419960724ef9432694efc7b716a
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/18 血海劈落.ogg	Sound/blood18.ogg	400200dd12098769760f0cf8d408694bdda8d631
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/19 血海折返.ogg	Sound/blood19.ogg	e7fc80e5b6d90c49cafd986b2757d950d1255191
+mods/维吉尔/resource/sound/维吉里乌斯/血之洗礼/20 终斩.ogg	Sound/blood20.ogg	efa0d571abfa8ce780bdecb2f9abb51e2b878a68
+mods/维吉尔/resource/sound/维吉里乌斯/变身/血之洗礼-起势.ogg	Sound/blood00.ogg	4ad2d091e564e702acbb87e74e1dd1ec27aaf60c
+mods/维吉尔/resource/sound/维吉里乌斯/变身/9SV-BAT10-08-战中混音.ogg	Voice/g-baptism.ogg	d5cc379d11c6e41df36e2e7a55061fb72e4532fa
+mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-03-2.ogg	Voice/g-03-2.ogg	9c2d7d7bd9165c0e61bc063723dcfd910015dece
+mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-03-3.ogg	Voice/g-03-3.ogg	3ac64321b80ece2b4700d3aff704e479a0aa9daa
+mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-04-1.ogg	Voice/g-04-1.ogg	755c92ec06f5f9f2e97f08066db858ba92724eba
+mods/维吉尔/resource/sound/维吉里乌斯/战斗语音/9SV-BAT10-04-3.ogg	Voice/g-04-3.ogg	30a25cdee974a6877b93752af1c24723bbdfdbba
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_01.png	Ego/Heart/xin_glow_01.png	c980b4d0c8f8f3b9598471fd65a092ae3cf9ccba
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_02.png	Ego/Heart/xin_glow_02.png	ac60ff4ff645a5fc7b12ce2101bdcf92635283bb
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_03.png	Ego/Heart/xin_glow_03.png	5667fc24e08e0861a7e2e4fa7e7f7f26cd3a51f3
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_04.png	Ego/Heart/xin_glow_04.png	a7a8f037f0e2e711100a13b4b293bd29c93e2912
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_05.png	Ego/Heart/xin_glow_05.png	c6537ad182ed91502afe0de5b0b026505ec42135
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_06.png	Ego/Heart/xin_glow_06.png	8f581596b212435f6ff6fa0e99b5afdd45e95a33
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_07.png	Ego/Heart/xin_glow_07.png	112b7faf5896d628b3d052ad2559407d80c85674
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_08.png	Ego/Heart/xin_glow_08.png	ac92476617e6f05c6d5dd098e971df4999d77d9e
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_09.png	Ego/Heart/xin_glow_09.png	9d19f545662d8f295207b9f5df978faa1aec19f8
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_10.png	Ego/Heart/xin_glow_10.png	b4173b27420be6db9a566c3706db415e66a79837
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_11.png	Ego/Heart/xin_glow_11.png	0c393397e883f50fb4f4263c9a8bc76353c51f6f
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_12.png	Ego/Heart/xin_glow_12.png	936e834cdb4242ae3f0ed0d10984183545f9fa27
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_13.png	Ego/Heart/xin_glow_13.png	a6610fa95437b6f1fc1e89e8de3a78e0d0d9fe50
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_14.png	Ego/Heart/xin_glow_14.png	16f0dd9db3b6a84ae7d63395b72fdc9d23ba6fe6
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_15.png	Ego/Heart/xin_glow_15.png	cd92a15f9fda991d22878d50f6af899b053e8417
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_16.png	Ego/Heart/xin_glow_16.png	d232ac6c227cca3dc27de4b95381103dd4d06be2
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_17.png	Ego/Heart/xin_glow_17.png	924720a9fd0d34831f1eb505318300f9aa97a275
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_18.png	Ego/Heart/xin_glow_18.png	f32e076471f3c9b01ed3ee0a60a1ea069057e9ee
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_19.png	Ego/Heart/xin_glow_19.png	22a04372f13380bb4b27e96d5d1c3a69fe85a7b3
+mods/维吉尔/resource/vfx/vergilius/glow/xin_glow_20.png	Ego/Heart/xin_glow_20.png	639016a6758e4bd9da11fe60bf5feb1d669e7fcf

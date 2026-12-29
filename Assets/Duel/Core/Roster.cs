@@ -13,18 +13,19 @@ namespace Duel.Core
         public readonly int Direction, Cost, Intro;
         public readonly ReadOnlyCollection<Skill> Beats;
         public readonly string Portrait;
-        public readonly bool Super;
-        public bool Dodge => Chord == 0 && Direction == 0;
+        public readonly bool Super, Starter, Shift;
+        public bool Dodge => !Starter && Chord == 0 && Direction == 0;
         public Technique(Route id, string name, Key button, Skill[] beats, int direction = 0,
-            Key chord = 0, int cost = 10, bool super = false, int intro = 0, string portrait = "")
+            Key chord = 0, int cost = 10, bool super = false, int intro = 0, string portrait = "", bool starter = false, bool shift = false)
         {
             Id=id; Name=name; Button=button; Chord=chord; Direction=direction;
             Cost=cost; Super=super;
-            Intro=intro; Portrait=portrait;
+            Intro=intro; Portrait=portrait; Starter=starter; Shift=shift;
             Beats=Array.AsReadOnly((Skill[])beats.Clone());
-            if (id==0 || Beats.Count<2 || Beats.Count>8 || cost<0 || cost>100 ||
+            if (id==0 || Beats.Count>8 || (Shift ? !Super || Beats.Count!=1 : Beats.Count<2) ||
+                (Starter && (direction!=0 || chord!=0 || Super)) || cost<0 || cost>100 ||
                 (button!=Key.J && button!=Key.K && button!=Key.L) || direction< -1 || direction>1 ||
-                (chord!=0 && (direction!=0 || (chord!=(Key.J|Key.K) && chord!=(Key.K|Key.L) && chord!=(Key.J|Key.L)))) ||
+                (chord!=0 && (direction!=0 || (chord!=button && chord!=(Key.J|Key.K) && chord!=(Key.K|Key.L) && chord!=(Key.J|Key.L)))) ||
                 (Super && (intro<=0 || direction==0 || portrait.Length==0)))
                 throw new ArgumentException("Invalid technique "+name);
         }
@@ -41,16 +42,21 @@ namespace Duel.Core
         public readonly Weapon Weapon;
         public readonly Skill Light, Heavy, Special;
         public readonly Technique Ultimate, Evasion;
+        // Forms share a roster slot and retain the same per-match resource snapshot.
+        public readonly FighterKit NextForm;
         public readonly ReadOnlyCollection<Technique> Routes;
         public readonly FighterStats Stats;
         readonly Move[] moves;
         public FighterKit(Role id, string name, int rig, string voices, string hint,
             Skill light, Skill heavy, Skill special, Technique[] routes, int frames=10,
             bool future=false, bool barrier=false, FighterStats stats=null, SkillOverride[] skills=null,
-            Weapon weapon=Weapon.None, bool bloodShield=false, bool bloodTears=false)
+            Weapon weapon=Weapon.None, bool bloodShield=false, bool bloodTears=false, FighterKit nextForm=null)
         {
             Id=id; Name=name; Rig=rig; VoiceBank=voices; Hint=hint;
             Light=light; Heavy=heavy; Special=special; Routes=Array.AsReadOnly((Technique[])routes.Clone());
+            NextForm=nextForm;
+            if(nextForm!=null && (nextForm.Id!=id || nextForm.Rig!=rig || nextForm.NextForm!=null))
+                throw new ArgumentException("Invalid form for "+name);
             IFrames=frames; Future=future; Barrier=barrier;
             if((weapon==Weapon.Palermo && rig!=0) || (weapon==Weapon.Gladius && rig!=1) || (barrier && bloodShield))
                 throw new ArgumentException("Incompatible equipment "+name);
@@ -93,9 +99,10 @@ namespace Duel.Core
                 }
                 if(t.Super) { if(Ultimate!=null) throw new ArgumentException(name); Ultimate=t; }
                 if(t.Dodge) { if(Evasion!=null) throw new ArgumentException(name); Evasion=t; }
-                if(!commands.Add(t.Chord!=0?"c"+(int)t.Beats[0]:t.Direction+"/"+t.Button))
+                if(!commands.Add(t.Chord!=0?"c"+(int)t.Beats[0]:(t.Shift?"shift":t.Direction+"/"+t.Button)))
                     throw new ArgumentException("Duplicate command "+name);
             }
+            if((Ultimate?.Shift ?? false)!=(NextForm!=null)) throw new ArgumentException("Missing form or change command "+name);
             // Also reject a bad edge or cycle in an equipped but currently unused skill.
             if(skills!=null) foreach(var change in skills) Visit(change.Skill);
         }
@@ -103,7 +110,7 @@ namespace Duel.Core
         void CheckRig(Skill skill)
         {
             bool valid=Rig==0 ? skill>=Skill.Cut && skill<=Skill.Sever || skill>=Skill.Tusk && skill<=Skill.Execute :
-                Rig==1 && (skill>=Skill.Scorch && skill<=Skill.Gouge || skill>=Skill.Road && skill<=Skill.Crush);
+                Rig==1 && (skill>=Skill.Scorch && skill<=Skill.Gouge || skill>=Skill.Road && skill<=Skill.Crush || (Id==Role.Verg && skill>=Skill.Baptism && skill<=Skill.FuneralEnd));
             if(!valid) throw new ArgumentException("Incompatible skill "+Name+" / "+skill);
         }
 
@@ -118,11 +125,20 @@ namespace Duel.Core
             }
             return null;
         }
+        public Route Command(int dir, Key key, bool charged)
+        {
+            if(charged && Ultimate!=null && dir==Ultimate.Direction && key==Ultimate.Button) return Ultimate.Id;
+            Route route=Select(dir,key);
+            if(route!=0 && !Roster.RouteOf(route).Super) return route;
+            foreach(var t in Routes)
+                if(t.Starter && t.Button==key) return t.Id;
+            return Route.None;
+        }
         public Route Select(int dir, Key key)
         {
             if(dir!=0 && key!=0)
                 for(int i=0;i<Routes.Count;i++)
-                    if(Routes[i].Direction==dir && Routes[i].Button==key) return Routes[i].Id;
+                    if(!Routes[i].Shift && Routes[i].Direction==dir && Routes[i].Button==key) return Routes[i].Id;
             return Route.None;
         }
     }
@@ -139,11 +155,17 @@ namespace Duel.Core
         {
             if(kits.ContainsKey(kit.Id)) throw new ArgumentException("Duplicate fighter "+kit.Name);
             var local=new HashSet<Route>();
-            foreach(var t in kit.Routes)
+            foreach(var t in Commands(kit))
                 if(!local.Add(t.Id) || (routes.TryGetValue(t.Id,out var prior) && prior!=t))
                     throw new ArgumentException("Duplicate technique "+t.Id);
-            foreach(var t in kit.Routes) routes[t.Id]=t;
+            foreach(var t in Commands(kit)) routes[t.Id]=t;
             kits.Add(kit.Id,kit); order.Add(kit.Id);
+        }
+
+        static IEnumerable<Technique> Commands(FighterKit baseForm)
+        {
+            for(var kit=baseForm;kit!=null;kit=kit.NextForm)
+                foreach(var route in kit.Routes) yield return route;
         }
 
         // Scale only this card, once at registration. Shared B moves stay available to other packs.
@@ -169,14 +191,29 @@ namespace Duel.Core
                     new Technique(Route.Execution,"处置",Key.J,new[]{Skill.Sentence,Skill.Turn,Skill.Pursuit,Skill.Impale,Skill.Execute},
                         direction:-1,cost:20,super:true,intro:42,portrait:"finish_back2")
                 },13,true,false,stats:FighterStats.Valencina,weapon:Weapon.Palermo));
+            var blood = new FighterKit(Role.Verg,"维吉里乌斯 · 血之洗礼",1,"ego",
+                "J J J  内出血    ·    J K K  溺死于血中    ·    K  重斩    ·    L L L  望血斩（第 2 段可蓄力）",
+                Skill.BloodThrust, Skill.BloodHeavy, Skill.BloodDash,new[] {
+                    new Technique(Route.InternalBleed,"内出血",Key.J,
+                        new[]{Skill.BloodThrust,Skill.BloodReturn,Skill.BloodMoon},cost:5,starter:true),
+                    new Technique(Route.Drown,"溺死于血中",Key.K,
+                        new[]{Skill.BloodThrust,Skill.BloodNeedles,Skill.BloodLift},chord:Key.K),
+                    new Technique(Route.BloodSlash,"望血斩",Key.L,
+                        new[]{Skill.BloodDash,Skill.BloodBurst,Skill.BloodCleave},cost:15,starter:true),
+                    new Technique(Route.Funeral,"为死去的血魔举办的葬礼",Key.J,
+                        new[]{Skill.FuneralOne,Skill.FuneralTwo,Skill.FuneralThree,Skill.FuneralRain,Skill.FuneralEnd},
+                        direction:-1,cost:20,super:true,intro:48,portrait:"guard")
+                },stats:FighterStats.Vergilius,weapon:Weapon.Gladius,bloodShield:true,bloodTears:true);
             Register(new FighterKit(Role.Verg,"维吉里乌斯",1,"verg",
                 "后 + J  我将开拓道路     ·     后 + K  烧灼穿刺     ·     前 + L  追随流向     ·     J → K+L → L → L  闭嘴",
                 Skill.Scorch,Skill.Burn,Skill.Flow,new[] {
                     new Technique(Route.Silence,"闭嘴",Key.L,new[]{Skill.Scorch,Skill.Reprise,Skill.Crush,Skill.Silence},chord:Key.K|Key.L),
                     new Technique(Route.Road,"我将开拓道路",Key.J,new[]{Skill.Road,Skill.Backcut,Skill.Barrage},-1,cost:5),
                     new Technique(Route.Burn,"烧灼穿刺",Key.K,new[]{Skill.Sear,Skill.Slice,Skill.Brand},-1),
-                    new Technique(Route.Flow,"追随流向",Key.L,new[]{Skill.Rush,Skill.Heel,Skill.Plunge},1,cost:15)
-                },stats:FighterStats.Vergilius,skills:VergiliusMoves(),weapon:Weapon.Gladius,bloodShield:true,bloodTears:true));
+                    new Technique(Route.Flow,"追随流向",Key.L,new[]{Skill.Rush,Skill.Heel,Skill.Plunge},1,cost:15),
+                    new Technique(Route.Baptism,"血之洗礼",Key.J,new[]{Skill.Baptism},direction:-1,cost:0,
+                        super:true,intro:222,portrait:"guard",shift:true)
+                },stats:FighterStats.Vergilius,skills:VergiliusMoves(),weapon:Weapon.Gladius,bloodShield:true,bloodTears:true,nextForm:blood));
         }
     }
 }

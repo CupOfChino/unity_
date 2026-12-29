@@ -91,7 +91,7 @@ namespace Duel.View
                 p.tint=i%2==0 ? new Color(1,.31f,.08f,.94f) : new Color(1,.8f,.37f,.81f);
                 Show(p);
             }
-            audio.PlayOneShot(sounds["launch"],.60f);
+            Voice.Sound(sounds["launch"],.60f);
         }
 
         void Rays(float x,int target,int dir,float width)

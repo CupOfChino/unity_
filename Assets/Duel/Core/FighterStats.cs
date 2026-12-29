@@ -5,7 +5,7 @@ namespace Duel.Core
     // Immutable card values. Live HP, cooldowns and platform buffs stay in Fighter snapshots.
     public sealed class FighterStats
     {
-        public const int DefaultAttackPower=75;
+        public const int DefaultAttackPower=100;
         public readonly int MaxHp, AttackPower, AttackLevel, DefenseLevel, Speed;
 
         public static readonly FighterStats Valencina=new FighterStats(3000,77,79);

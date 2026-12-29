@@ -41,7 +41,8 @@ namespace Duel.View
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
             cam.transform.rotation = Quaternion.identity;
-            bg = Renderer("Hall", -10);
+            // Fully layered blood rain has both scenery and two ranks of moving blades.
+            bg = Renderer("Hall", -128);
             bg.sprite = Load("Hall");
             // Place the hall once in world space. Panning reveals more of the same continuous floor.
             float roomScale=(Fight.Width+144f)/bg.sprite.rect.width;
@@ -70,6 +71,7 @@ namespace Duel.View
             SetupEffects();
             SetupMotion();
             SetupCostumes();
+            SetupEgo();
             SetupEchoes();
             SetupMarks();
             sounds.Add("tremor",Resources.Load<AudioClip>("Duel/tremor_burst"));
@@ -105,6 +107,7 @@ namespace Duel.View
             foreach(var p in particles) { p.duration=0; p.renderer.enabled=false; }
             doubles[0].Reset(); doubles[1].Reset();
             ClearMarks();
+            ClearEgo();
             audio.Stop(); Voice.Reset();
         }
 
@@ -117,17 +120,19 @@ namespace Duel.View
             bool denied=prior.IsSuper && !prior.Spent && (blocked || interrupted);
             if(denied) Voice.Interrupt();
             Voice.Tick(m,e);
-            if(e.Bursts>0) audio.PlayOneShot(sounds["tremor"],.65f*(1f+.125f*Math.Min(4,e.Bursts-1)));
+            if(e.Bursts>0) Voice.Sound(sounds["tremor"],.65f*(1f+.125f*Math.Min(4,e.Bursts-1)));
             if(m.Intro>0)
             {
                 var actor=m.IntroSide>0?m.P1:m.P2;
-                if(m.Intro==actor.Kit.Ultimate.Intro) audio.PlayOneShot(sounds["counter"],.43f);
+                if(m.Intro==actor.Kit.Ultimate.Intro) Voice.Sound(sounds["counter"],.43f);
                 return;
             }
             if (NoticeTime>0) NoticeTime--;
-            if (launch>0 && --launch==0) audio.PlayOneShot(sounds["launch"],.55f);
+            if (launch>0 && --launch==0) Voice.Sound(sounds["launch"],.55f);
             AdvanceEffects(m);
             UpdateMarks(m);
+            TrackEgo(0,m.P1,m.P2,last1);
+            TrackEgo(1,m.P2,m.P1,last2);
             contrast*=.86f;
             Winding(m.P1,1); Winding(m.P2,2);
             Fuse(m.P1,m.P2,last1); Fuse(m.P2,m.P1,last2);
@@ -141,13 +146,13 @@ namespace Duel.View
             {
                 Notice=e.Cancels==1?"闪避取消":e.Cancels==2?"对手  ·  闪避取消":"双方  ·  闪避取消";
                 NoticeTime=30;
-                audio.PlayOneShot(sounds["rush"],.32f);
+                Voice.Sound(sounds["rush"],.32f);
             }
             if(e.Pass!=0)
             {
                 Notice=e.Pass==2?"交 错":e.Pass>0?"闪身  ·  绕背":"对手  ·  绕背";
                 NoticeTime=25;
-                audio.PlayOneShot(sounds["rush"],.34f);
+                Voice.Sound(sounds["rush"],.34f);
             }
             if(e.PerfectDodges!=0)
             {
@@ -156,8 +161,8 @@ namespace Duel.View
                 Notice=(first?"":"对手  ·  ")+(dodger.CancelledAttack?"完美取消  ·  碎影":"完美闪避  ·  碎影");
                 NoticeTime=36;
                 contrast=.86f; shake=8; zoom=.068f;
-                audio.PlayOneShot(sounds["counter"],.46f);
-                audio.PlayOneShot(sounds["cut"],.29f);
+                Voice.Sound(sounds["counter"],.46f);
+                Voice.Sound(sounds["cut"],.29f);
             }
             shake*=.77f; zoom*=.86f;
             if(e.Kind!=Contact.Clash && e.Kind!=Contact.Parry)
@@ -182,8 +187,8 @@ namespace Duel.View
                     Spawn("streak",e.X+dir*210,center,dir,935,7,dir*5,.63f,11);
                     Spawn("dust",e.X+dir*370,38,dir,680,-1,0,.95f,23,6);
                 }
-                audio.PlayOneShot(sounds["heavy"],.52f);
-                audio.PlayOneShot(sounds["counter"],.36f);
+                Voice.Sound(sounds["heavy"],.52f);
+                Voice.Sound(sounds["counter"],.36f);
                 return;
             }
             bool steel=e.Kind==Contact.Clash || e.Kind==Contact.Parry;
@@ -197,6 +202,12 @@ namespace Duel.View
             if (steel || hard) Spawn("flare",e.X,height,1,steel?405:210,8);
             Fighter source=e.Source>0?m.P1:m.P2;
             var victim=e.Source>0?m.P2:m.P1;
+            if(e.HotBurst && e.Bursts>0)
+            {
+                Spawn("heat",victim.X,height,e.Direction,790,-1,0,.95f,19);
+                Spawn("flare",victim.X,height,e.Direction,360,8,0,.82f,10);
+                Spawn("spark",victim.X,height,e.Direction,610,7,48,.99f,17);
+            }
             if(source.IsSuper && source.FullRoute && source.Confirm)
             {
                 zoom=.36f; contrast=.75f; shake=18;
@@ -220,8 +231,8 @@ namespace Duel.View
                 Spawn("spark",e.X,height,-1,840,9,80,.92f,21);
                 Native(val.Tracks(885121)[3],e.X,24,m.P1.Kit.Rig==0?m.P1.Face:m.P2.Face,.73f,0,.9f);
             }
-            if (steel) audio.PlayOneShot(sounds["heavy"],.54f);
-            else if(m.Stop!=14) audio.PlayOneShot(sounds["impact"],e.Kind==Contact.Block?.16f:.31f);
+            if (steel) Voice.Sound(sounds["heavy"],.54f);
+            else if(m.Stop!=14) Voice.Sound(sounds["impact"],e.Kind==Contact.Block?.16f:.31f);
             switch(e.Kind)
             {
                 case Contact.Clash: Notice = e.Source==0 ? "拼   刀" : e.Source>0 ? "拼刀  ·  我方占优" : "拼刀  ·  对手占优"; break;
@@ -260,6 +271,10 @@ namespace Duel.View
             var finisher=m.P1.IsSuper?m.P1:m.P2;
             float punch=finisher.IsSuper && finisher.FullRoute && !finisher.Spent
                 ? Mathf.SmoothStep(0,.39f,finisher.Age/(float)finisher.Move.Wind) : 0;
+            if(finisher.Skill==Skill.FuneralRain && finisher.Attacking)
+                punch=Mathf.SmoothStep(0,.26f,finisher.Age/36f);
+            if(finisher.Skill==Skill.FuneralEnd && finisher.Attacking && !finisher.Spent)
+                punch=Mathf.Lerp(.26f,.39f,finisher.Age/(float)finisher.Move.Wind);
             float actual=Mathf.Clamp(viewWidth/(1+zoom+punch),distance+404,Fight.Width);
             // Bound tracking lag by the actual room and both fighter positions.
             float margin=(actual-distance)*.5f-180;
@@ -272,6 +287,8 @@ namespace Duel.View
             bool touching=distance<=Fight.Gap+2;
             DrawActor(0,m.P1,time,bind,touching);
             DrawActor(1,m.P2,time+1.7f,bind,touching);
+            DrawEgo(0,m,m.P1,m.P2);
+            DrawEgo(1,m,m.P2,m.P1);
             if(m.Intro>0) Focus(m);
         }
         void DrawActor(int i,Fighter f,float t,bool bind,bool touching)

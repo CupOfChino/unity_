@@ -58,7 +58,7 @@ namespace Duel.View
         void UpdateMark(int frame,MarkSet mark,Fighter a,Fighter prior)
         {
             mark.eyeMark.enabled=mark.halo.enabled=mark.glint.enabled=false;
-            if(a.Kit.Evasion!=null && a.Mode==Motion.Evade)
+            if(a.Kit.Evasion!=null && a.Mode==Motion.Evade && (a.Role!=Role.Val || a.Foresaw))
             {
                 // Authored dodge pivot (210,477), light point (207,119). The echo never owns this mark.
                 float x=a.X+a.Face*3*BodyScale,y=a.Drift.Height+358*BodyScale;
@@ -72,6 +72,19 @@ namespace Duel.View
                 mark.glint.flipX=a.Face<0;
                 Place(mark.glint,x,y,Height*2.2f,Height*.3f,0,new Color(1,1,1,.9f*opacity*Mathf.Clamp01(a.Age/5f)));
             }
+            // Read the effective dodge, including the last one before overheating.
+            // Other cues are edges, so a hit stop cannot spawn the same flash twice.
+            if(a.EyeHot && !prior.EyeHot)
+                Spawn("heat",a.X+a.Face*Height*.54f,Height*.84f,a.Face,165,12,0,.91f,14);
+            if(a.Attacking && a.Boosted && (!prior.Boosted || prior.Skill!=a.Skill || a.Age<prior.Age))
+            {
+                Spawn("streak",a.X-115*a.Face,118,a.Face,760,-1,4*a.Face,.91f,12);
+                Spawn("spark",a.X+65*a.Face,132,a.Face,305,7,13*a.Face,.88f,11);
+            }
+            if(a.Blind>0 && prior.Blind==0)
+                Spawn("blind",a.X,105*EgoUnit,a.Face,252*EgoUnit,6,0,.9f,27,2);
+            if(a.HotTremor && !prior.HotTremor)
+                Spawn("heat",a.X,Height*.42f,a.Face,465,-1,0,.83f,16);
             if(a.Shield>prior.Shield)mark.grantTicks=18;
             if(a.Shield<prior.Shield)mark.hitTicks=11;
             if(a.Shield>0)mark.fadeTicks=12;
