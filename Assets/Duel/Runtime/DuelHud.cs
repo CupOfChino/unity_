@@ -382,8 +382,8 @@ namespace Duel.View
         {
             switch(kind)
             {
-                case StatusKind.Mask: return "受到的直接伤害 −15%。生命降至 55% 时摘下假面，转为伤口。";
-                case StatusKind.Wound: return "直接伤害 +10%，受到的直接伤害 −10%。每套攻击起手扣 1 点生命，最低保留 1 点。";
+                case StatusKind.Mask: return $"受到的直接伤害 −{f.R.DirectReductionPercent}%。生命降至 55% 时摘下假面，转为伤口。";
+                case StatusKind.Wound: return $"直接伤害 +10%，受到的直接伤害 −{f.R.DirectReductionPercent}%。每套攻击起手扣 1 点生命，最低保留 1 点。";
                 case StatusKind.RienHeart: return "速度 +2%，每失去 20% 生命，直接伤害 +5%。当前额外 +"+((f.MaxHp-f.Hp)*5/f.MaxHp*5)+"%。";
                 case StatusKind.Hermes: return "每种武器首次出手登记一把。集齐九把可发动狂乱，发动后重新收集。";
                 case StatusKind.Breath: return "每层增加 5% 暴击率，最多 10 层。暴击造成 1.2 倍最终伤害并消耗 1 层，每 5 秒减半。";

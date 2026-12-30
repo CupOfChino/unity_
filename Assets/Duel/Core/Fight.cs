@@ -166,7 +166,7 @@ namespace Duel.Core
         public static Match New(bool swap = false, bool training = false) =>
             New(swap ? Role.Verg : Role.Val, swap ? Role.Val : Role.Verg, training);
         public static Match New(Role one, Role two, bool training = false, bool legacyRules = false, bool legacyBlood = false, uint seed = 0,
-            bool legacyScythe = false, bool legacyWeapons = false, bool legacyFurioso = false)
+            bool legacyScythe = false, bool legacyWeapons = false, bool legacyFurioso = false, bool legacyWound = false)
         {
             var match = new Match {
                 P1 = Fighter.New(one, Fight.Width/2 - (training ? 330 : 640), 1, legacyRules || legacyBlood),
@@ -176,6 +176,7 @@ namespace Duel.Core
             match.SeedRien(seed);
             match.P1.R.LegacyWeapons=match.P2.R.LegacyWeapons=legacyScythe || legacyWeapons;
             match.P1.R.LegacyFurioso=match.P2.R.LegacyFurioso=match.P1.R.LegacyWeapons || legacyFurioso;
+            match.P1.R.LegacyWound=match.P2.R.LegacyWound=match.P1.R.LegacyFurioso || legacyWound;
             return match;
         }
     }

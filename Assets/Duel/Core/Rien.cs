@@ -11,12 +11,14 @@ namespace Duel.Core
         public int Lead, Row, Stun, Impact, Tier, Dir, W, Swings;
         public bool Open, Crit, Flip, Warped, Started;
         internal int Alt, Prev, Reclash;
-        internal bool Switch, Braced, HoldScythe, LegacyWeapons, LegacyFurioso;
+        internal bool Switch, Braced, HoldScythe, LegacyWeapons, LegacyFurioso, LegacyWound;
         uint random, resistance;
 
         public int Level => Math.Min(3,Done/3);
         public bool Ready => Mask==511;
         public bool Grin => Open && Ready;
+        // DUL7 and older tapes use the original post-unmask reduction.
+        public int DirectReductionPercent => !Open ? 15 : LegacyWound ? 10 : 5;
         public Key OrderKey => Order==0 ? Key.J : Order==1 ? Key.K : Key.L;
         public string Hand => Rien.Name(Index);
         public int Count

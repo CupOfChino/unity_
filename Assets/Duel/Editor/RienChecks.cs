@@ -88,6 +88,26 @@ public static class RienChecks
         Check(actor.Free && !actor.Airborne && actor.Face==(legacy?dir:-dir),"scythe recovery turn");
     }
 
+    static void WoundReduction()
+    {
+        // Use a neutral 1x strike at full HP to isolate Wound from Heart and weapon bonuses.
+        var move=new Move("Test",8,3,20,280,0,Move.MultiplierScale,2,120,0,12);
+        foreach(bool legacy in new[]{false,true})
+        foreach(bool swap in new[]{false,true})
+        {
+            var m=Match.New(swap?Role.Val:Role.Rien,swap?Role.Rien:Role.Val,legacyWound:legacy);
+            ref var r=ref (swap?ref m.P2:ref m.P1);
+            ref var v=ref (swap?ref m.P1:ref m.P2);
+            // Val's attack against Rien's defense gives 95 damage before reduction.
+            Check(r.R.DirectReductionPercent==15 && Fight.Damage(v,r,move)==80 &&
+                Fight.Damage(r,v,move)==100,"mask retains 15% reduction");
+            r.R.Open=true;
+            Check(r.R.DirectReductionPercent==(legacy?10:5) &&
+                Fight.Damage(v,r,move)==(legacy?85:90) && Fight.Damage(r,v,move)==110,
+                "DUL7/8 wound reduction and unchanged attack bonus");
+        }
+    }
+
     static void Unmask()
     {
         var m=Close();
@@ -342,6 +362,7 @@ public static class RienChecks
         }
         Supplement();
         Statuses();
+        WoundReduction();
         Unmask();
         Finale(3000,0);
         Finale(1650,1);
@@ -349,6 +370,6 @@ public static class RienChecks
         Finale(1,2);
         FuriosoContact();
         Replay();
-        return "27 weapon segments, brace, DUL5/6/7, ground and aerial scythe, W, statuses, 55% close-up, nine beats, 2/2/3 Furioso, mirror replay and strategy visibility";
+        return "27 weapon segments, brace, DUL5/6/7/8, ground and aerial scythe, W, statuses, 15% mask and 5% wound, 55% close-up, nine beats, 2/2/3 Furioso, mirror replay and strategy visibility";
     }
 }

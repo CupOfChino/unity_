@@ -126,7 +126,7 @@ namespace Duel.Core
                     (Move.MultiplierScale*10000000000m);
                 if(source.R.Open)
                     value*=1.10m+((source.MaxHp-source.Hp)*5/source.MaxHp)*.05m;
-                if(target.IsRien) value*=target.R.Open ? .90m : .85m;
+                if(target.IsRien) value*=(100-target.R.DirectReductionPercent)/100m;
                 value*=(1m-.05m*source.R.Weak)*(1m+.05m*target.R.Fragile);
                 return (int)(source.IsRien && source.R.Crit ? value*1.2m : value);
             }
