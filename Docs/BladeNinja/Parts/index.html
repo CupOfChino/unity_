@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>刀忍 · 小银贴版九式</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#0d151d;--panel:#16232e;--sea:#82e4db;--gold:#efc183;--line:#344453;--low:#b8c5cd}
+body{margin:0;background:var(--ink);color:#efece6;font:15px/1.7 'Microsoft YaHei UI','PingFang SC',sans-serif}
+main{width:min(1230px,93%);margin:32px auto 68px}a{color:var(--sea);text-underline-offset:4px}a:hover{color:#ffe1a7}
+h1,h2,p{margin:0}h1,h2{font-family:SimSun,serif;letter-spacing:.035em;line-height:1.35}h1{font-size:clamp(36px,4.2vw,58px)}h1 span{color:var(--gold);font-size:.55em;font-weight:400}
+h2{font-size:26px}header,.line,nav,.tools,.sub{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+header{padding:0 0 18px;border-bottom:1px solid var(--line)}header .sub{color:var(--low)}
+.tag{font:600 13px/1.75 Consolas,"Microsoft YaHei UI",sans-serif;color:var(--gold);letter-spacing:.13em}
+nav{justify-content:flex-start;gap:8px;margin:20px 0 18px}
+button{border:1px solid var(--line);background:var(--panel);color:#d9e1e6;border-radius:5px;padding:8px 14px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--sea);color:var(--ink);border-color:var(--sea);font-weight:600}button:hover{border-color:var(--sea)}
+.grid{display:grid;grid-template-columns:1.44fr 1fr;gap:18px}
+figure{margin:0;min-width:0}.line{margin-bottom:8px}
+#ref{width:100%;height:100%;object-fit:contain;display:block}
+.stage,.scene{height:clamp(330px,29vw,428px);background:#101d2a;overflow:hidden;border-radius:5px;display:grid;place-items:center;position:relative}
+.stage,.thumb{background-color:#bdceda;background-image:conic-gradient(#afc1cc 0 25%,transparent 0 50%,#afc1cc 0 75%,transparent 0);background-size:30px 30px}
+#rig{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+#state{position:absolute;bottom:10px;left:12px;padding:2px 10px;font-size:12px;background:#0f1920c9;border-radius:4px;color:#f6f6f3}
+.tools{justify-content:flex-start;gap:8px 18px;margin:12px 0 8px;color:var(--low)}label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}input{accent-color:var(--sea)}select{border:1px solid var(--line);padding:5px;border-radius:4px;color:#efece6;background:var(--panel);font:inherit}
+figcaption{color:var(--low);padding:10px 0}
+section{margin:28px 0;padding-top:24px;border-top:1px solid var(--line)}
+.library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.tile{color:#ddd;text-decoration:none;display:block;min-width:0}
+.thumb{height:112px;display:flex;align-items:center;justify-content:center;border-radius:4px;overflow:hidden}
+.thumb img{display:block;max-width:95%;max-height:88%;object-fit:contain}
+.tile:hover .thumb{outline:2px solid var(--sea)}.tile span{display:block;padding:6px 0}
+#parts{grid-template-columns:repeat(6,minmax(0,1fr))}
+#parts .thumb{height:130px}
+#info,.aux{color:var(--low);font-size:14px}
+#info{padding-bottom:8px}
+footer{color:var(--low);border-top:1px solid var(--line);padding:16px 0;font-size:14px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}#parts{grid-template-columns:repeat(3,minmax(0,1fr))}.library{grid-template-columns:repeat(2,minmax(0,1fr))}main{margin-top:16px}.scene,.stage{height:clamp(260px,69vw,370px)}nav{gap:6px}button{padding:6px 10px}.tools{gap:6px 12px}.line{gap:6px}}
+@media(max-width:500px){.library{grid-template-columns:1fr}#parts{grid-template-columns:repeat(2,minmax(0,1fr))}.thumb{height:90px}.sub{font-size:14px}.tools{font-size:14px}.line h2{font-size:21px}}
+</style>
+</head>
+<body><main>
+<header><div><p class="tag">PROJECT DUEL　 /　 02　素材</p><h1>刀忍 <span>小银贴版 · 九式</span></h1></div>
+<div class="sub"><a href="Silver/Poses.png">九式总览</a><a href="../index.html">技能图册</a><a href="#raw">独立分件</a><a href="#gear">握刀组合</a><a href="Silver/PNG/Pivots.json">Unity 锚点</a></div></header>
+<nav id="poses" aria-label="选择姿势"></nav>
+<div class="grid">
+<figure><div class="line"><h2 id="poseTitle">姿势预览</h2><a id="export" href="Silver/PNG/Idle.png" download>保存这张透明 PNG ↓</a></div>
+<div class="stage" id="stage"><canvas id="rig" aria-label="当前姿势的分层预览"></canvas><div id="state"></div></div>
+<div class="tools"><label><input id="body" type="checkbox" checked>忍者</label><label><input id="hands" type="checkbox" checked>手</label><label><input id="weapons" type="checkbox" checked>刀与鞘</label><label><input id="mirror" type="checkbox">镜像</label><label><input id="actual" type="checkbox">76 像素</label>
+<select id="bg" aria-label="预览背景"><option value="">棋盘格</option><option value="#598fbd">晴空蓝</option><option value="#212631">暗场</option><option value="#f9f5ee">浅色</option></select>
+</div><p id="info" aria-live="polite"></p>
+</figure>
+<figure><div class="line"><h2>刀忍原片</h2><a id="time" href="https://www.bilibili.com/video/BV1wV7SzzEEg/" target="_blank" rel="noreferrer"></a></div>
+<div class="scene"><img id="ref" alt="刀忍原片参考帧"></div>
+<figcaption id="caption"></figcaption></figure>
+</div>
+<section id="raw"><div class="line"><h2>独立分件</h2><span class="aux">点图查看透明原图</span></div><div id="parts" class="library"></div>
+<p class="aux">主体移除了背刀，额牌保留空白。掌心握手自带一小段黑柄。伸指与两只空拳是从表情库找到的 Apple 样式原图。<a href="Emoji/ninja_1f977.png">对照原始 🥷</a></p></section>
+<section id="gear"><div class="line"><h2>刀、鞘与握法</h2><a href="KatanaPair.png">查看原始双件图</a></div><div id="weap" class="library"></div>
+<p class="aux">武器以握点为旋转中心，整人以胸口下方的底边中心对齐。上面的开关只用于预览，下载保留完整姿势与默认朝向。</p></section>
+<footer>9 张透明姿势中有 8 张按原片摆位，持刀架势为补充姿势。画面来自 <a href="https://www.bilibili.com/video/BV1wV7SzzEEg/" target="_blank" rel="noreferrer">在下只是一个僵尸的刀忍演示</a>。本版使用上传图制作的无背刀半身，手、刀与鞘沿用原分件。<a href="README.md">查来源、锚点和生成记录</a></footer>
+</main>
+<script src="rig.js"></script>
+<script>
+const K=BladeKit, by=id=>document.getElementById(id), tex={};
+let cur=K.poses[0];
+function tile(box,name,file){
+  const a=document.createElement('a'),div=document.createElement('div'),img=document.createElement('img'),span=document.createElement('span');
+  a.className='tile';a.href=file;div.className='thumb';img.src=file;img.alt=name;span.textContent=name+' ↗';div.append(img);a.append(div,span);by(box).append(a);
+}
+for(const [key,title] of [['body','忍者半身'],['grip','拳背握手'],['inside','掌心握柄'],['punch','正面拳'],['palm','掌心拳'],['point','指向']])tile('parts',title,K.files[key]);
+for(const [id,name] of K.props)tile('weap',name,'PNG/'+id+'.png');
+function draw(){
+  const target=by('rig'),w=by('stage').clientWidth,h=by('stage').clientHeight;
+  const ratio=Math.min(3,devicePixelRatio||1);
+  target.width=Math.round(w*ratio);target.height=Math.round(h*ratio);
+  const v=target.getContext('2d');v.scale(ratio,ratio);
+  const conf={};for(const id of ['body','hands','weapons','mirror'])conf[id]=by(id).checked;
+  const box={
+    Idle:[-132,-87,51,31],Draw:[-145,-88,41,122],Lift:[-50,-213,162,12],
+    Drop:[-58,-183,51,127],Point:[-135,-88,107,26],Close:[-50,-115,50,119],
+    Win:[-51,-87,74,27],Fists:[-148,-87,62,21],Guard:[-161,-101,189,32]
+  }[cur.id];
+  const [l,t,r,b]=box, fit=Math.min((w-20)/(r-l),(h-42)/(b-t));
+  const z=by('actual').checked?Math.min(fit,1):fit;
+  v.translate(w/2-(conf.mirror?-1:1)*z*(l+r)/2,(h-16)/2-z*(t+b)/2);
+  v.scale(z,z);K.draw(v,tex,cur,conf);
+  by('state').textContent='半身高约 '+Math.round(76*z)+' px';
+  by('stage').style.background=by('bg').value;
+}
+function pick(row){
+  cur=row;
+  for(const b of by('poses').children)b.setAttribute('aria-pressed',String(b.dataset.id===cur.id));
+  by('poseTitle').textContent=cur.name;by('caption').textContent=cur.comment;
+  by('export').href='Silver/PNG/'+cur.id+'.png';
+  by('info').textContent=cur.items.map((it,i)=>'手 '+(i+1)+'　('+it.x+', '+it.y+')　'+it.angle+'°'+(it.flip?'　反向':'')).join('　/　');
+  by('ref').src='../Reference/'+cur.ref+'.png';
+  const time=Number(cur.ref.slice(1))/100;
+  by('time').textContent='00:'+time.toFixed(2).padStart(5,'0')+'　回看片段 ↗';
+  by('time').href='https://www.bilibili.com/video/BV1wV7SzzEEg/?t='+Math.floor(time);
+  draw();
+}
+Promise.all(Object.entries(K.files).map(async ([key,file])=>{
+  const img=new Image();img.src=file;await img.decode();tex[key]=img;
+})).then(()=>{
+  for(const p of K.poses){
+    const btn=document.createElement('button');btn.textContent=p.name;btn.dataset.id=p.id;btn.onclick=()=>pick(p);by('poses').append(btn);
+  }
+  for(const elem of document.querySelectorAll('input,select'))elem.onchange=draw;
+  new ResizeObserver(draw).observe(by('stage'));pick(cur);
+}).catch(()=>{by('info').textContent='读取分件失败，请保留 Parts 和相邻的 Reference 目录。'});
+</script></body></html>

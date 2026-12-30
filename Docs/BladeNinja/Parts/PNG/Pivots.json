@@ -1,0 +1,274 @@
+[
+  {
+    "file": "Sword.png",
+    "name": "裸刀",
+    "group": "equipment",
+    "width": 1557,
+    "height": 207,
+    "reference": null,
+    "pixelsPerStagePixel": 9,
+    "anchorTopLeftPx": [
+      207,
+      108
+    ],
+    "unityPivot": [
+      0.132948,
+      0.4782609
+    ]
+  },
+  {
+    "file": "Scabbard.png",
+    "name": "刀鞘",
+    "group": "equipment",
+    "width": 1296,
+    "height": 162,
+    "reference": null,
+    "pixelsPerStagePixel": 9,
+    "anchorTopLeftPx": [
+      189,
+      81
+    ],
+    "unityPivot": [
+      0.1458333,
+      0.5
+    ]
+  },
+  {
+    "file": "GripSword.png",
+    "name": "握刀",
+    "group": "equipment",
+    "width": 1557,
+    "height": 261,
+    "reference": null,
+    "pixelsPerStagePixel": 9,
+    "anchorTopLeftPx": [
+      207,
+      135
+    ],
+    "unityPivot": [
+      0.132948,
+      0.4827586
+    ]
+  },
+  {
+    "file": "PalmSword.png",
+    "name": "反握刀",
+    "group": "equipment",
+    "width": 1557,
+    "height": 270,
+    "reference": null,
+    "pixelsPerStagePixel": 9,
+    "anchorTopLeftPx": [
+      207,
+      135
+    ],
+    "unityPivot": [
+      0.132948,
+      0.5
+    ]
+  },
+  {
+    "file": "GripScabbard.png",
+    "name": "握鞘",
+    "group": "equipment",
+    "width": 1296,
+    "height": 261,
+    "reference": null,
+    "pixelsPerStagePixel": 9,
+    "anchorTopLeftPx": [
+      189,
+      135
+    ],
+    "unityPivot": [
+      0.1458333,
+      0.4827586
+    ]
+  },
+  {
+    "file": "Sheathed.png",
+    "name": "带鞘握剑",
+    "group": "equipment",
+    "width": 1647,
+    "height": 261,
+    "reference": null,
+    "pixelsPerStagePixel": 9,
+    "anchorTopLeftPx": [
+      207,
+      135
+    ],
+    "unityPivot": [
+      0.1256831,
+      0.4827586
+    ]
+  },
+  {
+    "file": "Carry.png",
+    "name": "压鞘",
+    "group": "equipment",
+    "width": 1647,
+    "height": 261,
+    "reference": null,
+    "pixelsPerStagePixel": 9,
+    "anchorTopLeftPx": [
+      540,
+      135
+    ],
+    "unityPivot": [
+      0.3278689,
+      0.4827586
+    ]
+  },
+  {
+    "file": "Idle.png",
+    "name": "压鞘待机",
+    "group": "pose",
+    "width": 1152,
+    "height": 648,
+    "reference": "N1210",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      900,
+      474
+    ],
+    "unityPivot": [
+      0.78125,
+      0.2685185
+    ]
+  },
+  {
+    "file": "Draw.png",
+    "name": "反手拔刀",
+    "group": "pose",
+    "width": 1104,
+    "height": 1176,
+    "reference": "N0343",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      906,
+      474
+    ],
+    "unityPivot": [
+      0.8206522,
+      0.5969388
+    ]
+  },
+  {
+    "file": "Lift.png",
+    "name": "斜举刀",
+    "group": "pose",
+    "width": 1170,
+    "height": 1248,
+    "reference": "N2823",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      252,
+      1230
+    ],
+    "unityPivot": [
+      0.2153846,
+      0.0144231
+    ]
+  },
+  {
+    "file": "Drop.png",
+    "name": "回字斩",
+    "group": "pose",
+    "width": 504,
+    "height": 1746,
+    "reference": "N1540",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      252,
+      1050
+    ],
+    "unityPivot": [
+      0.5,
+      0.3986254
+    ]
+  },
+  {
+    "file": "Point.png",
+    "name": "神秘之矢",
+    "group": "pose",
+    "width": 1476,
+    "height": 594,
+    "reference": "N1772",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      876,
+      474
+    ],
+    "unityPivot": [
+      0.5934959,
+      0.2020202
+    ]
+  },
+  {
+    "file": "Close.png",
+    "name": "竖刀入鞘",
+    "group": "pose",
+    "width": 504,
+    "height": 1254,
+    "reference": "N3486",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      252,
+      594
+    ],
+    "unityPivot": [
+      0.5,
+      0.5263158
+    ]
+  },
+  {
+    "file": "Win.png",
+    "name": "举拳收势",
+    "group": "pose",
+    "width": 660,
+    "height": 1020,
+    "reference": "N4350",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      252,
+      912
+    ],
+    "unityPivot": [
+      0.3818182,
+      0.1058824
+    ]
+  },
+  {
+    "file": "Fists.png",
+    "name": "升龙预备",
+    "group": "pose",
+    "width": 1236,
+    "height": 546,
+    "reference": "N2320",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      930,
+      474
+    ],
+    "unityPivot": [
+      0.7524272,
+      0.1318681
+    ]
+  },
+  {
+    "file": "Guard.png",
+    "name": "持刀架势",
+    "group": "pose",
+    "width": 1980,
+    "height": 678,
+    "reference": "N0204",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      912,
+      534
+    ],
+    "unityPivot": [
+      0.4606061,
+      0.2123894
+    ]
+  }
+]

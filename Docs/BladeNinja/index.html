@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刀忍 · 科目一　/　ProjectDuel 动作参考册</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#eee9dd;--muted:#b2bbc4;--brass:#e9bd7c;--ice:#79e2dc;--rule:#34404a;--ink:#0e141a;--serif:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif}
+body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.72 "Microsoft YaHei UI","PingFang SC",sans-serif}
+a{color:var(--ice);text-underline-offset:4px}a:hover{color:#fcdfa8}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+main,header,.nav,footer{width:min(1220px,92%);margin:auto}
+header{padding:44px 0 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.flag,.num,.tag,time,kbd,.part{font-family:Consolas,"Microsoft YaHei UI",monospace;color:var(--brass);font-size:13px;font-weight:600;letter-spacing:.1em}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-family:var(--serif);line-height:1.28;text-wrap:balance}
+h1{font-size:clamp(38px,5vw,64px);letter-spacing:.05em;margin:10px 0 4px}h1 span{font-size:.55em;font-weight:500;color:var(--brass);margin-left:.7em;letter-spacing:.12em}
+h2{font-size:clamp(24px,3vw,34px)}
+h3{font-size:22px}
+nav{background:#10171df7;border-block:1px solid var(--rule);position:sticky;top:0;z-index:2}
+.nav{display:flex;flex-wrap:wrap;gap:2px;padding:7px 0}
+.nav a{color:var(--muted);text-decoration:none;padding:4px 9px;font-size:14px;border-radius:3px;white-space:nowrap}
+.nav a:hover,.nav a:focus,.nav a.on{background:#20383e;color:#a9ffec}
+section,footer{padding:38px 0 42px;scroll-margin-top:48px;border-bottom:1px solid var(--rule)}
+.lead{color:var(--muted);max-width:60em;font-size:15px}
+.right{text-align:right;font-size:14px;color:var(--muted)}
+.intro{display:grid;grid-template-columns:1.16fr 1fr;gap:32px;align-items:start}
+.route{margin-top:18px;display:grid;gap:12px}.route div{display:flex;gap:14px;align-items:baseline}
+.route a{text-decoration:none}
+.route b{min-width:4.4em;font-size:14px;color:var(--muted)}
+kbd{font-size:16px;color:var(--ice);letter-spacing:.02em;background:#15282d;border-radius:4px;padding:4px 8px;white-space:normal}
+.note{border-left:2px solid var(--brass);background:#1d2124;color:#e1d7c8;padding:13px 18px;font-size:15px}
+.note a{white-space:nowrap}.numbers{margin-top:10px;scroll-margin-top:76px}.numbers td{vertical-align:top}.numbers td:first-child{width:28%}.numbers td:nth-child(2){width:26%;color:var(--brass)}.numbers td a{text-decoration:none}.note p+p{margin-top:9px}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.shot{display:block;border:1px solid #3a464e;background:#080d12;cursor:zoom-in}
+.shot:hover{border-color:var(--brass)}
+.shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain}
+.meta{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted);gap:5px;margin:8px 0 4px}
+.meta a{text-decoration:none}
+.meta .d time{color:var(--ice)}
+figcaption{font-size:15px;line-height:1.65}
+.head{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:14px}
+.num{font-size:26px;border-right:1px solid #886f54;padding-right:15px;line-height:1.2}
+.head kbd{margin-left:auto}.tip{font-size:15px;color:var(--muted);margin:8px 0 0}.tag{margin-right:9px}
+.part{margin-top:25px;color:var(--muted);border-top:1px dashed var(--rule);padding-top:15px}.part+.strip{margin-top:10px}
+details{margin-top:20px;background:#151d24;padding:12px 16px}
+summary{cursor:pointer;color:var(--ice);font-size:15px}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;margin-top:14px}th,td{padding:7px 12px;border-top:1px solid var(--rule)}
+th,td:first-child{color:var(--brass)}td:nth-child(2){color:var(--ice)}td:nth-child(4){text-align:center}
+table tr:hover{background:#273139}
+.art{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
+.art img{width:100%;display:block;height:auto}.art .shot{margin-bottom:10px}
+footer{border:0;color:var(--muted);font-size:14px}footer p{margin:9px 0}
+dialog{padding:12px;background:#111b23;color:var(--paper);width:min(1000px,97vw);border:1px solid #5c737d;border-radius:5px}dialog::backdrop{background:#03090ddb}
+#screen{display:block;object-fit:contain;width:100%;max-height:70vh;background:#070c10}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+button{background:#1b3038;color:#dcebfa;border:1px solid #405864;border-radius:4px;padding:6px 12px;cursor:pointer;font-size:15px}
+button:hover{border-color:var(--ice)}#close{margin-left:auto}#caption{padding:8px 0 0}#position{color:var(--muted);font-size:13px}
+@media(max-width:850px){.intro,.art{grid-template-columns:1fr}.nav{flex-wrap:nowrap;overflow-x:auto;padding:9px 0}.head kbd{margin-left:0}section,footer{scroll-margin-top:60px}.right{text-align:left}.strip{gap:10px}.meta{display:block}.meta span{display:block}td,th{padding:5px}.num{font-size:20px}}
+@media(max-width:620px){header{padding-top:24px}section,footer{padding:28px 0}.head{gap:9px}.strip{grid-template-columns:1fr;gap:20px}.meta{display:flex}.route div{gap:9px}details{padding:10px 7px}table{font-size:12px}.note{padding:10px 14px}.head h2{max-width:84%}h1 span{margin-left:.4em}.right{font-size:13px}.head kbd{font-size:15px}figcaption{font-size:15px}#position{display:none}}
+@media print{nav,dialog,details:not([open]){display:none}body{background:white;color:#111;font-size:12px}section,figure,.strip{break-inside:avoid}section{padding:15px 0}p,.tip,.meta,.tag,time,a,kbd,.note,.lead,.right,footer{color:#333!important;background:white}.strip{grid-template-columns:repeat(3,1fr)}h2{font-size:20px}figcaption{font-size:12px}}</style>
+</head>
+<body>
+<header><div><div class="flag">PROJECT DUEL　 /　角色设计稿　 01</div>
+<h1>刀忍<span>科目一</span></h1>
+<p class="lead">把人挑上天，自己先落地，再穿回去接住。最难的第三刀，要等一下才能按。</p></div>
+<div class="right">26 张刀忍原片　＋　14 张鬼泣 5 玩家演示<br><a href="README.md">设计稿与验收表（Markdown）</a>　·　<a href="#art">2 张原创分镜</a></div></header>
+<nav aria-label="招式目录"><div class="nav"><a href="#start">连段</a><a href="#01">挑空</a><a href="#02">空连</a><a href="#03">瞬降</a><a href="#04">飞针</a><a href="#05">穿身</a><a href="#06">夹击</a><a href="#07">地连</a><a href="#08">花刀</a><a href="#09">松刀</a><a href="#10">下砸</a><a href="#11">悠悠球</a><a href="#12">收刀</a><a href="#art">分镜</a><a href="#source">来源</a></div></nav>
+<main>
+<section id="start">
+<div class="intro">
+<div><h2>手动长连</h2>
+<div class="route">
+<div><b>挑空</b><kbd><a href="#01">长 K</a> → <a href="#02">空 J → J</a> → <a href="#03">空 L</a></kbd></div>
+<div><b>换边</b><kbd><a href="#04">W</a> → <a href="#05">地 L</a> → <a href="#07">J → J</a></kbd></div>
+<div><b>收鞘</b><kbd><a href="#08">停一拍 → J 按住</a> → <a href="#09">准点松 J</a></kbd></div>
+<div><b>再挑</b><kbd><a href="#01">长 K</a> → <a href="#10">空 K</a> → <a href="#12">地 F</a></kbd></div>
+</div></div>
+<div class="note"><p><strong>练习时先拆成三段</strong></p>
+<p>先练到空 L 落地时敌人还在头顶。再加 W 和地 L，确认穿到另一侧。最后只盯自己的鞘口，练慢一拍出花刀，再准点松手。</p>
+<p>想看分身，穿身后改按 <a href="#06">W + L</a>。已有 S 级想玩球，就提前 <a href="#10">空 K</a>，低弹时按 <a href="#11">J + K</a>。</p></div></div>
+<div class="strip"><figure><a class="shot" href="Reference/N1313.png"><img src="Reference/N1313.png" alt="刀忍 13.13 秒，追到同高，别把对手一刀送远。"></a><div class="meta"><span>挑起来</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=13" title="从所在整秒回看原视频"><time>刀忍　00:13.13</time> ↗</a></div><figcaption>追到同高，别把对手一刀送远。</figcaption></figure>
+<figure><a class="shot" href="Reference/N1540.png"><img src="Reference/N1540.png" alt="刀忍 15.40 秒，自己先落地，留下纵向距离。"></a><div class="meta"><span>先着地</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=15" title="从所在整秒回看原视频"><time>刀忍　00:15.40</time> ↗</a></div><figcaption>自己先落地，留下纵向距离。</figcaption></figure>
+<figure><a class="shot" href="Reference/N1629.png"><img src="Reference/N1629.png" alt="刀忍 16.29 秒，从另一侧再切一刀，接回近身。"></a><div class="meta"><span>再穿回去</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=16" title="从所在整秒回看原视频"><time>刀忍　00:16.29</time> ↗</a></div><figcaption>从另一侧再切一刀，接回近身。</figcaption></figure></div>
+<details><summary>展开逐拍输入　·　目标第 114 帧命中　/　预算 85 体力、3 豆</summary>
+<p class="tip">平地近身、对手不解控、各段首帧命中。以第一次挑空命中为 0，停顿不计。全部是待测试的设计值。数字单位为有效帧。</p>
+<table><thead><tr><th>按键帧</th><th>动作</th><th>命中或事件</th><th>体力</th><th>确认点</th></tr></thead><tbody><tr><td>−7</td><td>长 K</td><td>0</td><td>10</td><td>命中时仍按住，追空。随后松 K。</td></tr>
+<tr><td>4</td><td>空 J</td><td>9</td><td>5</td><td>贴身托住。</td></tr>
+<tr><td>13</td><td>空 J</td><td>18</td><td>0</td><td>再按一次。主线这次松开。</td></tr>
+<tr><td>22</td><td>空 L</td><td>26 落地</td><td>15</td><td>先落地，T26 已松 L。</td></tr>
+<tr><td>27</td><td>W</td><td>29 钉住</td><td>5</td><td>非伤害。金针持续到 T42。</td></tr>
+<tr><td>33</td><td>地 L</td><td>38</td><td>15</td><td>松 W 再按 L。T42 踩稳。</td></tr>
+<tr><td>42</td><td>J</td><td>47</td><td>5</td><td>换边后朝向已更新。</td></tr>
+<tr><td>51</td><td>J</td><td>56</td><td>0</td><td>松开，忍住别连打。</td></tr>
+<tr><td>64</td><td>再按 J 并保持</td><td>69</td><td>0</td><td>延迟窗口 T64～66。</td></tr>
+<tr><td>77</td><td>松 J</td><td>79</td><td>0</td><td>松刀窗口 T75～79。</td></tr>
+<tr><td>83</td><td>再长 K</td><td>90</td><td>10</td><td>第二次同升。命中后松开。</td></tr>
+<tr><td>94</td><td>空 K</td><td>100</td><td>0</td><td>重新按键下砸，T104 踩稳。</td></tr>
+<tr><td>104</td><td>F</td><td>114</td><td>20</td><td>消耗 3 豆。要算到命中这一帧。</td></tr></tbody></table>
+<p class="tip">这条路线有 11 次伤害。W 不刷新硬直，空 J 第二刀到穿身只有约 4 帧余量。错过节奏就改走短收尾。第三击后对手有机会按 U 解控。</p>
+</details>
+<details class="numbers" id="numbers"><summary>查 13 个动作的前摇、体力、倍率与派生</summary>
+<p class="tip">每行中间一栏依次为前摇帧数、体力支出、基础伤害倍率。多段用顿号分开，点击招名看截图。以下数值为待测试的设计值。</p>
+<table><thead><tr><th>动作及条件</th><th>前摇 / 体力 / 倍率</th><th>后续选择</th></tr></thead><tbody>
+<tr><td><a href="#01">奥义升龙 · 地 K 点按</a></td><td>7 / 10 / 0.85</td><td>敌人上挑，自己留地。可 W 钉空、地 L 追，或留地收招</td></tr>
+<tr><td><a href="#01">升龙追击 · 地 K 按至命中</a></td><td>7 / 10 / 0.85</td><td>同一刀同一伤害。命中后双方同升，接空 J 或空 K</td></tr>
+<tr><td><a href="#02">元身旋风术 · 空 J → J</a></td><td>5、5 / 5、0 / 0.55、0.65</td><td>贴身、托住。第二刀可留按去松刀支线。两段后需换招</td></tr>
+<tr><td><a href="#03">影遁 · 回字斩 · 空 L</a></td><td>4 至落地 / 15 / 0</td><td>急降，起点留影。落稳接 W 或地面招，无命中停顿</td></tr>
+<tr><td><a href="#04">神秘之矢 · W</a></td><td>2 / 5 / 0</td><td>钉住浮空受击者，14 帧内可地 L 或走松刀。每连一次</td></tr>
+<tr><td><a href="#05">闪现袭击你 · 地 L</a></td><td>5 / 15 / 0.80</td><td>平穿或追针斜切。打到后接地 J，换边成功还能改 W + L</td></tr>
+<tr><td><a href="#06">影分身十字斩 · W + L</a></td><td>6 / 15 / 1.45</td><td>老影与本人向内对斩，交点一次结算，水平送走，终结</td></tr>
+<tr><td><a href="#07">一刀一刀燃烧刀 · 地 J → J → J</a></td><td>5、5、5 / 5、0、0 / 0.60、0.65、1.00</td><td>横鞘、带回、早按送飞。第三刀终结</td></tr>
+<tr><td><a href="#08">岚刀一直切 · 第二刀后延迟 J</a></td><td>5 / 0 / 0.85</td><td>三道刀光只算一下。保持 J 等鞘口星光，直接松手就收招</td></tr>
+<tr><td><a href="#09">纳米影刀 · 持 J 后准点松键</a></td><td>2 / 0 / 每刀 0.95</td><td>首次精准可再长 K。重新按松最多共三刀，第三刀送走。迟松普通斩 0.55 终结</td></tr>
+<tr><td><a href="#10">暗影魔刀 · 空 K</a></td><td>6 / 同 K 续 0，换键 10 / 1.10</td><td>随刀砸地，落点低弹。仅留 F 或 J + K 两个入口</td></tr>
+<tr><td><a href="#11">纳米悠悠球 · 评级 ≥ S，砸地后 J + K</a></td><td>5 / 5 / 0.25</td><td>半个身位内弹一下，限一次，之后仅可接 F</td></tr>
+<tr><td><a href="#12">十亿响刀落 · 一万刀一百万刀 · 地 F</a></td><td>10 / 20 和 3 豆 / 3.20</td><td>地面独立起手或低弹确认。真正命中后才暗场，单次结算</td></tr>
+</tbody></table></details>
+<p class="tip">点图放大，用左右键翻图，Esc 关闭。点时间回到原片所在整秒。帧图按制作要点编排，部分跨片、跳剪或重复引用。按键与判定是本项目提案。</p>
+</section>
+<section id="01"><div class="head"><span class="num">01</span><h2>奥义升龙 / 升龙追击</h2><kbd>地 K · 点 / 按住</kbd></div><p>下压时把鞘横在腰际，命中再决定谁升空。点按把人留在头顶，按住就跟到对手胸前。</p><p class="tip"><span class="tag">拆招</span>K 到接触帧仍按住才追。早松走地面分支，空挥或被挡留在地面收招。</p><div class="strip"><figure><a class="shot" href="Reference/N1210.png"><img src="Reference/N1210.png" alt="刀忍 12.10 秒，右侧压低重心，先看两人脚点。"></a><div class="meta"><span>① 预备</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=12" title="从所在整秒回看原视频"><time>刀忍　00:12.10</time> ↗</a></div><figcaption>右侧压低重心，先看两人脚点。</figcaption></figure>
+<figure><a class="shot" href="Reference/N1313.png"><img src="Reference/N1313.png" alt="刀忍 13.13 秒，上挑弧顶贴身，两人同时离地。"></a><div class="meta"><span>② 动作</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=13" title="从所在整秒回看原视频"><time>刀忍　00:13.13</time> ↗</a></div><figcaption>上挑弧顶贴身，两人同时离地。</figcaption></figure>
+<figure><a class="shot" href="Reference/D0400.png"><img src="Reference/D0400.png" alt="鬼泣 5 04.00 秒，追到同高，下一刀能横着挥。"></a><div class="meta"><span>③ 结果</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=4" title="从所在整秒回看原视频"><time>鬼泣 5　00:04.00</time> ↗</a></div><figcaption>追到同高，下一刀能横着挥。</figcaption></figure></div>
+<div class="part">对照　/　看刀尖怎样托起对手</div><div class="strip"><figure><a class="shot" href="Reference/N2320.png"><img src="Reference/N2320.png" alt="刀忍 23.20 秒，「奥义升龙」字幕处看地面托举。"></a><div class="meta"><span>点 K · 地面托举</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=23" title="从所在整秒回看原视频"><time>刀忍　00:23.20</time> ↗</a></div><figcaption>「奥义升龙」字幕处看地面托举。</figcaption></figure>
+<figure><a class="shot" href="Reference/D0300.png"><img src="Reference/D0300.png" alt="鬼泣 5 03.00 秒，从脚边画起的挑空弧。"></a><div class="meta"><span>上挑弧</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=3" title="从所在整秒回看原视频"><time>鬼泣 5　00:03.00</time> ↗</a></div><figcaption>从脚边画起的挑空弧。</figcaption></figure>
+<figure><a class="shot" href="Reference/D1400.png"><img src="Reference/D1400.png" alt="鬼泣 5 14.00 秒，后段再次抬高，留出第二次追击空间。"></a><div class="meta"><span>二次抬高</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=14" title="从所在整秒回看原视频"><time>鬼泣 5　00:14.00</time> ↗</a></div><figcaption>后段再次抬高，留出第二次追击空间。</figcaption></figure></div></section>
+<section id="02"><div class="head"><span class="num">02</span><h2>元身旋风术</h2><kbd>空 J → J</kbd></div><p>第一刀靠近，第二刀把对手托在侧前方。第二下打中时就要决定自己先落，还是一起下去。</p><p class="tip"><span class="tag">拆招</span>两次都要重新按。第二刀后不再赠送滞空，漏按便自然下落。</p><div class="strip"><figure><a class="shot" href="Reference/N2320.png"><img src="Reference/N2320.png" alt="刀忍 23.20 秒，前势看敌人在刀忍头顶的距离。"></a><div class="meta"><span>衔接</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=23" title="从所在整秒回看原视频"><time>刀忍　00:23.20</time> ↗</a></div><figcaption>前势看敌人在刀忍头顶的距离。</figcaption></figure>
+<figure><a class="shot" href="Reference/N2481.png"><img src="Reference/N2481.png" alt="刀忍 24.81 秒，身体随弧转，刀尖沿轮廓走。"></a><div class="meta"><span>旋身</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=24" title="从所在整秒回看原视频"><time>刀忍　00:24.81</time> ↗</a></div><figcaption>身体随弧转，刀尖沿轮廓走。</figcaption></figure>
+<figure><a class="shot" href="Reference/N2643.png"><img src="Reference/N2643.png" alt="刀忍 26.43 秒，圆弧压近地面，读出旋转结束。"></a><div class="meta"><span>压低</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=26" title="从所在整秒回看原视频"><time>刀忍　00:26.43</time> ↗</a></div><figcaption>圆弧压近地面，读出旋转结束。</figcaption></figure></div></section>
+<section id="03"><div class="head"><span class="num">03</span><h2>影遁 · 回字斩</h2><kbd>空 L</kbd></div><p>留下上一个位置的淡影，真身沿竖线先落到支撑面。空中那个人必须仍在镜头里。</p><p class="tip"><span class="tag">拆招</span>不造成伤害，没有无敌。落在平台就从平台出手，脚没踩实不能放地面 L。</p><div class="strip"><figure><a class="shot" href="Reference/N1471.png"><img src="Reference/N1471.png" alt="刀忍 14.71 秒，两人还在空中，看刀鞘朝向。"></a><div class="meta"><span>高位</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=14" title="从所在整秒回看原视频"><time>刀忍　00:14.71</time> ↗</a></div><figcaption>两人还在空中，看刀鞘朝向。</figcaption></figure>
+<figure><a class="shot" href="Reference/N1540.png"><img src="Reference/N1540.png" alt="刀忍 15.40 秒，右侧先回地面，左上目标还没掉。"></a><div class="meta"><span>先落</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=15" title="从所在整秒回看原视频"><time>刀忍　00:15.40</time> ↗</a></div><figcaption>右侧先回地面，左上目标还没掉。</figcaption></figure>
+<figure><a class="shot" href="Reference/D0700.png"><img src="Reference/D0700.png" alt="鬼泣 5 07.00 秒，对照大高差，保留上下两处焦点。"></a><div class="meta"><span>高度参照</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=7" title="从所在整秒回看原视频"><time>鬼泣 5　00:07.00</time> ↗</a></div><figcaption>对照大高差，保留上下两处焦点。</figcaption></figure></div></section>
+<section id="04"><div class="head"><span class="num">04</span><h2>神秘之矢</h2><kbd>W</kbd></div><p>刀忍伸一根手指，短促地钉住正在受击的空中对手。看金针熄灭前还够不够再冲过去。</p><p class="tip"><span class="tag">拆招</span>只对空中受击者减缓下落，不刷新硬直。地面目标、脱控或射偏都不给追击标记。</p><div class="strip"><figure><a class="shot" href="Reference/N1772.png"><img src="Reference/N1772.png" alt="刀忍 17.72 秒，指尖出光。原片这次目标在地面。"></a><div class="meta"><span>指法</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=17" title="从所在整秒回看原视频"><time>刀忍　00:17.72</time> ↗</a></div><figcaption>指尖出光。原片这次目标在地面。</figcaption></figure>
+<figure><a class="shot" href="Reference/D3500.png"><img src="Reference/D3500.png" alt="鬼泣 5 35.00 秒，目标悬在正上方，蓝色光点低落到地面。"></a><div class="meta"><span>悬空参照</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=35" title="从所在整秒回看原视频"><time>鬼泣 5　00:35.00</time> ↗</a></div><figcaption>对照细长光针与高处目标的位置。</figcaption></figure>
+<figure><a class="shot" href="Reference/D0800.png"><img src="Reference/D0800.png" alt="鬼泣 5 08.00 秒，对照落地先出手、敌人还在上方的构图。"></a><div class="meta"><span>高低差</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=8" title="从所在整秒回看原视频"><time>鬼泣 5　00:08.00</time> ↗</a></div><figcaption>对照落地先出手、敌人还在上方的构图。</figcaption></figure></div></section>
+<section id="05"><div class="head"><span class="num">05</span><h2>闪现袭击你</h2><kbd>地 L</kbd></div><p>先认准目标在哪一侧。普通版平穿，钉空后斜上切，收脚才回头。看亮线的终点判断下一刀朝向。</p><p class="tip"><span class="tag">拆招</span>仅命中且身后空间足够才换边。墙边在原侧继续，下一刀按真实朝向出。</p><div class="strip"><figure><a class="shot" href="Reference/N0343.png"><img src="Reference/N0343.png" alt="刀忍 03.43 秒，左侧低持刀，右侧对手留出距离。"></a><div class="meta"><span>① 预备</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=3" title="从所在整秒回看原视频"><time>刀忍　00:03.43</time> ↗</a></div><figcaption>左侧低持刀，右侧对手留出距离。</figcaption></figure>
+<figure><a class="shot" href="Reference/N0400.png"><img src="Reference/N0400.png" alt="刀忍 04.00 秒，横线贯穿，两人位置已经互换。"></a><div class="meta"><span>② 动作</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=4" title="从所在整秒回看原视频"><time>刀忍　00:04.00</time> ↗</a></div><figcaption>横线贯穿，两人位置已经互换。</figcaption></figure>
+<figure><a class="shot" href="Reference/N0621.png"><img src="Reference/N0621.png" alt="刀忍 06.21 秒，右侧重新架鞘，留意收刀方向。"></a><div class="meta"><span>③ 结果</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=6" title="从所在整秒回看原视频"><time>刀忍　00:06.21</time> ↗</a></div><figcaption>右侧重新架鞘，留意收刀方向。</figcaption></figure></div>
+<div class="part">对照　/　同一招从低处再入场</div><div class="strip"><figure><a class="shot" href="Reference/N1540.png"><img src="Reference/N1540.png" alt="刀忍 15.40 秒，先落到右下方，准备反追。"></a><div class="meta"><span>回地</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=15" title="从所在整秒回看原视频"><time>刀忍　00:15.40</time> ↗</a></div><figcaption>先落到右下方，准备反追。</figcaption></figure>
+<figure><a class="shot" href="Reference/N1629.png"><img src="Reference/N1629.png" alt="刀忍 16.29 秒，青线向左划过，突出横向速度。"></a><div class="meta"><span>再切入</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=16" title="从所在整秒回看原视频"><time>刀忍　00:16.29</time> ↗</a></div><figcaption>青线向左划过，突出横向速度。</figcaption></figure>
+<figure><a class="shot" href="Reference/D0900.png"><img src="Reference/D0900.png" alt="鬼泣 5 09.00 秒，对照冲刺时身后留色、身前留白。"></a><div class="meta"><span>速度参照</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=9" title="从所在整秒回看原视频"><time>鬼泣 5　00:09.00</time> ↗</a></div><figcaption>对照冲刺时身后留色、身前留白。</figcaption></figure></div></section>
+<section id="06"><div class="head"><span class="num">06</span><h2>影分身十字斩</h2><kbd>留影后 W + L</kbd></div><p>换边成功后，旧侧残影与真身同时对切。只在两刀相交处点亮白芯，视线落在敌人身上。</p><p class="tip"><span class="tag">拆招</span>要两侧夹住目标，且旧影仍在。先出普通刀就会消耗留影。双键失败时不偷偷补出第二次冲刺。</p><div class="strip"><figure><a class="shot" href="Reference/N1836.png"><img src="Reference/N1836.png" alt="刀忍 18.36 秒，两侧有实体与蓝影，中心亮起。"></a><div class="meta"><span>夹击</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=18" title="从所在整秒回看原视频"><time>刀忍　00:18.36</time> ↗</a></div><figcaption>两侧有实体与蓝影，中心亮起。</figcaption></figure>
+<figure><a class="shot" href="Reference/D1000.png"><img src="Reference/D1000.png" alt="鬼泣 5 10.00 秒，左透右实，目标夹在中间。"></a><div class="meta"><span>明暗关系</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=10" title="从所在整秒回看原视频"><time>鬼泣 5　00:10.00</time> ↗</a></div><figcaption>左透右实，目标夹在中间。</figcaption></figure>
+<figure><a class="shot" href="Reference/D1300.png"><img src="Reference/D1300.png" alt="鬼泣 5 13.00 秒，两人夹击时压低外圈特效亮度。"></a><div class="meta"><span>光效密度</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=13" title="从所在整秒回看原视频"><time>鬼泣 5　00:13.00</time> ↗</a></div><figcaption>两人夹击时压低外圈特效亮度。</figcaption></figure></div></section>
+<section id="07"><div class="head"><span class="num">07</span><h2>一刀一刀燃烧刀</h2><kbd>地 J → J → J</kbd></div><p>横鞘敲近身，第二刀把目标带回胸口高度。趁早再按第三下就向外送走，适合没豆、没时间时收尾。</p><p class="tip"><span class="tag">拆招</span>早按第三下走普通终结。想接花刀就得松手等一拍，持续按住不会自动变招。</p><div class="strip"><figure><a class="shot" href="Reference/N0204.png"><img src="Reference/N0204.png" alt="刀忍 02.04 秒，横鞘敲击，留意手和鞘的间隙。"></a><div class="meta"><span>手位</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=2" title="从所在整秒回看原视频"><time>刀忍　00:02.04</time> ↗</a></div><figcaption>横鞘敲击，留意手和鞘的间隙。</figcaption></figure>
+<figure><a class="shot" href="Reference/N1313.png"><img src="Reference/N1313.png" alt="刀忍 13.13 秒，只借「一刀一刀」的近身接触位置。"></a><div class="meta"><span>接触参照</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=13" title="从所在整秒回看原视频"><time>刀忍　00:13.13</time> ↗</a></div><figcaption>只借「一刀一刀」的近身接触位置。</figcaption></figure>
+<figure><a class="shot" href="Reference/N0343.png"><img src="Reference/N0343.png" alt="刀忍 03.43 秒，参考分开后的收势，给对手退路。"></a><div class="meta"><span>收势参照</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=3" title="从所在整秒回看原视频"><time>刀忍　00:03.43</time> ↗</a></div><figcaption>参考分开后的收势，给对手退路。</figcaption></figure></div></section>
+<section id="08"><div class="head"><span class="num">08</span><h2>岚刀一直切</h2><kbd>J → J → 停 → J 按住</kbd></div><p>第二刀后短停，听见鞘扣响再压下第三次 J。三条细刀线收回一点，给松刀留一拍安静。</p><p class="tip"><span class="tag">拆招</span>第二刀判定后第 8～10 帧才认延迟第三刀。早了送飞，晚了收招。</p><div class="strip"><figure><a class="shot" href="Reference/N1836.png"><img src="Reference/N1836.png" alt="刀忍 18.36 秒，看对手的中心位置，作为花刀落点。"></a><div class="meta"><span>中心</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=18" title="从所在整秒回看原视频"><time>刀忍　00:18.36</time> ↗</a></div><figcaption>看对手的中心位置，作为花刀落点。</figcaption></figure>
+<figure><a class="shot" href="Reference/N1998.png"><img src="Reference/N1998.png" alt="刀忍 19.98 秒，反例。蓝白光叠满后，手和刀都看不清。"></a><div class="meta"><span>遮挡反例</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=19" title="从所在整秒回看原视频"><time>刀忍　00:19.98</time> ↗</a></div><figcaption>反例。蓝白光叠满后，手和刀都看不清。</figcaption></figure>
+<figure><a class="shot" href="Reference/N2159.png"><img src="Reference/N2159.png" alt="刀忍 21.59 秒，重新拉开明暗层次，能看出谁在上。"></a><div class="meta"><span>轮廓</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=21" title="从所在整秒回看原视频"><time>刀忍　00:21.59</time> ↗</a></div><figcaption>重新拉开明暗层次，能看出谁在上。</figcaption></figure></div></section>
+<section id="09"><div class="head"><span class="num">09</span><h2>纳米影刀</h2><kbd>按住 J → 准点松开</kbd></div><p>鞘口亮星时松键。刀线出现在刚刚瞄准的位置，角色本体还在收刀。想打三连就亲手再按、再松。</p><p class="tip"><span class="tag">拆招</span>花刀或飞针命中后第 6～10 帧释放。连发时从上一次精准命中重新数。早松不出，晚松只出普通斩。极限长连只取一次精准。</p><div class="strip"><figure><a class="shot" href="Reference/N1471.png"><img src="Reference/N1471.png" alt="刀忍 14.71 秒，看「纳米影刀」出手的鞘与手。"></a><div class="meta"><span>持鞘</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=14" title="从所在整秒回看原视频"><time>刀忍　00:14.71</time> ↗</a></div><figcaption>看「纳米影刀」出手的鞘与手。</figcaption></figure>
+<figure><a class="shot" href="Reference/D0600.png"><img src="Reference/D0600.png" alt="鬼泣 5 06.00 秒，细线绕着目标收紧，别遮住本体。"></a><div class="meta"><span>目标落刀</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=6" title="从所在整秒回看原视频"><time>鬼泣 5　00:06.00</time> ↗</a></div><figcaption>细线绕着目标收紧，别遮住本体。</figcaption></figure>
+<figure><a class="shot" href="Reference/N3571.png"><img src="Reference/N3571.png" alt="刀忍 35.71 秒，借终结段的鞘口横光，作为松键提示。"></a><div class="meta"><span>收鞘提示</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=35" title="从所在整秒回看原视频"><time>刀忍　00:35.71</time> ↗</a></div><figcaption>借终结段的鞘口横光，作为松键提示。</figcaption></figure></div></section>
+<section id="10"><div class="head"><span class="num">10</span><h2>暗影魔刀</h2><kbd>空 K</kbd></div><p>压刀向下，自己先落稳，对手低弹一次。落点是决定要不要接大招的最后一次确认。</p><p class="tip"><span class="tag">拆招</span>原片同名动作往上送人。这一版把它改成下砸。未命中或没有支撑就不能直接接地面 F。</p><div class="strip"><figure><a class="shot" href="Reference/N2823.png"><img src="Reference/N2823.png" alt="刀忍 28.23 秒，原片白弧把对手送高，保留刀势。"></a><div class="meta"><span>原片上挑</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=28" title="从所在整秒回看原视频"><time>刀忍　00:28.23</time> ↗</a></div><figcaption>原片白弧把对手送高，保留刀势。</figcaption></figure>
+<figure><a class="shot" href="Reference/D2651.png"><img src="Reference/D2651.png" alt="鬼泣 5 26.51 秒，只参考头朝下接近地面的姿态。"></a><div class="meta"><span>坠落参照</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=26" title="从所在整秒回看原视频"><time>鬼泣 5　00:26.51</time> ↗</a></div><figcaption>只参考头朝下接近地面的姿态。</figcaption></figure>
+<figure><a class="shot" href="Reference/D2705.png"><img src="Reference/D2705.png" alt="鬼泣 5 27.05 秒，对照着地高度，预留短暂低弹。"></a><div class="meta"><span>落点参照</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=27" title="从所在整秒回看原视频"><time>鬼泣 5　00:27.05</time> ↗</a></div><figcaption>对照着地高度，预留短暂低弹。</figcaption></figure></div></section>
+<section id="11"><div class="head"><span class="num">11</span><h2>纳米悠悠球</h2><kbd>评级 ≥ S · 砸地后 J + K</kbd></div><p>低弹时突然亮一颗橙球。刀忍面无表情，球弹一下就收回，留一拍让人看懂笑点。</p><p class="tip"><span class="tag">拆招</span>全连一次。主路线时间太紧，想玩球要缩短前段。评分不足时不给球，也不白送大招。</p><div class="strip"><figure><a class="shot" href="Reference/N2896.png"><img src="Reference/N2896.png" alt="刀忍 28.96 秒，橙球先出现在对手下方。"></a><div class="meta"><span>出球</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=28" title="从所在整秒回看原视频"><time>刀忍　00:28.96</time> ↗</a></div><figcaption>橙球先出现在对手下方。</figcaption></figure>
+<figure><a class="shot" href="Reference/N2965.png"><img src="Reference/N2965.png" alt="刀忍 29.65 秒，看球与目标相触时的体积。"></a><div class="meta"><span>触球</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=29" title="从所在整秒回看原视频"><time>刀忍　00:29.65</time> ↗</a></div><figcaption>看球与目标相触时的体积。</figcaption></figure>
+<figure><a class="shot" href="Reference/N3126.png"><img src="Reference/N3126.png" alt="刀忍 31.26 秒，球已退场，大招的金光盖住画面。"></a><div class="meta"><span>转场</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=31" title="从所在整秒回看原视频"><time>刀忍　00:31.26</time> ↗</a></div><figcaption>下一段闪光前收干净球线。</figcaption></figure></div></section>
+<section id="12"><div class="head"><span class="num">12</span><h2>十亿响刀落 · 一万刀一百万刀</h2><kbd>地 F · 3 豆</kbd></div><p>先让画面静下来，刀线才看得清。重音留给最后的鞘口合拢，接触只结算一次。</p><p class="tip"><span class="tag">拆招</span>启动花 20 体力和 3 豆。实际接触才进演出，被防、挥空或提前解控都没有命中特写。</p><div class="strip"><figure><a class="shot" href="Reference/N3135.png"><img src="Reference/N3135.png" alt="刀忍 31.35 秒，眼神切入。只借眼神，限制大面积金光。"></a><div class="meta"><span>切入</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=31" title="从所在整秒回看原视频"><time>刀忍　00:31.35</time> ↗</a></div><figcaption>眼神切入。只借眼神，限制大面积金光。</figcaption></figure>
+<figure><a class="shot" href="Reference/N3288.png"><img src="Reference/N3288.png" alt="刀忍 32.88 秒，细线交错，显示仍是 99。"></a><div class="meta"><span>分割</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=32" title="从所在整秒回看原视频"><time>刀忍　00:32.88</time> ↗</a></div><figcaption>细线交错，显示仍是 99。</figcaption></figure>
+<figure><a class="shot" href="Reference/N3486.png"><img src="Reference/N3486.png" alt="刀忍 34.86 秒，举刀欲合，仍停在 99。"></a><div class="meta"><span>蓄势</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=34" title="从所在整秒回看原视频"><time>刀忍　00:34.86</time> ↗</a></div><figcaption>举刀欲合，仍停在 99。</figcaption></figure></div>
+<div class="part">收束　/　只听一次合鞘</div><div class="strip"><figure><a class="shot" href="Reference/N3571.png"><img src="Reference/N3571.png" alt="刀忍 35.71 秒，鞘口出现一道横光，仍是 99。"></a><div class="meta"><span>鞘口亮</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=35" title="从所在整秒回看原视频"><time>刀忍　00:35.71</time> ↗</a></div><figcaption>鞘口出现一道横光，仍是 99。</figcaption></figure>
+<figure><a class="shot" href="Reference/N3604.png"><img src="Reference/N3604.png" alt="刀忍 36.04 秒，爆光瞬间跳到 100，声音落在这里。"></a><div class="meta"><span>收束</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=36" title="从所在整秒回看原视频"><time>刀忍　00:36.04</time> ↗</a></div><figcaption>爆光瞬间跳到 100，声音落在这里。</figcaption></figure>
+<figure><a class="shot" href="Reference/N4350.png"><img src="Reference/N4350.png" alt="刀忍 43.50 秒，结束后平静举拳，画面重新干净。"></a><div class="meta"><span>退场</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=43" title="从所在整秒回看原视频"><time>刀忍　00:43.50</time> ↗</a></div><figcaption>结束后平静举拳，画面重新干净。</figcaption></figure></div>
+<div class="part">对照　/　暗场线条</div><div class="strip"><figure><a class="shot" href="Reference/D4200.png"><img src="Reference/D4200.png" alt="鬼泣 5 42.00 秒，对照暗场悬停，给亮线腾出空间。"></a><div class="meta"><span>压暗</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=42" title="从所在整秒回看原视频"><time>鬼泣 5　00:42.00</time> ↗</a></div><figcaption>对照暗场悬停，给亮线腾出空间。</figcaption></figure>
+<figure><a class="shot" href="Reference/D4400.png"><img src="Reference/D4400.png" alt="鬼泣 5 44.00 秒，白色切线很细，中心留暗。"></a><div class="meta"><span>白线</span><a target="_blank" rel="noreferrer" class="d" href="https://www.bilibili.com/video/BV16v4y1P7p8/?t=44" title="从所在整秒回看原视频"><time>鬼泣 5　00:44.00</time> ↗</a></div><figcaption>白色切线很细，中心留暗。</figcaption></figure>
+<figure><a class="shot" href="Reference/N3288.png"><img src="Reference/N3288.png" alt="刀忍 32.88 秒，回看二维场景中交线的密度。"></a><div class="meta"><span>二维对照</span><a target="_blank" rel="noreferrer" class="n" href="https://www.bilibili.com/video/BV1wV7SzzEEg/?t=32" title="从所在整秒回看原视频"><time>刀忍　00:32.88</time> ↗</a></div><figcaption>回看二维场景中交线的密度。</figcaption></figure></div></section>
+<section id="art"><div class="head"><h2>原创动作分镜</h2><a href="ArtDirection.md">姿势说明与生成提示词</a></div><p class="lead">下面两张是设计示意。画面从左到右、从上到下阅读。正式制作要校正握刀手和回头动作。</p>
+<div class="art"><figure><a class="shot" href="Poses.png"><img src="Poses.png" alt="刀忍单人六姿势"></a><figcaption>A　持鞘 → 预拔 → 横斩 → 上挑 → 合鞘 → 悠悠球</figcaption></figure>
+<figure><a class="shot" href="Air.png"><img src="Air.png" alt="升空、落地到两侧夹击"></a><figcaption>B　长 K → 空 J → 空 L → W → 地 L → W + L 夹击支线</figcaption></figure></div></section>
+</main>
+<footer id="source"><h3>原片与操作参考</h3><p>刀忍　·　在下只是一个僵尸　<a target="_blank" rel="noreferrer" href="https://www.bilibili.com/video/BV1wV7SzzEEg/">《手持帕瓦（阎魔刀）的上忍刀宗展示他的科目一.mp4》 ↗</a>　26 张</p>
+<p>鬼泣 5　·　肥色大橘猫　<a target="_blank" rel="noreferrer" href="https://www.bilibili.com/video/BV16v4y1P7p8/">《【鬼泣5】维吉尔科目一》 ↗</a>　14 张</p>
+<p>手法　·　迷迭香不打飞鸡　<a target="_blank" rel="noreferrer" href="https://www.bilibili.com/opus/778130297672695843">《鬼泣5》维吉尔科目一保姆级教学（键盘版） ↗</a></p>
+<p>画面保留原片界面与署名。时间是取帧位置，播放器回看可能有少量偏差。仅供本地动作拆解，截图不进入游戏资源。赏图可离线，回看原片需要联网。</p>
+<p><a href="#start">回到长连 ↑</a></p></footer>
+<dialog aria-label="查看参考图"><img id="screen" alt=""><p id="caption"></p><div class="controls"><button id="prev" type="button">← 上一张</button><button id="next" type="button">下一张 →</button><span id="position"></span><a target="_blank" rel="noreferrer" id="original">原片</a><button id="close" type="button">关闭</button></div></dialog>
+<script>const shots=Array.from(document.querySelectorAll("a.shot")), modal=document.querySelector("dialog"), screenImg=document.getElementById("screen"), label=document.getElementById("caption"), pos=document.getElementById("position"), original=document.getElementById("original");
+let ix=0;
+function show(i){
+  ix=(i+shots.length)%shots.length;
+  const a=shots[ix], el=a.querySelector("img"), fig=a.closest("figure"), v=fig.querySelector(".meta a");
+  screenImg.src=a.href;screenImg.alt=el.alt;
+  label.textContent=fig.querySelector("figcaption").textContent;
+  pos.textContent=(ix+1)+" / "+shots.length+" 图位";
+  original.hidden=!v;
+  if(v){original.href=v.href;original.textContent=v.innerText+" ↗"}
+  if(!modal.open)modal.showModal();
+}
+if(typeof modal.showModal==="function"){
+  shots.forEach((a,i)=>a.addEventListener("click",e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();show(i);
+  }));
+  document.getElementById("prev").onclick=()=>show(ix-1);
+  document.getElementById("next").onclick=()=>show(ix+1);
+  document.getElementById("close").onclick=()=>modal.close();
+  modal.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")show(ix-1);if(e.key==="ArrowRight")show(ix+1)});
+  modal.addEventListener("click",e=>{if(e.target===modal)modal.close()});
+}
+const navItems=Array.from(document.querySelectorAll(".nav a")), sections=navItems.map(n=>document.getElementById(n.hash.slice(1)));
+function track(){
+  let i=0;
+  sections.forEach((s,j)=>{if(s.getBoundingClientRect().top<=125)i=j});
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)i=sections.length-1;
+  navItems.forEach((n,j)=>{n.classList.toggle("on",i===j);if(i===j)n.setAttribute("aria-current","location");else n.removeAttribute("aria-current")});
+}
+addEventListener("scroll",track,{passive:true});track();</script>
+</body>
+</html>

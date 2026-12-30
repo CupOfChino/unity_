@@ -1,0 +1,155 @@
+[
+  {
+    "file": "Idle.png",
+    "name": "压鞘待机",
+    "group": "pose",
+    "width": 990,
+    "height": 600,
+    "reference": "N1210",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      738,
+      474
+    ],
+    "unityPivot": [
+      0.7454545,
+      0.21
+    ]
+  },
+  {
+    "file": "Guard.png",
+    "name": "持刀架势",
+    "group": "pose",
+    "width": 1986,
+    "height": 690,
+    "reference": "N0204",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      912,
+      552
+    ],
+    "unityPivot": [
+      0.4592145,
+      0.2
+    ]
+  },
+  {
+    "file": "Draw.png",
+    "name": "反手拔刀",
+    "group": "pose",
+    "width": 1020,
+    "height": 1146,
+    "reference": "N0343",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      822,
+      474
+    ],
+    "unityPivot": [
+      0.8058824,
+      0.5863874
+    ]
+  },
+  {
+    "file": "Lift.png",
+    "name": "斜举刀",
+    "group": "pose",
+    "width": 1170,
+    "height": 1236,
+    "reference": "N2823",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      252,
+      1218
+    ],
+    "unityPivot": [
+      0.2153846,
+      0.0145631
+    ]
+  },
+  {
+    "file": "Drop.png",
+    "name": "回字斩",
+    "group": "pose",
+    "width": 546,
+    "height": 1746,
+    "reference": "N1540",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      294,
+      1050
+    ],
+    "unityPivot": [
+      0.5384615,
+      0.3986254
+    ]
+  },
+  {
+    "file": "Close.png",
+    "name": "竖刀入鞘",
+    "group": "pose",
+    "width": 504,
+    "height": 1290,
+    "reference": "N3486",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      252,
+      636
+    ],
+    "unityPivot": [
+      0.5,
+      0.5069767
+    ]
+  },
+  {
+    "file": "Fists.png",
+    "name": "升龙预备",
+    "group": "pose",
+    "width": 1152,
+    "height": 540,
+    "reference": "N2320",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      834,
+      474
+    ],
+    "unityPivot": [
+      0.7239583,
+      0.1222222
+    ]
+  },
+  {
+    "file": "Point.png",
+    "name": "神秘之矢",
+    "group": "pose",
+    "width": 1332,
+    "height": 570,
+    "reference": "N1772",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      750,
+      474
+    ],
+    "unityPivot": [
+      0.5630631,
+      0.1684211
+    ]
+  },
+  {
+    "file": "Win.png",
+    "name": "举拳收势",
+    "group": "pose",
+    "width": 642,
+    "height": 582,
+    "reference": "N4350",
+    "pixelsPerStagePixel": 6,
+    "anchorTopLeftPx": [
+      252,
+      474
+    ],
+    "unityPivot": [
+      0.3925234,
+      0.185567
+    ]
+  }
+]
