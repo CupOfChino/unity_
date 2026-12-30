@@ -11,6 +11,8 @@ small{display:block}b,.a,a{color:var(--a)}a{text-decoration:none}.b{color:var(--
 .eyebrow{color:var(--a);font-size:11px;letter-spacing:3px;font-weight:700;margin-bottom:5px}
 a,button{font:inherit;border:1px solid var(--line);border-radius:5px;padding:7px 16px;cursor:pointer;background:transparent}button{color:var(--dim)}button:hover,a:hover{border-color:var(--a);color:var(--ink)}
 nav{margin:22px 0 17px}button.active{background:var(--a);color:#251d12;border-color:var(--a);font-weight:700}
+#roles{margin-top:14px}
+#roles .rule{margin:6px 0 0;max-width:14em}
 #scores{padding:22px 24px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
 .big{font-family:Georgia,serif;font-size:50px;line-height:1.15;font-weight:600}
 .side{flex:1;display:flex;align-items:center;gap:18px;font-weight:700;overflow-wrap:anywhere;font-size:22px}.side.b{justify-content:flex-end}
@@ -40,13 +42,14 @@ footer{margin-top:15px}summary{color:var(--a);cursor:pointer;font-size:14px}deta
 <div class="muted" id="format"></div><a href="rounds.csv" download>下载逐局表 ↓</a></header>
 <nav aria-label="筛选场景"><div id="filters"></div><span class="muted" id="sample"></span></nav>
 <div id="scores"></div>
+<div id="roles" class="panel" hidden></div>
 <div id="grid" role="group" aria-label="选择对阵"></div>
 <section><div class="row"><h2 id="match"></h2><span class="muted" id="summary"></span></div>
 <div class="details">
 <div class="panel">
   <div class="row"><h2>场均表现</h2><span class="muted" id="scope"></span></div>
   <table id="stats"></table>
-  <small>命中包含破防。补给统计成功换弹或重新开盾的次数。大招终击只计处置、葬礼的最后一击。</small>
+  <small>命中包含破防。补给包括成功换弹、重新开盾和补足武器。大招终击计处置、葬礼和狂乱的最后一击。大招直伤只计扣掉的生命，削盾另列。</small>
 </div>
 <div class="panel">
   <div id="scenes" role="group" aria-label="按场景查看换边结果"></div>
@@ -93,6 +96,28 @@ const tabs=(!data.matrix?[]:['',...scenes]).map(name=>choice('filters',name||'�
   if(filter)spot=name;
   render();
 }));
+function roleScores(rows){
+ // r.w follows the physical seats, even in a swapped round.
+ const order=['里恩','瓦伦希娜','维吉里乌斯'];
+ const byRole=new Map();
+ for(const r of rows){
+   if(r.a.role===r.b.role)continue;
+   const [a,b]=[r.a.role,r.b.role].sort((x,y)=>order.indexOf(x)-order.indexOf(y)||x.localeCompare(y));
+   const key=a+' × '+b;
+   if(!byRole.has(key))byRole.set(key,{a,b,u:0,v:0,t:0});
+   const score=byRole.get(key);
+   if(!r.w)score.t++;
+   else if((r.w>0?r.a:r.b).role===a)score.u++;
+   else score.v++;
+ }
+ const box=el('roles');
+ box.hidden=!byRole.size;
+ box.innerHTML='<h2>跨角色战绩</h2><table><tr><th>对阵</th><th>局数</th><th>左胜</th><th>平</th><th>右胜</th><th>左方胜率</th></tr>'+
+   [...byRole.values()].map(({a,b,u,v,t})=>{
+     const n=u+v+t;
+     return '<tr><td><span class="a">'+a+'</span> × <span class="b">'+b+'</span>'+bar(u,v,n)+'</td><td>'+n+'</td><td class="a">'+u+'</td><td>'+t+'</td><td class="b">'+v+'</td><td>'+(100*u/n).toFixed(1)+'%</td></tr>';
+   }).join('')+'</table><small>按表中角色顺序合并双方换边结果，平局计入总局数。同角色内战只计入队伍成绩和下方具体对阵。</small>';
+}
 function render(){
  const rows=rounds.filter(r=>!filter||r.scene===filter);
  tabs.forEach((btn,i)=>{
@@ -111,6 +136,7 @@ function render(){
    '<div class="row muted"><span>同角色 '+rows.filter(r=>r.a.role===r.b.role).length+' 场</span><span>不同角色 '+rows.filter(r=>r.a.role!==r.b.role).length+' 场</span></div>';
  }else if(tally.length===1){el('scores').textContent=x.name+'　内部对练 · '+rows.length+' 场'}
  else{el('scores').innerHTML='<h2>各队战绩</h2><table><tr><th>操作者</th><th>胜</th><th>平</th><th>负</th><th>胜率</th></tr>'+tally.map(z=>'<tr><td>'+z.name+'</td><td>'+z.w+'</td><td>'+z.t+'</td><td>'+(z.n-z.w-z.t)+'</td><td>'+(100*z.w/z.n).toFixed(1)+'%</td></tr>').join('')+'</table>'}
+ roleScores(rows);
  const groups=new Map(pairs.map(id=>[id,[]]));
  for(const r of rows)groups.get(r.pair).push(r);
  el('grid').replaceChildren();
@@ -125,7 +151,7 @@ function render(){
  }
  details(groups);
 }
-const fields={Hits:'命中',Combo:'最高连击',Clash:'拼刀占优',Parry:'完美格挡',Block:'普通格挡',Dodge:'完美闪避',Escape:'主动解控',Stagger:'陷入混乱',Ammo:'耗弹',Supply:'补给',Rabbit:'解兔末段命中',Kick:'闭嘴命中',Heat:'高温扣血',Super:'大招启动',Finish:'大招终击命中'};
+const fields={Hits:'命中',Combo:'最高连击',Clash:'拼刀占优',Parry:'完美格挡',Block:'普通格挡',Dodge:'完美闪避',Escape:'主动解控',Stagger:'陷入混乱',Ammo:'耗弹',Supply:'补给',Rabbit:'解兔末段命中',Kick:'闭嘴命中',Heat:'高温扣血',Super:'大招启动',Finish:'大招终击命中',SuperHp:'大招直伤',SuperShield:'大招削盾',Requiem:'安魂弥撒启动'};
 function statsTable(a,b,read){
  return '<tr><th>指标</th><th>'+a.label+'</th><th>'+b.label+'</th></tr>'+
    Object.entries(fields).map(([k,l])=>'<tr><td>'+l+'</td><td>'+read(k,0)+'</td><td>'+read(k,1)+'</td></tr>').join('');
@@ -169,7 +195,7 @@ function showRound(games){
    const seats=[r.a,r.b];
    const table='<table><tr><th>席位</th><th>余血</th><th>命中</th><th>最高连击</th></tr>'+seats.map((s,h)=>'<tr><td>P'+(h+1)+' '+s.label+'</td><td>'+s.hp+(s.shield?' +'+s.shield:'')+'</td><td>'+s.stats.Hits+'</td><td>'+s.stats.Combo+'</td></tr>').join('')+'</table>';
    const timing=(k,n)=>seats[n].stats[k]||'—';
-   const times='<tr><td>首击帧</td><td>'+timing('First',0)+'</td><td>'+timing('First',1)+'</td></tr><tr><td>绽放完成帧</td><td>'+timing('Shift',0)+'</td><td>'+timing('Shift',1)+'</td></tr>';
+   const times='<tr><td>首击帧</td><td>'+timing('First',0)+'</td><td>'+timing('First',1)+'</td></tr><tr><td>绽放完成帧</td><td>'+timing('Shift',0)+'</td><td>'+timing('Shift',1)+'</td></tr><tr><td>摘面启动帧</td><td>'+timing('Unmask',0)+'</td><td>'+timing('Unmask',1)+'</td></tr>';
    const more='<details><summary>攻防明细　·　逐局表 #'+r.number+'</summary><table>'+statsTable(r.a,r.b,(k,n)=>seats[n].stats[k])+times+'</table></details>';
    return '<article>'+header+table+more+'</article>';
  }).join('');

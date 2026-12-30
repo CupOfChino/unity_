@@ -6,12 +6,16 @@ $project=Join-Path $root 'Tools\Cup\Cup.csproj'
 $work=Join-Path $root ('Logs\CupChecks\'+[guid]::NewGuid().ToString('N'))
 $env:DOTNET_CLI_TELEMETRY_OPTOUT=1
 $env:DOTNET_NOLOGO=1
-function New-CupFixture([string]$name,[string[]]$ids) {
+function New-CupFixture([string]$name,[string[]]$ids,[switch]$Play) {
     $path=Join-Path $work $name
     [IO.Directory]::CreateDirectory("$path\参赛区") | Out-Null
     [IO.Directory]::CreateDirectory("$path\样例区") | Out-Null
     foreach ($id in $ids) {
         $src="namespace Duel.Core { public sealed class $id : IDuelStrategy { public Key Next(StrategyFrame m) => Key.None; } }"
+        if($Play){
+            # Sparring is a mutable struct. A readonly field would discard its state after every input.
+            $src="namespace Duel.Core { public sealed class $id : IDuelStrategy { Sparring bot=new Sparring(731); public Key Next(StrategyFrame m) => bot.Next(m); } }"
+        }
         [IO.File]::WriteAllText((Join-Path $path "参赛区\$id.cs"),$src)
     }
     return $path
@@ -68,8 +72,28 @@ Invoke-CupFixture $bad 0
 $three=New-CupFixture 'three' @('FishVal','FishVerg','DotVal','DotVerg','CatVal','CatVerg')
 $rows=Invoke-CupFixture $three 96 -Matrix
 if(@($rows|Where-Object {$_.P1 -like 'Fish*'}).Count -ne 32 -or ($rows|Where-Object { $_.胜方 -ne '平局' -or $_.帧数 -ne 5940 })){throw 'Three-author pairings'}
+$roles='Val','Verg','Rien'
+$ids=foreach($author in 'Dot','Cat','Fish'){foreach($role in $roles){"$author$role"}}
+$trios=New-CupFixture 'trios' $ids -Play
+$rows=Invoke-CupFixture $trios 216 -Matrix
+foreach($id in $ids){
+    $opponents=@($rows|Where-Object P1 -eq $id|Group-Object P2)
+    $author=$id -replace '(Val|Verg|Rien)$',''
+    if($opponents.Count -ne 6 -or ($opponents|Where-Object {$_.Count -ne 4 -or $_.Name.StartsWith($author)})){
+        throw "Incomplete third cup pairings for $id"
+    }
+}
+foreach($a in $roles){foreach($b in $roles){
+    $group=@($rows|Where-Object {$_.P1.EndsWith($a) -and $_.P2.EndsWith($b)})
+    if($group.Count -ne 24 -or ($group|Group-Object -Property 场地,间距|Where-Object Count -ne 6)){throw "Wrong scene coverage for $a vs $b"}
+    if($a -ne $b -and !($group|Where-Object 胜方 -ne '平局')){throw "No decisive fixture for $a vs $b"}
+}}
+if(!($rows|Where-Object {[int]$_.P1摘面启动帧 -gt 0}) -or ($rows|Where-Object {
+    ($_.P1.EndsWith('Rien') -and [int]$_.P1绽放完成帧 -gt 0) -or
+    (!$_.P1.EndsWith('Rien') -and [int]$_.P1摘面启动帧 -gt 0)
+})){throw 'Unmask events must be distinct from transformations'}
 $practice=New-CupFixture 'sample' @()
 [IO.File]::WriteAllText("$practice\参赛区\Broken.cs",'#error No contestant code in sample runs')
-$rows=Invoke-CupFixture $practice 16 -Sample -Matrix
-if((Test-Path -LiteralPath "$practice\Results") -or ($rows|Where-Object { $_.P1 -notin '白龙娘Val','普通电脑Val','普通电脑Verg' })){throw 'Sample isolation or matchup changed'}
-Write-Output "OK: separate zones, 12-frame sight, rejection, 96 fixtures, four arenas, swaps, timeout and rematch. Test data in $work"
+$rows=Invoke-CupFixture $practice 24 -Sample -Matrix
+if((Test-Path -LiteralPath "$practice\Results") -or ($rows|Where-Object { $_.P1 -notin '白龙娘Val','普通电脑Val','普通电脑Verg','普通电脑Rien' })){throw 'Sample isolation or matchup changed'}
+Write-Output "OK: separate zones, 12-frame sight, rejection, 96 + 216 fixtures, four arenas, swaps, timeout and rematch. Test data in $work"

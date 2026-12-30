@@ -10,7 +10,8 @@ namespace Octagon
     sealed class Stats
     {
         public int Hits, Parry, Block, Dodge, Escape, Combo, Ammo, Supply, Shift, Super, Finish,
-            Kick, Heat, Clash, First, Rabbit, Stagger, HpAtShift, EnemyHpAtShift;
+            Kick, Heat, Clash, First, Rabbit, Stagger, HpAtShift, EnemyHpAtShift,
+            Unmask, SuperHp, SuperShield, Requiem;
         public void Count(in Fighter was,in Fighter now,in Fighter enemy,in Feedback fx,int seat,int tick)
         {
             if((fx.PerfectDodges & (seat==1?1:2))!=0) Dodge++;
@@ -21,11 +22,21 @@ namespace Octagon
             if(was.Ammo>now.Ammo) Ammo+=was.Ammo-now.Ammo;
             if(was.Ammo<now.Ammo || (was.Shield==0 && now.Shield>0 && was.ResupplyTicks>0) || (now.IsRien && now.R.W>was.R.W)) Supply++;
             if(!was.Staggered && now.Staggered) Stagger++;
-            if((!was.Transformed && now.Transformed) || (!was.R.Open && now.R.Open))
+            if(!was.Transformed && now.Transformed)
             {
                 Shift=tick; HpAtShift=now.Hp; EnemyHpAtShift=enemy.Hp;
             }
-            if(now.Attacking && !was.IsSuper && now.IsSuper && !now.Transforming) Super++;
+            if(!was.R.Open && now.R.Open) Unmask=tick;
+            if(now.Attacking && !was.IsSuper && now.IsSuper && !now.Transforming)
+            {
+                Super++;
+                if(now.IsRien && now.R.Tier==2) Requiem++;
+            }
+            if(now.IsSuper && fx.Source==seat)
+            {
+                SuperHp+=fx.HpDamage;
+                SuperShield+=fx.ShieldDamage;
+            }
             if(fx.Source!=seat || (fx.Kind!=Contact.Hit && fx.Kind!=Contact.Break)) return;
             if(Hits++==0) First=tick;
             Heat+=fx.HeatDamage;

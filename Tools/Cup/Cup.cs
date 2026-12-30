@@ -57,6 +57,7 @@ namespace Octagon
                 guest.Add(new Entry("白龙娘Val","白龙娘",Role.Val,Strategies.Dragon));
                 guest.Add(new Entry("普通电脑Val","普通电脑",Role.Val,Strategies.Computer));
                 guest.Add(new Entry("普通电脑Verg","普通电脑",Role.Verg,Strategies.Computer));
+                guest.Add(new Entry("普通电脑Rien","普通电脑",Role.Rien,Strategies.Computer));
             }
             return guest;
         }

@@ -47,8 +47,8 @@ namespace Octagon
         string Opening(int d) => matrix ? (d==Edge?"两端":"四分位") : "主赛";
         string Table()
         {
-            string[] stats={"命中含破防","完美格挡","普通格挡","完美闪避","主动解控","最高连击","耗弹","补给","绽放完成帧","绽放时生命","绽放时对方生命","大招启动","大招终击命中","闭嘴命中","高温扣血","拼刀占优","首次命中帧","解兔末段命中","陷入混乱"};
-            static string Values(Stats s) => string.Join(",",new[]{s.Hits,s.Parry,s.Block,s.Dodge,s.Escape,s.Combo,s.Ammo,s.Supply,s.Shift,s.HpAtShift,s.EnemyHpAtShift,s.Super,s.Finish,s.Kick,s.Heat,s.Clash,s.First,s.Rabbit,s.Stagger});
+            string[] stats={"命中含破防","完美格挡","普通格挡","完美闪避","主动解控","最高连击","耗弹","补给","绽放完成帧","绽放时生命","绽放时对方生命","大招启动","大招终击命中","闭嘴命中","高温扣血","拼刀占优","首次命中帧","解兔末段命中","陷入混乱","摘面启动帧","大招直伤","大招削盾","安魂弥撒启动"};
+            static string Values(Stats s) => string.Join(",",new[]{s.Hits,s.Parry,s.Block,s.Dodge,s.Escape,s.Combo,s.Ammo,s.Supply,s.Shift,s.HpAtShift,s.EnemyHpAtShift,s.Super,s.Finish,s.Kick,s.Heat,s.Clash,s.First,s.Rabbit,s.Stagger,s.Unmask,s.SuperHp,s.SuperShield,s.Requiem});
             var csv=new StringBuilder("序号,赛程,间距,场地,P1,P2,胜方,结果,P1生命,P2生命,P1护盾,P2护盾,帧数,拼刀,");
             csv.Append(string.Join(",",new[]{"P1","P2"}.SelectMany(p=>stats.Select(s=>p+s))));
             csv.AppendLine(",赛区,对手信息延迟帧");
