@@ -133,11 +133,17 @@
 - 更新绽放图集时，在可加载 sharp 的 Node 环境从本工程根目录执行 `node Tools/ImportEgo.cjs <ed5bd2d9 对应的源仓库根目录>`。脚本从 `mods/维吉尔/resource` 读取原分镜和动作，生成 `Resources/Duel/Ego/` 下的图集和索引。同步核对图集页数、落脚点、清单哈希和 .meta 文件。语音、音效及状态图标另按清单核对。
 - 本工程包含运行所需资源。以上步骤用于更新素材，普通拉取和试玩无需另装 Node。
 
+### 里恩的收尾与解放提示
+
+- 对照模组 [RienRift](https://github.com/CupOfChino/rengejieti/blob/3e33083e4b1cc5e463c88737b280f809404d65a9/mods/里恩/src/RienRift.cs) 和同目录的 RienTiming、RienStrikeLight。检查戴面、摘面的 S3-3 和狂乱 S10-1。普通镰刀第 37 帧与分镜 rift 对齐，改动压缩比例后核对穿身时间。狂乱中间段截取同一素材时不能提前切开画面。检查贴墙、反向、空中与 F3，确保收镰时背朝对手。
+- [StageRienRift](Assets/Duel/Runtime/StageRienRift.cs) 与 [RienRift 着色器](Assets/Duel/Resources/Duel/RienRift.shader) 使用实时场景分层绘制刀口。核对暂停、重开和切人后原场景能恢复，分层不影响命中、血条或伤害文字。
+- [RienClear](Assets/Duel/Runtime/RienClear.cs) 的点阵字形和辉光取自同目录的 RienDisplay.cs。时钟随战斗帧，提示和声音只由解放档位上升触发。连续完成 12 条指令时，第 3、6、9 条各响一次。检查开场、停顿和满级后无额外提示。
+
 ## 验证与交付
 
 - [八角笼](Octagon/README.md)从 Octagon/参赛区读取可信的本机 C#。选手收到题目后自计 10 分钟，只向选手提供 `Tools/New-EntrantKit.ps1` 白名单导出的个人包。每包需单独解压核验，检查有无混入 Git、旧稿、战报、编译输出或其他作者资料。所有脚本统一延迟 12 帧查看对手。旧稿、赛果归档后停用，回放只保留展示名字与头像的映射。
 - 更改赛制或回放时，构建独立版后运行 `pwsh -NoProfile -File Tools/Test-Cup.ps1 -Player`。测试使用临时样本，覆盖两区编译隔离、八种场景与席位组合、三人 96 局、拒绝无效文件名、超时平局和独立版终局核对。验收后清理 Logs/CupChecks。
-- 独立版 `-duelWatch <目录>` 按 DUL2、DUL3 或 DUL4 和 lineups.tsv 逐局播放，可用 `-duelRound 2` 从第二场开始。完整比赛后追加 90 帧双方松键。用 `-batchmode -nographics -duelWatchCheck <目录>` 检查所有场次，日志按序输出血量和帧数，错误退出码为 64。录屏也可直接读取这两份文件。未知操作者按合法文件名显示，不在播放器中执行脚本或查找外部资源。 对照每份战报的首席局生命与帧数，验证两届归档的 4 和 48 段 DUL2 录像，不要改旧文件头。
+- 独立版 `-duelWatch <目录>` 按 DUL2 至 DUL5 和 lineups.tsv 逐局播放，可用 `-duelRound 2` 从第二场开始。完整比赛后追加 90 帧双方松键。用 `-batchmode -nographics -duelWatchCheck <目录>` 检查所有场次，日志按序输出血量和帧数，错误退出码为 64。录屏也可直接读取这两份文件。未知操作者按合法文件名显示，不在播放器中执行脚本或查找外部资源。 对照每份战报的首席局生命与帧数，验证两届归档的 4 和 48 段 DUL2 录像，不要改旧文件头。
 
 - 在工程根目录执行 `./Tools/Verify-Resources.ps1`，使用 Git 核对清单内每个文件的字节内容。
 - Unity 菜单 **Duel → Run combat checks** 由 DuelEditor.Check 调用 [BindingChecks.cs](Assets/Duel/Editor/BindingChecks.cs) 检查键位。人工复测时先打一段连招，交换两个攻击键并取消。再交换并保存，先回看本局，再试双键连招。重启后确认键位仍生效，最后恢复默认并保存。
@@ -161,7 +167,7 @@
 
 ## 实机录制与表现检查
 
-- 在 Windows 构建中传入 `-duelShowcase <空输出目录>`。事先在该目录放入 `inputs.bin`，输出文件 `video.rgb` 和 `audio.f32` 不能已经存在。新文件开头写一次 ASCII `DUL4`，维吉里乌斯按血线支付血泪，绽放后只加速回气 10 秒。DUL2 和 DUL3 的布局相同，沿用固定 1.5% 血泪与绽放永久双倍回气。DUL2 没有处置霸体。未知 DUL 版本拒绝读取。每场依次写双方角色编号各 1 字节、双方初始横坐标各 2 字节、初始能量百分比各 1 字节（0 至 100）、帧数 2 字节、双平台开关 1 字节。之后每帧按 P1、P2 顺序各写 2 字节，均为小端，位定义见 [Key](Assets/Duel/Core/MoveBook.cs)。没有文件头的旧录像仍按旧规则、平地、无开关、每人每帧 1 字节读取。编号 0 为瓦伦希娜，1 为维吉里乌斯。战斗由 Fight.Step 驱动。
+- 在 Windows 构建中传入 `-duelShowcase <空输出目录>`。事先在该目录放入 `inputs.bin`，输出文件 `video.rgb` 和 `audio.f32` 不能已经存在。新文件开头写一次 ASCII `DUL5`，里恩镰刀收尾命中后可穿身。DUL4 和更早版本保持原站位。自 DUL4 起，维吉里乌斯按血线支付血泪，绽放后只加速回气 10 秒。DUL2 和 DUL3 的布局相同，沿用固定 1.5% 血泪与绽放永久双倍回气。DUL2 没有处置霸体。未知 DUL 版本拒绝读取。每场依次写双方角色编号各 1 字节、双方初始横坐标各 2 字节、初始能量百分比各 1 字节（0 至 100）、帧数 2 字节、双平台开关 1 字节。之后每帧按 P1、P2 顺序各写 2 字节，均为小端，位定义见 [Key](Assets/Duel/Core/MoveBook.cs)。没有文件头的旧录像仍按旧规则、平地、无开关、每人每帧 1 字节读取。编号 0 为瓦伦希娜，1 为维吉里乌斯，91 为里恩。战斗由 Fight.Step 驱动。
 - 画面是所选分辨率的 RGB24，第一行在下，每秒 60 帧。音频按游戏里的台词、音效触发帧和音量混合，48 kHz 双声道浮点小端。转码时垂直翻转画面，核对声画时长、双方攒满 3 颗时的同框效果、刀柄换弹、心焰和绽放特写。仅将 MP4 留在 Recordings，清理本次的原始帧和音轨。展示预置能量豆的段落与从 0 颗开始的对局须区分说明。
 - 导出策略对战时，可以在 `inputs.bin` 旁提供 UTF-8 的 `lineups.tsv`。每场一行，无表头，按 P1、P2 顺序写两个注册名，用制表符分隔。逐场核验角色和阵容，使用观战头像与双方按键栏。缺省时兼容旧录像。Windows 版可追加 `-duelVideoPipe 管道名`，由预先启动的本机命名管道服务接收同格式的 RGB 帧，边录边编码，不会写入巨大的 video.rgb。音轨仍输出到 audio.f32。
 - [绽放导入脚本](Tools/ImportEgo.cjs) 从用户模组提取图集和分镜，需要 Node.js 和 sharp。普通拉取工程无需重新生成。交接时运行 `Tools/Verify-Resources.ps1` 核对资源清单，注意角色身份与动作所属形态。

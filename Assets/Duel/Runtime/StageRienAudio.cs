@@ -137,20 +137,29 @@ namespace Duel.View
         sealed class RienChannel
         {
             public RienInk Ink;
-            public bool Playing,Started;
-            public int Age,Step,Index,Pos,Cursor,Drawn,Done,Ready=-1,Seen;
+            public bool Playing;
+            public int Age,Step,Index,Pos,Cursor,Drawn,Level=-1,Ready=-1,Seen;
+            public int ClearAge=-1;
+            public bool Released(int next)
+            {
+                bool earned=Level>=0 && next>Level;
+                Level=next;
+                if(earned)ClearAge=0;
+                else if(ClearAge>=0 && ++ClearAge>=149)ClearAge=-1;
+                return earned;
+            }
             public readonly Queue<int> Pending=new Queue<int>();
             public string Key;
         }
         static RienBank rienAudio;
         readonly RienChannel[] rienChannels=new RienChannel[2];
-        int maskAudioCursor,maskAudioSide,rienBreathEnd,rienOrderFrame=-1;
+        int maskAudioCursor,maskAudioSide,rienBreathEnd;
+        internal int ClearAge(int seat)=>rienChannels[seat]?.ClearAge ?? -1;
 
         void ResetRienAudio()
         {
             rienChannels[0]=rienChannels[1]=null;
             maskAudioCursor=maskAudioSide=rienBreathEnd=0;
-            rienOrderFrame=-1;
         }
 
         void TickRienAudio(Match m,Feedback e)
@@ -236,17 +245,11 @@ namespace Duel.View
             if(n==channel.Drawn+1) channel.Pending.Enqueue(9+n);
             channel.Drawn=n;
             int level=f.R.Level;
-            if(!channel.Started || channel.Done!=f.R.Done)
+            if(channel.Released(level))
             {
-                // 同帧完成指令与收到下一条指令共用一次传呼机声。
-                if(rienOrderFrame!=frame)
-                {
-                    Voice.Sound(rienAudio.Order,.60f);
-                    rienOrderFrame=frame;
-                }
-                if(level>channel.Done/3) channel.Pending.Enqueue(2+level);
-                channel.Done=f.R.Done;
-                channel.Started=true;
+                // Only the 3rd, 6th and 9th completed orders earn a release.
+                Voice.Sound(rienAudio.Order,.60f);
+                channel.Pending.Enqueue(2+level);
             }
             int tier=n<9?-1:!f.R.Open?0:f.Hp*5<=f.MaxHp?2:1;
             if(tier!=channel.Ready)
@@ -276,6 +279,16 @@ namespace Duel.View
             if(rienAudio==null || !rienAudio.Order) rienAudio=new RienBank();
             if(rienAudio.Moves.Count!=56 || rienAudio.Mask.Length!=4 || rienAudio.Lines.Count!=17)
                 throw new InvalidOperationException("里恩音轨数量与伙伴版不符");
+            var channel=new RienChannel();
+            for(int i=0;i<=12;i++)
+            {
+                int level=new RienState{Done=i}.Level;
+                if(channel.Released(level)!=(i==3 || i==6 || i==9) || channel.Released(level))
+                    throw new InvalidOperationException("里恩解放提示触发时机不符 "+i);
+            }
+            for(int i=0;i<149;i++) channel.Released(3);
+            if(channel.ClearAge!=-1 || new RienChannel().Released(3))
+                throw new InvalidOperationException("里恩解放提示未复位");
             var ink=new RienInk();
             void Check(float a,float b)
             {

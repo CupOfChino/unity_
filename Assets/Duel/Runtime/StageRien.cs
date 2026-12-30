@@ -86,7 +86,8 @@ namespace Duel.View
         {
             readonly List<SpriteRenderer> parts=new List<SpriteRenderer>();
             int n;
-            public int glowAge,idleAge;
+            public int glowAge,idleAge,cutTail;
+            public Vector2 cutCenter;
             public readonly List<Unlock> unlocks=new List<Unlock>();
             public void Clear()
             {
@@ -94,7 +95,7 @@ namespace Duel.View
             }
             public void Reset()
             {
-                Clear(); unlocks.Clear(); glowAge=idleAge=0;
+                Clear(); unlocks.Clear(); glowAge=idleAge=cutTail=0;
             }
             public SpriteRenderer Place(Stage stage,Sprite sprite,int depth,float x,float y,bool flip,
                 float sx,float sy,float degrees,Color tint)
@@ -115,9 +116,14 @@ namespace Duel.View
             public int x,y,dir,age,emitted;
         }
         readonly RienView[] rienViews={new RienView(),new RienView()};
-        static void AdvanceRien(RienView view,in Fighter f,in Fighter prior)
+        static void AdvanceRien(RienView view,in Fighter f,in Fighter prior,in Fighter other)
         {
             if(!f.IsRien)return;
+            // Follow the launch, then leave the slash where the defender recovered.
+            // Sampling in Tick keeps this anchor identical on a skipped draw and F3.
+            view.cutTail=f.ScytheEnd && f.Confirm && other.Hp==0 ? view.cutTail+1 : 0;
+            if(f.ScytheEnd && f.Confirm && (!prior.Confirm || other.Stunned || other.Hp==0))
+                view.cutCenter=new Vector2(other.X,other.Y+Height*.52f);
             view.glowAge=f.R.Ready && prior.R.Ready ? view.glowAge+1 : 0;
             view.idleAge=f.R.Grin && prior.R.Grin && f.Mode==Motion.Idle ? view.idleAge+1 : 0;
             var list=view.unlocks;
@@ -199,6 +205,10 @@ namespace Duel.View
             }
             var clip=RienSample(f,out float time);
             if(clip==null)return;
+            bool cut=f.ScytheEnd && clip.rift>0;
+            if(cut && view.cutTail>0)
+                time=Mathf.Min(clip.end-.00001f,clip.rift+(view.cutTail-1)/(float)Fight.Rate);
+            if(cut && m.Intro==0)DrawRift(seat,f,clip,time);
             var book=RienArt.Book;
             foreach(var p in clip.art)
             {
@@ -222,7 +232,8 @@ namespace Duel.View
                 var info=book.files[sequence[n]];
                 float scale=RienUnit*layer.scale/150;
                 Vector2 origin=layer.hit?new Vector2(other.X,other.Y+Height*.52f):new Vector2(f.X,f.Y);
-                float tilt=layer.core?f.Face*((f.R.Open?OpenAngles:MaskAngles)[Math.Min(8,n)]-34.8f):0;
+                if(cut && layer.core && f.Confirm)origin=view.cutCenter;
+                float tilt=layer.core?f.Face*((f.R.Open?OpenAngles:MaskAngles)[Math.Min(8,n)]-CutAngle):0;
                 Vector2 local=Quaternion.Euler(0,0,tilt)*new Vector3(f.Face*info.x*scale,info.y*scale,0);
                 var c=actor.color;
                 if(layer.ready)c.a*=.55f;
@@ -292,6 +303,8 @@ namespace Duel.View
 
         void DisposeRien()
         {
+            rift?.Dispose();
+            rift=null;
             if(curtain)
             {
                 if(Application.isPlaying)UnityEngine.Object.Destroy(curtain);

@@ -115,6 +115,7 @@ namespace Duel.View
         }
         public void Reset(bool replay=false)
         {
+            rift?.Clear();
             heart?.Reset(replay);
             NoticeTime=launch=0; zoom=shake=viewWidth=viewLift=contrast=0;
             last1=last2=default;
@@ -158,9 +159,9 @@ namespace Duel.View
             TrackEgo(0,m.P1,m.P2,last1);
             TrackEgo(1,m.P2,m.P1,last2);
             contrast*=.86f;
-            if(m.P1.IsRien) AdvanceRien(rienViews[0],m.P1,last1);
+            if(m.P1.IsRien) AdvanceRien(rienViews[0],m.P1,last1,m.P2);
             else { Winding(m.P1,1); Fuse(m.P1,m.P2,last1); }
-            if(m.P2.IsRien) AdvanceRien(rienViews[1],m.P2,last2);
+            if(m.P2.IsRien) AdvanceRien(rienViews[1],m.P2,last2,m.P1);
             else { Winding(m.P2,2); Fuse(m.P2,m.P1,last2); }
             bool touching=Math.Abs(m.P1.X-m.P2.X)<=Fight.Gap+2 && Math.Abs(m.P1.Y-m.P2.Y)<Height;
             bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
@@ -247,7 +248,7 @@ namespace Duel.View
             if(source.IsSuper && source.FullRoute && source.Confirm)
             {
                 zoom=.36f; contrast=.75f;
-                Spawn("streak",e.X,height,e.Direction,1750,9,3,.85f,14);
+                if(!source.ScytheEnd)Spawn("streak",e.X,height,e.Direction,1750,9,3,.85f,14);
             }
             if(victim.Staggered)
             {
@@ -258,7 +259,7 @@ namespace Duel.View
             {
                 zoom+=.024f;
                 Spawn("spark",e.X,height,-e.Direction,900,8,55,.83f,23);
-                Spawn("streak",e.X,height,e.Direction,1300,9,-15,.88f,12);
+                if(!source.ScytheEnd)Spawn("streak",e.X,height,e.Direction,1300,9,-15,.88f,12);
             }
             if(steel)
             {
@@ -297,6 +298,7 @@ namespace Duel.View
 
         public void Draw(Match m, float time)
         {
+            rift?.Clear();
             bg.color=Color.Lerp(Color.white,new Color(.28f,.24f,.32f),contrast);
             float ratio=Screen.width/(float)Screen.height/(16f/9);
             cam.rect=ratio>1?new Rect((1-1/ratio)*.5f,0,1/ratio,1):new Rect(0,(1-ratio)*.5f,1,ratio);

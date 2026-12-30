@@ -61,8 +61,8 @@ namespace Duel.Core
     public partial struct Fighter
     {
         public bool IsRien => Role==Role.Rien;
-        public bool ScytheGuard => IsRien && Attacking && R.Index==8 && R.Pos==2 &&
-            Age>=R.Lead+4 && Age<Length-6;
+        public bool ScytheEnd => IsRien && Attacking && R.Index==8 && R.Pos==2;
+        public bool ScytheGuard => ScytheEnd && Age>=R.Lead+4 && Age<Length-6;
         public int IntroFrames => IsRien && R.Tier>0 ? 48 : Kit.Ultimate?.Intro ?? 0;
     }
 
@@ -291,6 +291,31 @@ namespace Duel.Core
 
         internal static int Pull(in Fighter f,in Fighter other,int knock) =>
             f.R.Index==2 ? -Math.Min(220,Math.Max(0,Math.Abs(f.X-other.X)-Fight.Gap)) : knock;
+
+        // S3-3 hits at tick 16. Its second, non-damaging blade crosses the
+        // landing point at tick 37. Never chase a defender who has regained control.
+        public const int ScytheCutFrame=37;
+        internal static void FollowScythe(ref Fighter f,ref Fighter target)
+        {
+            if(!f.ScytheEnd || f.IsSuper || f.Age!=ScytheCutFrame || !f.Confirm ||
+                !target.Stunned || target.Protected || f.Crossed) return;
+            CrossScythe(ref f,ref target);
+        }
+
+        internal static void CrossScythe(ref Fighter f,ref Fighter target)
+        {
+            int dir=f.Face;
+            int exit=Fight.Gap+66;
+            // Reserve room behind the target, even against either wall. Keep both
+            // vertical arcs intact. This is a single relocation, not a swept hit.
+            f.X=Math.Max(Fight.Left,Math.Min(Fight.Right,target.X+dir*exit));
+            target.X=f.X-dir*exit;
+            // Stay back-to-target until normal free-state turning resumes.
+            f.Direction=dir;
+            target.Face=dir;
+            f.Crossed=f.R.Warped=true;
+            f.Drift=default;
+        }
 
         internal static void Warp(ref Fighter f,in Fighter target)
         {

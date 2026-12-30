@@ -595,3 +595,5 @@ mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus
 mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_karma.png	buff_karma.png	489fa22b14f9071e343584db18c4134116b3f434
 mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus97264_vulnerable.png	buff_vulnerable.png	ee00c57f630fa1b4b258eb987baf3a7fb5ba844f
 lim/_save/素材库/_状态图标/AttackDmgDown/AttackDmgDown_#3009.png	buff_attackdown.png	41e888beb01a02f4431938b79538ca64e7528edb
+mods/里恩/resource/战斗/演出/light-8.png	RienGlint.png	ef56a713fc1b7c3fd79e352229cb7d6c34267910
+mods/里恩/resource/战斗/演出/light-10.png	RienBlade.png	7b2b6dbf4571f6d2cdfc6a8ad32b26743a6c62ee

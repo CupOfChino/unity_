@@ -116,7 +116,8 @@ namespace Duel.View
             p.angle=Lean(f);
             p.linearFade=linear;
             p.renderer.sharedMaterial=silhouette;
-            p.tint=f.Kit.Rig==0?new Color(1,.25f,.43f,opacity):new Color(1,.49f,.13f,opacity);
+            p.tint=f.ScytheEnd?new Color(.38f,.72f,1,opacity):
+                f.Kit.Rig==0?new Color(1,.25f,.43f,opacity):new Color(1,.49f,.13f,opacity);
             Show(p);
         }
 
@@ -164,6 +165,8 @@ namespace Duel.View
                 else if(quick && now.Stunned && now.Age%3==1)
                     Echo(previous,prior,7,.25f);
 
+                // Keep only the original silhouette under the silver ink stroke.
+                if(passed && now.ScytheEnd) { previous=now; return; }
                 if(passed && now.Attacking)
                 {
                     // A brief intermediate silhouette spans the single simulation

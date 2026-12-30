@@ -55,6 +55,39 @@ public static class RienChecks
         Check(m.P1.Attacking && !m.P1.IsSuper && m.P1.R.Ready,"back J consumed ultimate");
     }
 
+    static void ScytheExit(bool mirror,bool wall,bool aerial,bool legacy=false)
+    {
+        var m=Match.New(mirror?Role.Val:Role.Rien,mirror?Role.Rien:Role.Val,legacyScythe:legacy);
+        int x=wall?Fight.Right-220:770;
+        ref Fighter actor=ref (mirror?ref m.P2:ref m.P1);
+        ref Fighter target=ref (mirror?ref m.P1:ref m.P2);
+        actor.X=mirror?Fight.Width-x:x;
+        target.X=actor.X+actor.Face*220;
+        actor.Power=100;
+        int dir=actor.Face,hits=0,passes=0;
+        for(int i=1;i<=235;i++)
+        {
+            Key press=i<=62?(i%31==0?0:Key.Special):
+                aerial?(i==63?Key.Jump:i>=70 && i<=111?Key.L:0):i<=103?Key.L:0;
+            Key dummy=aerial && i==69?Key.Jump:0;
+            bool crossed=actor.Crossed;
+            var e=Fight.Step(ref m,mirror?dummy:press,mirror?press:dummy);
+            if(e.Kind==Contact.Hit)hits++;
+            if(actor.ScytheEnd && actor.Crossed)
+            {
+                if(!crossed)
+                {
+                    passes++;
+                    Check(actor.Age==Rien.ScytheCutFrame && actor.Airborne==aerial,"scythe timing or altitude");
+                }
+                Check(actor.Face==dir && (actor.X-target.X)*dir>=Fight.Gap,"back-facing recovery");
+                Check(Math.Min(actor.X,target.X)>=Fight.Left && Math.Max(actor.X,target.X)<=Fight.Right,"scythe exit bounds");
+            }
+        }
+        Check(hits==3 && passes==(legacy?0:1),"scythe duplicated contact or crossing");
+        Check(actor.Free && !actor.Airborne && actor.Face==(legacy?dir:-dir),"scythe recovery turn");
+    }
+
     static void Unmask()
     {
         var m=Close();
@@ -87,7 +120,7 @@ public static class RienChecks
             !m.P1.Charged && m.P1.EnergyCount==1,"ultimate paid from wrong meter or wrong tier");
         int wound=tier==0 ? 0 : 1;
         int expected=Math.Max(1,hp-wound);
-        int steps=0;
+        int steps=0,crossings=0;
         for(int i=0;i<1400 && m.P1.IsSuper;i++)
         {
             var f=m.P1;
@@ -99,9 +132,15 @@ public static class RienChecks
                 Check(Fight.Damage(f,m.P2,f.Move,60,110)==Fight.Damage(f,m.P2,f.Move),
                     "combo scaling or unintended terminal boost");
             }
-            Fight.Step(ref m,Key.J|Key.L|Key.Guard,0);
+            var e=Fight.Step(ref m,Key.J|Key.L|Key.Guard,0);
+            if(e.Kind==Contact.Hit && m.P1.ScytheEnd)
+            {
+                crossings++;
+                Check(m.P1.Crossed && m.P1.Face==f.Face && (m.P1.X-m.P2.X)*f.Face>=Fight.Gap,
+                    "Furioso final scythe failed to cross or turned early");
+            }
         }
-        Check(steps==9 && !m.P1.IsSuper && m.P1.R.Mask==0 && m.P1.Hp==expected,"full nine beats");
+        Check(steps==9 && crossings==1 && !m.P1.IsSuper && m.P1.R.Mask==0 && m.P1.Hp==expected,"full nine beats");
     }
 
     static void Replay()
@@ -167,6 +206,13 @@ public static class RienChecks
     {
         Scythe(false);
         Scythe(true);
+        ScytheExit(false,false,false,true);
+        foreach(bool mirror in new[]{false,true})
+        {
+            ScytheExit(mirror,false,false);
+            ScytheExit(mirror,true,false);
+            ScytheExit(mirror,false,true);
+        }
         Supplement();
         Statuses();
         Unmask();

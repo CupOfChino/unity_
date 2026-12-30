@@ -17,8 +17,26 @@ namespace Duel.View
             Resources.Load<Texture2D>("Duel/RienStar2"),Resources.Load<Texture2D>("Duel/RienStar3")
         };
         readonly Texture2D[,] hands=new Texture2D[2,9];
+        readonly Rect[] clearRects=new Rect[2];
         bool localRien;
         int rienFrame;
+
+        bool RienClear(Stage stage,in Fighter f,int seat)
+        {
+            clearRects[seat]=default;
+            int age=stage.ClearAge(seat);
+            if(!f.IsRien || age<0 || f.Hp==0)return false;
+            float time=age/(float)Fight.Rate;
+            float alpha=Mathf.Clamp01(Mathf.Min((time+1f/Fight.Rate)*12,(2.48f-time)*3));
+            float height=313*stage.Projection;
+            float cell=Mathf.Max(2,Mathf.Round(height*scale*1.24f/41))/scale;
+            float x=Mathf.Clamp(stage.ScreenX(f.X),22*cell+8,1592-22*cell);
+            float y=Mathf.Max(254+5*cell,stage.GroundY-f.Y*stage.Projection-1.19f*height);
+            var sign=clearRects[seat]=new Rect(x-22*cell,y-5*cell,44*cell,10*cell);
+            Box(sign.x,sign.y,sign.width,sign.height,new Color(1,1,1,alpha),0,
+                RienArt.ClearSign(seat,f.R.Level,Mathf.Min(22,(int)(time*16))));
+            return true;
+        }
 
         Texture2D HandArt(int index,bool open)
         {

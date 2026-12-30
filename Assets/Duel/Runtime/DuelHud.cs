@@ -461,6 +461,19 @@ namespace Duel.View
             float y=stage.GroundY-(324+f.Y)*stage.Projection-12;
             float top=303;
             float step=n>1?Mathf.Min(32,(638-top)/(n-1)):32;
+            // Near a wall the whole stack may be clamped over either fighter's CLEAR sign.
+            foreach(var sign in clearRects)
+            {
+                if(sign.width==0 || x+halfWidth<sign.xMin || x-halfWidth>sign.xMax) continue;
+                float ceiling=sign.yMin-21;
+                if(ceiling-(n-1)*step>=top)
+                    y=Mathf.Min(y,ceiling);
+                else if(y-(n-1)*step-FloatTime*.72f<sign.yMax+21)
+                {
+                    float before=sign.xMin-halfWidth-6,after=sign.xMax+halfWidth+6;
+                    x=before>=115 && (left || after>1485)?before:after;
+                }
+            }
             for(int i=0;i<n;i++)
             {
                 ref var change=ref side.Changes[i];
@@ -850,8 +863,10 @@ namespace Duel.View
                 if(edgeR<1588) Gem(edgeR,stage.GroundY+18,9,brass);
                 bool showHelp=started && !spectating && !replay && !paused && !m.Over && !m.P2.IsSuper;
                 bool details=paused || debug;
-                bool badge1=!m.Over && OperatorBadge(stage,m.P1,m.P2,plan?.Left,true,first.Rows.Count>0);
-                bool badge2=!m.Over && OperatorBadge(stage,m.P2,m.P1,plan?.Right,false,second.Rows.Count>0);
+                bool clear1=!m.Over && RienClear(stage,m.P1,0);
+                bool clear2=!m.Over && RienClear(stage,m.P2,1);
+                bool badge1=!m.Over && OperatorBadge(stage,m.P1,m.P2,plan?.Left,true,first.Rows.Count>0 || clear1);
+                bool badge2=!m.Over && OperatorBadge(stage,m.P2,m.P1,plan?.Right,false,second.Rows.Count>0 || clear2);
                 Panel(m.P1,true,trail1,Controller(plan?.Left,"P 1"),details,showHelp,m.Training);
                 Panel(m.P2,false,trail2,m.Training?"木 桩":Controller(plan?.Right,"C P U"),details);
                 Gem(800,68,87,brass); Gem(800,68,84,coal); Gem(800,68,76,brass); Gem(800,68,73,Hex(0x21191b));
@@ -864,8 +879,8 @@ namespace Duel.View
                 {
                     bool firstLeft=m.P1.X<=m.P2.X;
                     float split=Mathf.Clamp(stage.ScreenX((m.P1.X+m.P2.X)*.5f),224,1376);
-                    FloatingStatus(m,stage,m.P1,first,firstLeft,split,badge1);
-                    FloatingStatus(m,stage,m.P2,second,!firstLeft,split,badge2);
+                    FloatingStatus(m,stage,m.P1,first,firstLeft,split,badge1 || clear1);
+                    FloatingStatus(m,stage,m.P2,second,!firstLeft,split,badge2 || clear2);
                 }
                 StaggerBadge(stage,m.P1);
                 StaggerBadge(stage,m.P2);

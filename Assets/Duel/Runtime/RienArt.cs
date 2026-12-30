@@ -9,7 +9,7 @@ namespace Duel.View
     // Tools/Pack-RienStage.cjs assembles the art once. Only the index stays in RAM.
     // Bodies and HUD icons are shared by both seats. Evict old transient FX and ink
     // frames first so a long match does not permanently decode the whole archive.
-    public static class RienArt
+    public static partial class RienArt
     {
         [Serializable] internal struct Key { public float t,v; }
         [Serializable] internal struct Face { public float t; public int file; }

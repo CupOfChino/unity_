@@ -15,22 +15,25 @@ namespace Duel.View
         public readonly Key One, Two;
         public DuelInput(Key one,Key two) { One=one; Two=two; }
 
-        // The wide key masks are unchanged. DUL3 adds opening armor and DUL4
-        // changes the blood fee and the energy bonus after transformation.
+        // DUL2 introduced wide input. DUL3 added opening armor, DUL4 updated
+        // blood and energy, and DUL5 lets Rien cross through on a scythe finish.
         public static bool ReadWideHeader(BinaryReader reader) => ReadWideHeader(reader,out _);
         public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules)
             => ReadWideHeader(reader,out legacyRules,out _);
         public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out _);
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe)
         {
             uint header=reader.ReadUInt32();
-            const uint dul2=0x324C5544, dul3=0x334C5544, dul4=0x344C5544;
-            legacyRules=header!=dul3 && header!=dul4;
-            legacyBlood=header!=dul4;
-            if(header==dul2 || header==dul3 || header==dul4) return true;
-            if((header&0x00FFFFFF)==0x004C5544)
-                throw new InvalidDataException("Unsupported DUL tape version byte "+(header>>24));
-            reader.BaseStream.Position-=4;
-            return false;
+            bool wide=(header&0x00FFFFFF)==0x004C5544;
+            uint version=wide ? header>>24 : 0u;
+            if(wide && (version<'2' || version>'5'))
+                throw new InvalidDataException("Unsupported DUL tape version byte "+version);
+            if(!wide) reader.BaseStream.Position-=4;
+            legacyRules=version<'3';
+            legacyBlood=version<'4';
+            legacyScythe=version<'5';
+            return wide;
         }
         public static DuelInput Read(BinaryReader reader,bool wide) => wide
             ? new DuelInput((Key)reader.ReadUInt16(),(Key)reader.ReadUInt16())

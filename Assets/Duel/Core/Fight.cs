@@ -159,17 +159,19 @@ namespace Duel.Core
         }
         public bool Training, Platforms;
         public bool LegacyRules { get; private set; }
+        public bool LegacyScythe { get; private set; }
         public bool Knockout => P1.Hp <= 0 || P2.Hp <= 0;
         public bool Over => Stop == 0 && (Knockout ? !P1.Drift.Moving && !P2.Drift.Moving &&
             !P1.Airborne && !P2.Airborne : Remaining <= 0);
         public static Match New(bool swap = false, bool training = false) =>
             New(swap ? Role.Verg : Role.Val, swap ? Role.Val : Role.Verg, training);
-        public static Match New(Role one, Role two, bool training = false, bool legacyRules = false, bool legacyBlood = false, uint seed = 0)
+        public static Match New(Role one, Role two, bool training = false, bool legacyRules = false, bool legacyBlood = false, uint seed = 0,
+            bool legacyScythe = false)
         {
             var match = new Match {
                 P1 = Fighter.New(one, Fight.Width/2 - (training ? 330 : 640), 1, legacyRules || legacyBlood),
                 P2 = Fighter.New(two, Fight.Width/2 + (training ? 330 : 640), -1, legacyRules || legacyBlood),
-                Remaining = 99 * Fight.Rate, Training = training, LegacyRules = legacyRules
+                Remaining = 99 * Fight.Rate, Training = training, LegacyRules = legacyRules, LegacyScythe = legacyScythe
             };
             match.SeedRien(seed);
             return match;
@@ -305,6 +307,11 @@ namespace Duel.Core
             // Only confirmed follow-ups chase. Both targets have already moved this tick.
             Rien.Warp(ref a,b);
             Rien.Warp(ref b,a);
+            if(!m.LegacyScythe)
+            {
+                Rien.FollowScythe(ref a,ref b);
+                Rien.FollowScythe(ref b,ref a);
+            }
             bool warped = a.R.Warped || b.R.Warped;
             if(warped) facing=a.X<b.X?1:-1;
             bool through = CrossBeforeStrike(ref a, ref b) || CrossBeforeStrike(ref b, ref a);
@@ -368,7 +375,7 @@ namespace Duel.Core
             {
                 eventData.Source = hit1 ? 1 : -1;
                 eventData.Y = hit1 ? height1 : height2;
-                m.Stop = hit1 ? Strike(ref a, ref b, ref eventData) : Strike(ref b, ref a, ref eventData);
+                m.Stop = hit1 ? Strike(ref a, ref b, ref eventData,m.LegacyScythe) : Strike(ref b, ref a, ref eventData,m.LegacyScythe);
                 Support(ref a,m.Platforms); Support(ref b,m.Platforms);
                 // A rear hit may interrupt the other blade on its first active frame.
                 eventData.Swing1 &= a.Attacking;
@@ -941,7 +948,7 @@ namespace Duel.Core
             dst.Face == -src.Face && src.RouteKey == Key.J && src.Move.Force == 1 &&
             !src.IsSuper && !src.Move.Ender;
 
-        static int Strike(ref Fighter src, ref Fighter dst, ref Feedback data)
+        static int Strike(ref Fighter src, ref Fighter dst, ref Feedback data,bool legacyScythe)
         {
             var move = src.Move;
             bool armoredOpening = dst.OpeningArmor > 0 || Rien.Resists(ref dst,src);
@@ -1059,7 +1066,11 @@ namespace Duel.Core
                 dst.TapTime = 0;
             }
             dst.Buffer = 0;
-            if (MoveBook.Passes(src.Skill))
+            // The finale cuts on impact. A lethal regular hit cannot advance to its later cut.
+            bool backCut=!legacyScythe && src.ScytheEnd && (src.IsSuper || dst.Hp==0);
+            if(backCut)
+                Rien.CrossScythe(ref src,ref dst);
+            else if (MoveBook.Passes(src.Skill))
             {
                 int behind = dst.X + src.Face * (Gap + 66);
                 if (behind >= Left && behind <= Right)
@@ -1073,11 +1084,13 @@ namespace Duel.Core
             int distance = dst.Staggered ? StaggerDistance : move.Knockback;
             if(src.IsRien && !dst.Staggered) distance=Rien.Pull(src,dst,distance);
             int lift = dst.Staggered ? 196 : move.Lift;
-            int room = src.Face > 0 ? Right - dst.X : dst.X - Left;
+            // Launch away from the exit independently of the back-facing pose.
+            int launchDir=backCut ? -src.Face : src.Face;
+            int room = launchDir > 0 ? Right - dst.X : dst.X - Left;
             int knock = Math.Min(distance, room);
-            Launch(ref dst,src.Face*knock,ticks,lift,src.Skill);
+            Launch(ref dst,launchDir*knock,ticks,lift,src.Skill);
             if (knock < distance)
-                src.Drift = new Impulse(-src.Face * (distance - knock), ticks);
+                src.Drift = new Impulse(-launchDir * (distance - knock), ticks);
             return HitStop(src);
         }
     }
