@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "name": "刀忍 · 九式挂点检查",
+  "model": "bd1ade00000000000009",
+  "rightModel": null,
+  "stage": {
+    "background": "#51697a",
+    "grid": false,
+    "camera": {
+      "enabled": true,
+      "keys": [
+        {
+          "at": 0,
+          "zoom": 0.54,
+          "x": 184,
+          "y": 91
+        }
+      ]
+    }
+  },
+  "actors": {
+    "left": {
+      "action": "idle",
+      "at": 0,
+      "rise": 0,
+      "flip": false,
+      "cues": [
+        {
+          "at": 0.75,
+          "action": "guard"
+        },
+        {
+          "at": 1.5,
+          "action": "attack"
+        },
+        {
+          "at": 2.25,
+          "action": "strike"
+        },
+        {
+          "at": 3,
+          "action": "cast"
+        },
+        {
+          "at": 3.75,
+          "action": "sp_idle"
+        },
+        {
+          "at": 4.5,
+          "action": "windup"
+        },
+        {
+          "at": 5.25,
+          "action": "shoot"
+        },
+        {
+          "at": 6,
+          "action": "battle_idle"
+        }
+      ]
+    },
+    "right": {
+      "action": "idle",
+      "at": 0,
+      "flip": true,
+      "rise": 0,
+      "cues": []
+    }
+  },
+  "duration": 6.75,
+  "steps": [],
+  "hits": [],
+  "layers": [
+    {
+      "name": "刀尖或指尖 · 青光定位",
+      "anchor": "gun",
+      "color": "#76e5ff",
+      "size": 54,
+      "asset": "glow",
+      "side": "left",
+      "motion": "still",
+      "start": 0,
+      "duration": 6.75,
+      "x": 0,
+      "y": 0,
+      "opacity": 0.96,
+      "angle": 0
+    },
+    {
+      "name": "鞘口 · 金光定位",
+      "anchor": "sheath",
+      "color": "#ffbd44",
+      "size": 39,
+      "asset": "glow",
+      "side": "left",
+      "motion": "still",
+      "start": 0,
+      "duration": 6.75,
+      "x": 0,
+      "y": 0,
+      "opacity": 0.96,
+      "angle": 0
+    }
+  ]
+}

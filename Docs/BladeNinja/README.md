@@ -4,6 +4,8 @@
 
 **接续制作**　当前选用[小银贴、无背刀半身](Parts/Silver/Free.png)。先看[九式总览](Parts/Silver/Poses.png)，再从[九式透明图](Parts/Silver/PNG/)和[锚点表](Parts/Silver/PNG/Pivots.json)开始。旧版半身保留作对照。
 
+**人解特效编辑器**　[启动与交接说明](VFX/README.md) · [Windows 启动入口](VFX/Open.cmd) · [九式定位工程](VFX/Ninja.vfx.json)。已接入姿势和测试光点，正式特效与游戏逻辑待制作。
+
 **角色设计初稿　v0.1**　｜　[看逐招实战图册](index.html)　·　[原创分镜和提示词](ArtDirection.md)　·　[项目战斗规则](../Design.md)
 
 **蕾忍风格分件**　[对照原片查看半身和握刀](Parts/index.html)　·　[透明 PNG 与锚点说明](Parts/README.md)
