@@ -124,11 +124,12 @@ public static class RienChecks
         for(int i=0;i<1400 && m.P1.IsSuper;i++)
         {
             var f=m.P1;
+            int resistance=tier==2 || f.ScytheGuard?3:2;
+            Check(Fight.ResistanceLevel(f,m.P2)==resistance,"Furioso floor or scythe window "+tier+"/"+f.ManualStep);
             if(f.Age==0 && f.ManualStep>steps)
             {
                 steps=f.ManualStep;
-                Check(Fight.InterruptLevel(f)==(steps==9?4:3) &&
-                    Fight.ResistanceLevel(f,m.P2)==Fight.SuperArmorLevel,"Furioso levels "+steps);
+                Check(Fight.InterruptLevel(f)==(steps==9?4:3),"Furioso attack level "+steps);
                 Check(f.Hp==expected && !f.Airborne,"repeat wound or forced takeoff in Furioso");
                 Check(f.Move.Multiplier>=4100+500*(tier+1),"missing Mang");
                 Check(Fight.Damage(f,m.P2,f.Move,60,110)==Fight.Damage(f,m.P2,f.Move),
@@ -143,6 +144,45 @@ public static class RienChecks
             }
         }
         Check(steps==9 && crossings==1 && !m.P1.IsSuper && m.P1.R.Mask==0 && m.P1.Hp==expected,"full nine beats");
+    }
+
+    static void FuriosoContact()
+    {
+        foreach(bool legacy in new[]{false,true})
+        for(int tier=0;tier<3;tier++)
+        for(int level=2;level<=4;level++)
+        {
+            var m=Match.New(Role.Rien,Role.Val,legacyFurioso:legacy);
+            m.P1.R.Mask=511;
+            m.P1.R.Open=tier>0;
+            m.P1.Hp=tier==0?3000:tier==1?602:601;
+            Fight.Step(ref m,Key.Finale,0);
+            while(m.Intro>0) Fight.Step(ref m,0,0);
+            // Keep the execution finisher nonlethal after the low-HP tier has locked.
+            if(level==4)m.P1.Hp=m.P1.MaxHp;
+            int floor=legacy?Fight.SuperArmorLevel:tier==2?3:2;
+            bool survives=level<=floor;
+            // Two early rear contacts avoid a clash and exercise persistent protection.
+            for(int hit=0;hit<2;hit++)
+            {
+                var f=Fighter.New(Role.Val,m.P1.X-220,1);
+                f.Mode=Motion.Attack;
+                f.Skill=level==2?Skill.Point:level==3?Skill.Pierce:Skill.Execute;
+                if(level==4){f.Manual=Route.Execution; f.ManualStep=5;}
+                f.Length=f.Move.Total;
+                f.Age=f.Move.Wind-1;
+                m.P2=f;
+                int hp=m.P1.Hp;
+                Check(m.P1.R.Tier==tier && Fight.ResistanceLevel(m.P1,f)==floor &&
+                    Fight.InterruptLevel(f)==level,"locked Furioso tier");
+                var e=Fight.Step(ref m,0,0);
+                Check(e.Kind==Contact.Hit && e.HpDamage==hp-m.P1.Hp && e.HpDamage>0 &&
+                    e.Armored==survives && m.P1.IsSuper==survives && !m.P1.ArmorSpent,
+                    "Furioso contact "+tier+"/"+level+"/"+hit+" legacy="+legacy);
+                if(!survives)break;
+                while(m.Stop>0) Fight.Step(ref m,0,0);
+            }
+        }
     }
 
     static void Replay()
@@ -307,7 +347,8 @@ public static class RienChecks
         Finale(1650,1);
         Finale(601,2);
         Finale(1,2);
+        FuriosoContact();
         Replay();
-        return "27 weapon segments, brace, DUL5/6, ground and aerial scythe, W, statuses, 55% close-up, nine beats, all tiers, mirror replay and strategy visibility";
+        return "27 weapon segments, brace, DUL5/6/7, ground and aerial scythe, W, statuses, 55% close-up, nine beats, 2/2/3 Furioso, mirror replay and strategy visibility";
     }
 }

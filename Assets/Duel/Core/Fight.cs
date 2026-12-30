@@ -166,7 +166,7 @@ namespace Duel.Core
         public static Match New(bool swap = false, bool training = false) =>
             New(swap ? Role.Verg : Role.Val, swap ? Role.Val : Role.Verg, training);
         public static Match New(Role one, Role two, bool training = false, bool legacyRules = false, bool legacyBlood = false, uint seed = 0,
-            bool legacyScythe = false, bool legacyWeapons = false)
+            bool legacyScythe = false, bool legacyWeapons = false, bool legacyFurioso = false)
         {
             var match = new Match {
                 P1 = Fighter.New(one, Fight.Width/2 - (training ? 330 : 640), 1, legacyRules || legacyBlood),
@@ -175,6 +175,7 @@ namespace Duel.Core
             };
             match.SeedRien(seed);
             match.P1.R.LegacyWeapons=match.P2.R.LegacyWeapons=legacyScythe || legacyWeapons;
+            match.P1.R.LegacyFurioso=match.P2.R.LegacyFurioso=match.P1.R.LegacyWeapons || legacyFurioso;
             return match;
         }
     }
@@ -190,6 +191,8 @@ namespace Duel.Core
         public Skill Link1, Link2;
         public int Source, X, Y, Direction, Pass, Cancels, PerfectDodges, GuardDelta;
         public int HeatDamage, BurstLoad, Bursts;
+        // Actual direct loss, including guard chip. Excludes overkill, self-costs and status damage.
+        public int HpDamage, ShieldDamage;
         public int BlindHits; // Actual blind-blood damage this tick. P1 = 1, P2 = 2.
     }
 
@@ -955,7 +958,8 @@ namespace Duel.Core
         public static int ResistanceLevel(in Fighter dst,in Fighter src)
         {
             if(!dst.Attacking)return 0;
-            if(dst.OpeningArmor>0 || dst.IsRien && dst.IsSuper)return SuperArmorLevel;
+            if(dst.OpeningArmor>0)return SuperArmorLevel;
+            if(dst.IsRien && dst.IsSuper)return Rien.FuriosoResistance(dst);
             if(dst.ScytheGuard)return 3;
             if(dst.ArmorSpent || dst.Face!=-src.Face || (src.X-dst.X)*dst.Face<=0)return 0;
             if(dst.IsRien)return Rien.WindupResistance(dst);
@@ -968,6 +972,14 @@ namespace Duel.Core
             if(dst.Skill==Skill.BloodBurst && (dst.ChargeTicks<8 || dst.Age<=move.Wind-6))
                 limit=Math.Min(limit,2);
             return Math.Min(limit,move.ResistanceCap);
+        }
+
+        static void ApplyContactDamage(ref Fighter dst, int damage, ref Feedback data)
+        {
+            int remaining=PlatformEffects.Absorb(ref dst,damage);
+            data.ShieldDamage=damage-remaining;
+            data.HpDamage=Math.Min(dst.Hp,remaining);
+            dst.Hp-=data.HpDamage;
         }
 
         static int Strike(ref Fighter src, ref Fighter dst, ref Feedback data,bool legacyScythe)
@@ -986,7 +998,7 @@ namespace Duel.Core
             {
                 int resistance=ResistanceLevel(dst,src);
                 brace=resistance>=InterruptLevel(src);
-                armoredOpening=brace && (resistance==SuperArmorLevel || dst.ScytheGuard);
+                armoredOpening=brace && (resistance==SuperArmorLevel || dst.ScytheGuard || dst.IsRien && dst.IsSuper);
             }
             data.StaggerHit = dst.Staggered;
             data.X = dst.X - src.Face * 37;
@@ -1023,7 +1035,7 @@ namespace Duel.Core
                     // Guard damage can break a shield, but never confirms a hit or procs a weapon.
                     int direct = Damage(src, dst, move, Math.Max(60, 100 - src.Combo * 10), src.FullRoute ? 110 : 100);
                     int chip = direct > 0 ? Math.Max(1, direct / 5) : 0;
-                    dst.Hp = Math.Max(0, dst.Hp - PlatformEffects.Absorb(ref dst, chip));
+                    ApplyContactDamage(ref dst,chip,ref data);
                     data.Kind = Contact.Block;
                     GainPower(ref dst, DefensePower);
                     Enter(ref dst, Motion.Block, 10);
@@ -1061,15 +1073,13 @@ namespace Duel.Core
             if (src.FullRoute) src.Style.Earn(src.IsSuper ? 100 : 48);
             int scale = Math.Max(60, 110 - src.Combo * 10);
             int bonus = data.StaggerHit ? 125 : src.FullRoute ? 110 : 100;
-            int before = dst.Hp;
             int damage = Damage(src, dst, move, scale, bonus);
             PlatformEffects.OnHitTaken(ref dst);
-            dst.Hp = Math.Max(0, dst.Hp - PlatformEffects.Absorb(ref dst, damage));
-            int directLoss=before-dst.Hp;
-            GainHurtPower(ref dst, directLoss);
+            ApplyContactDamage(ref dst,damage,ref data);
+            GainHurtPower(ref dst, data.HpDamage);
             dst.Style.Hurt();
             WeaponEffects.OnHit(ref src, ref dst, ref data);
-            PlatformEffects.RecoverBlood(ref src, directLoss + data.HeatDamage);
+            PlatformEffects.RecoverBlood(ref src, data.HpDamage + data.HeatDamage);
             dst.Load = Math.Min(dst.LoadLimit, dst.Load + Impact(src) + data.BurstLoad);
             dst.LoadQuiet = LoadDelay;
             if (brace)

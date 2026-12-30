@@ -11,7 +11,7 @@ namespace Duel.Core
         public int Lead, Row, Stun, Impact, Tier, Dir, W, Swings;
         public bool Open, Crit, Flip, Warped, Started;
         internal int Alt, Prev, Reclash;
-        internal bool Switch, Braced, HoldScythe, LegacyWeapons;
+        internal bool Switch, Braced, HoldScythe, LegacyWeapons, LegacyFurioso;
         uint random, resistance;
 
         public int Level => Math.Min(3,Done/3);
@@ -269,6 +269,14 @@ namespace Duel.Core
             if(target.R.Braced || !light) return false;
             target.R.Braced=true;
             return true;
+        }
+
+        internal static int FuriosoResistance(in Fighter f)
+        {
+            if(f.R.LegacyFurioso)return Fight.SuperArmorLevel;
+            // Tier is locked on the first beat. A stronger weapon window still wins.
+            int floor=f.R.Tier==2?3:2;
+            return Math.Max(floor,f.ScytheGuard?3:WindupResistance(f));
         }
 
         internal static int WindupResistance(in Fighter f)

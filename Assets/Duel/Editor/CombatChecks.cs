@@ -247,7 +247,8 @@ public static partial class CombatChecks
         Check(m.P2.Stamina == 92, "block-stun lockout");
         m = Close();
         m.P2.Stamina = 8; m.P2.RegenDelay = 30; m.P2.Shield = 3;
-        Check(UntilContact(ref m, Key.K, Key.Guard).Kind == Contact.Block &&
+        var chip=UntilContact(ref m, Key.K, Key.Guard);
+        Check(chip.Kind == Contact.Block && chip.ShieldDamage==3 && chip.HpDamage==6 &&
             m.P2.Stamina == 0 && m.P2.Shield == 0 && m.P2.Hp == m.P2.MaxHp - 6,
             "last eight stamina block, shield absorbs chip before health");
         m = Close();
@@ -1000,7 +1001,9 @@ public static partial class CombatChecks
         m.P2.Hp = 80;
         UntilContact(ref m, Key.J, 0);
         Check(m.P2.Hp > 0 && m.P1.Hp == m.P1.MaxHp - 200 + (80 - m.P2.Hp) / 10, "heal from life lost");
-        Check(UntilContact(ref m, Key.J, 0).Kind == Contact.Hit && m.P2.Hp == 0 &&
+        int beforeKO=m.P2.Hp;
+        var kill=UntilContact(ref m, Key.J, 0);
+        Check(kill.Kind == Contact.Hit && kill.HpDamage==beforeKO && kill.ShieldDamage==0 && m.P2.Hp == 0 &&
             m.P1.Hp == m.P1.MaxHp - 192, "heal carries fractions and excludes overkill");
 
         m = Match.New(true);

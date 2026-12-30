@@ -54,7 +54,10 @@ namespace Duel.Core
             return held = 0;
         }
 
-        public Key Next(StrategyFrame m)
+        public Key Next(StrategyFrame m) => Next(m,true);
+
+        // Probe can skip the decision itself so the bot still fights during a potential W window.
+        internal Key Next(StrategyFrame m,bool allowRienSupply)
         {
             if (m.Training || m.Over || m.Knockout) return 0;
             Fighter self = m.Self, other = m.Opponent;
@@ -71,7 +74,7 @@ namespace Duel.Core
             if(self.IsRien)
             {
                 if(self.IsSuper) return held=0;
-                if(self.Free && !self.Airborne && !self.SpecialUsed && self.EnergyCount>1 &&
+                if(allowRienSupply && self.Free && !self.Airborne && !self.SpecialUsed && self.EnergyCount>1 &&
                     !self.R.Ready && self.R.Count>=7 && (self.ResupplyTicks>0 || GroundRead.Distance(m)>1000))
                     return held=Key.Special;
             }

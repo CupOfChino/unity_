@@ -60,9 +60,9 @@ namespace Duel.View
                 FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete));
             try
             {
-                wide=DuelInput.ReadWideHeader(reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,out bool legacyWeapons);
+                wide=DuelInput.ReadWideHeader(reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,out bool legacyWeapons,out bool legacyFurioso);
                 if(cup && (!wide || names==null))
-                    throw new InvalidDataException("Cup requires a DUL2 through DUL6 tape and lineups.tsv");
+                    throw new InvalidDataException("Cup requires a DUL2 through DUL7 tape and lineups.tsv");
                 var file=reader.BaseStream;
                 while(file.Position<file.Length)
                 {
@@ -85,7 +85,7 @@ namespace Duel.View
                             throw new InvalidDataException("Expected two names at round "+(Count+1));
                         plan=new StrategyPlan(Seat(pair[0],a),a,Seat(pair[1],b),b);
                     }
-                    var m=Match.New(a,b,legacyRules:legacyRules,legacyBlood:legacyBlood,legacyScythe:legacyScythe,legacyWeapons:legacyWeapons);
+                    var m=Match.New(a,b,legacyRules:legacyRules,legacyBlood:legacyBlood,legacyScythe:legacyScythe,legacyWeapons:legacyWeapons,legacyFurioso:legacyFurioso);
                     m.P1.X=x; m.P2.X=y;
                     m.P1.Power=p; m.P2.Power=q;
                     m.Platforms=arena==1;
