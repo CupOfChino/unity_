@@ -4,7 +4,7 @@ cd /d "%~dp0..\.."
 set "DOTNET_CLI_TELEMETRY_OPTOUT=1"
 set "DOTNET_NOLOGO=1"
 where dotnet >nul 2>nul || (echo Install .NET SDK 6 or later. & pause & exit /b 1)
-set "EXTRA="
+set "EXTRA=--draws 8"
 set "CONFIG=Release"
 set "OUT=%CD%\Octagon\Results"
 if /i "%~1"=="quick" set "EXTRA=--quick"

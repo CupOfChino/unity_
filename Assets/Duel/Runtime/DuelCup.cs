@@ -61,9 +61,9 @@ namespace Duel.View
             try
             {
                 wide=DuelInput.ReadWideHeader(reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
-                    out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales);
+                    out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded);
                 if(cup && (!wide || names==null))
-                    throw new InvalidDataException("Cup requires a DUL2 through DUL9 tape and lineups.tsv");
+                    throw new InvalidDataException("Cup requires a DUL2 through DULA tape and lineups.tsv");
                 var file=reader.BaseStream;
                 while(file.Position<file.Length)
                 {
@@ -72,6 +72,7 @@ namespace Duel.View
                     int x=reader.ReadUInt16(),y=reader.ReadUInt16();
                     int p=reader.ReadByte(),q=reader.ReadByte(),count=reader.ReadUInt16();
                     int arena=wide?reader.ReadByte():0;
+                    uint seed=seeded?reader.ReadUInt32():0;
                     long end=file.Position+count*(wide?4:2);
                     if(count==0 || end>file.Length || arena>1 || p>100 || q>100)
                         throw new InvalidDataException("Invalid tape header at round "+(Count+1));
@@ -86,7 +87,7 @@ namespace Duel.View
                             throw new InvalidDataException("Expected two names at round "+(Count+1));
                         plan=new StrategyPlan(Seat(pair[0],a),a,Seat(pair[1],b),b);
                     }
-                    var m=Match.New(a,b,legacyRules:legacyRules,legacyBlood:legacyBlood,legacyScythe:legacyScythe,
+                    var m=Match.New(a,b,seed:seed,legacyRules:legacyRules,legacyBlood:legacyBlood,legacyScythe:legacyScythe,
                         legacyWeapons:legacyWeapons,legacyFurioso:legacyFurioso,legacyWound:legacyWound,legacyFinales:legacyFinales);
                     m.P1.X=x; m.P2.X=y;
                     m.P1.Power=p; m.P2.Power=q;

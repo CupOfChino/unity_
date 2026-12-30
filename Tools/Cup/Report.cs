@@ -12,35 +12,35 @@ namespace Octagon
     {
         const int Edge=Fight.Right-Fight.Left;
         readonly int gap;
-        readonly bool platforms,sample,matrix;
+        readonly bool platforms,sample,matrix,recordBoth;
         readonly List<Round> rounds=new();
         readonly MemoryStream tape=new();
         readonly StringBuilder seats=new();
         readonly BinaryWriter film;
-        public Report(int gap,bool platforms,bool sample,bool matrix=false)
+        public Report(int gap,bool platforms,bool sample,bool matrix,bool recordBoth)
         {
             this.gap=gap;
             this.platforms=platforms;
             this.sample=sample;
-            this.matrix=matrix;
+            this.matrix=matrix;this.recordBoth=recordBoth;
             if(matrix && gap>=Edge) throw new ArgumentException("两种开局的间距必须不同。");
             film=new BinaryWriter(tape);
-            film.Write(0x394C5544); // DUL9, same layout as DUL2 with current combat rules.
+            film.Write(0x414C5544); // DULA adds Start.RienSeed to each scene header.
         }
 
-        public void Add(Entry a,Entry b,int d,bool swap,bool? arena=null)
+        public void Add(Entry a,Entry b,int d,bool swap,bool arena,uint seed)
         {
-            bool raised=arena??platforms;
+            bool raised=arena;
             if(d!=gap && !(matrix && d==Edge)) throw new ArgumentException("未知的开局间距。");
             try
             {
-                var r=new Round(a,b,d,swap,raised,swap?null:film);
+                var r=new Round(a,b,d,swap,raised,swap && !recordBoth ? null : film,seed);
                 rounds.Add(r);
-                if(!swap) seats.Append(r.Left.Strategy.Name).Append('\t').AppendLine(r.Right.Strategy.Name);
+                if(!swap || recordBoth) seats.Append(r.Left.Strategy.Name).Append('\t').AppendLine(r.Right.Strategy.Name);
             }
             catch(Exception ex)
             {
-                throw new InvalidDataException($"{a.Id} × {b.Id}，{(raised?"高台":"平地")}，间距 {d}，换边 {swap}。{ex.Message}",ex);
+                throw new InvalidDataException($"{a.Id} × {b.Id}，{(raised?"高台":"平地")}，间距 {d}，换边 {swap}，种子 {seed}。{ex.Message}",ex);
             }
         }
 
@@ -51,7 +51,7 @@ namespace Octagon
             static string Values(Stats s) => string.Join(",",new[]{s.Hits,s.Parry,s.Block,s.Dodge,s.Escape,s.Combo,s.Ammo,s.Supply,s.Shift,s.HpAtShift,s.EnemyHpAtShift,s.Super,s.Finish,s.Kick,s.Heat,s.Clash,s.First,s.Rabbit,s.Stagger,s.Unmask,s.SuperHp,s.SuperShield,s.Requiem});
             var csv=new StringBuilder("序号,赛程,间距,场地,P1,P2,胜方,结果,P1生命,P2生命,P1护盾,P2护盾,帧数,拼刀,");
             csv.Append(string.Join(",",new[]{"P1","P2"}.SelectMany(p=>stats.Select(s=>p+s))));
-            csv.AppendLine(",赛区,对手信息延迟帧");
+            csv.AppendLine(",赛区,对手信息延迟帧,抽签种子,回放号");
             int i=0;
             foreach(var r in rounds)
             {
@@ -59,7 +59,8 @@ namespace Octagon
                 string winner=r.Winner==0?"平局":r.Winner>0?"P1":"P2";
                 csv.AppendLine(string.Join(",",++i,Opening(r.Gap),r.Gap,m.Platforms?"双平台":"平地",
                     r.Left.Id,r.Right.Id,winner,m.Knockout?"KO":"超时",m.P1.Hp,m.P2.Hp,m.P1.Shield,m.P2.Shield,
-                    m.Frame,r.Clashes,Values(r.One),Values(r.Two),sample?"样例区":"参赛区",StrategyViews.DelayFrames));
+                    m.Frame,r.Clashes,Values(r.One),Values(r.Two),sample?"样例区":"参赛区",StrategyViews.DelayFrames,r.Start.RienSeed,
+                    recordBoth ? i : r.Swapped ? 0 : (i+1)/2));
             }
             return csv.ToString();
         }
@@ -70,8 +71,8 @@ namespace Octagon
         {
             using var stream=typeof(Report).Assembly.GetManifestResourceStream("Report");
             using var html=new StreamReader(stream);
-            var data=new { gap,matrix,edge=Edge,delay=StrategyViews.DelayFrames,rounds=rounds.Select(r=>new {
-                d=r.Gap,p=r.End.Platforms,t=r.End.Frame,k=r.End.Knockout,w=r.Winner,s=r.Swapped,c=r.Clashes,
+            var data=new { gap,matrix,recordBoth,edge=Edge,delay=StrategyViews.DelayFrames,rounds=rounds.Select(r=>new {
+                seed=r.Start.RienSeed,d=r.Gap,p=r.End.Platforms,t=r.End.Frame,k=r.End.Knockout,w=r.Winner,s=r.Swapped,c=r.Clashes,
                 a=Side(r.Left,r.One,r.End.P1.Hp,r.End.P1.Shield),
                 b=Side(r.Right,r.Two,r.End.P2.Hp,r.End.P2.Shield)
             })};

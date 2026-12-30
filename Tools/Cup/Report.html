@@ -10,7 +10,7 @@ header{padding-bottom:22px;border-bottom:1px solid var(--line)}h1,h2,p{margin:0}
 small{display:block}b,.a,a{color:var(--a)}a{text-decoration:none}.b{color:var(--b)}
 .eyebrow{color:var(--a);font-size:11px;letter-spacing:3px;font-weight:700;margin-bottom:5px}
 a,button{font:inherit;border:1px solid var(--line);border-radius:5px;padding:7px 16px;cursor:pointer;background:transparent}button{color:var(--dim)}button:hover,a:hover{border-color:var(--a);color:var(--ink)}
-nav{margin:22px 0 17px}button.active{background:var(--a);color:#251d12;border-color:var(--a);font-weight:700}
+select{font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:6px}nav{margin:22px 0 17px}button.active{background:var(--a);color:#251d12;border-color:var(--a);font-weight:700}
 #roles{margin-top:14px}
 #roles .rule{margin:6px 0 0;max-width:14em}
 #scores{padding:22px 24px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
@@ -40,7 +40,7 @@ footer{margin-top:15px}summary{color:var(--a);cursor:pointer;font-size:14px}deta
 </style></head><body><main>
 <header><div><div class="eyebrow">PROJECT DUEL　/　OCTAGON</div><h1>八角笼 · 赛后战报</h1></div>
 <div class="muted" id="format"></div><a href="rounds.csv" download>下载逐局表 ↓</a></header>
-<nav aria-label="筛选场景"><div id="filters"></div><span class="muted" id="sample"></span></nav>
+<nav aria-label="筛选场景"><div id="filters"></div><label>抽签　<select id="draw"></select></label><span class="muted" id="sample"></span></nav>
 <div id="scores"></div>
 <div id="roles" class="panel" hidden></div>
 <div id="grid" role="group" aria-label="选择对阵"></div>
@@ -58,8 +58,8 @@ footer{margin-top:15px}summary{color:var(--a);cursor:pointer;font-size:14px}deta
   <small>剩余生命旁的加号表示护盾。超时只比较生命。用时包含停顿和特写。</small>
 </div>
 </div></section>
-<footer>每组对阵在相同场景交换左右席位，各打一局。固定脚本和开局可能重演相同战况。以上结果只代表本次对阵。<br>
-打开 Watch.cmd 可顺播各场景的首局。空格暂停，方向键切换场次，R 重播，Esc 返回游戏。</footer>
+<footer>每个签号由全部对阵共享，换边沿用同一枚种子。无里恩的固定对局可能重复，不能视作独立样本。以上结果只代表本次对阵。<br>
+打开 Watch.cmd 可顺播已录制的对局。空格暂停，方向键切换场次，R 重播，Esc 返回游戏。</footer>
 </main><script>
 'use strict';
 const data=/*RESULTS*/;
@@ -74,12 +74,17 @@ for(const [i,r] of rounds.entries()){
   r.scene=sceneName(r);
   r.pair=who(r,0).id+' '+who(r,1).id;
   r.number=i+1;
-  if(!r.s)r.film=++replay;
+  if(!r.s||data.recordBoth)r.film=++replay;
   for(const s of [r.a,r.b])s.label=s.author+' · '+(s.role==='瓦伦希娜'?'瓦':s.role==='里恩'?'里恩':'维');
 }
 const authors=[...new Set(rounds.flatMap(r=>[r.a.author,r.b.author]))];
 const scenes=[...new Set(rounds.map(r=>r.scene))];
 const pairs=[...new Set(rounds.map(r=>r.pair))];
+const seeds=[...new Set(rounds.map(r=>r.seed))];
+const draw=el('draw');
+draw.add(new Option('全部 '+seeds.length+' 组',''));
+seeds.forEach((seed,i)=>draw.add(new Option('第 '+(i+1)+' 组 · '+seed, String(seed))));
+draw.onchange=()=>render();
 let filter='',pair=pairs[0],spot=scenes[0];
 el('format').innerHTML='零豆开局　/　99 秒　/　'+rounds.length+' 场回放核对通过<br>对手信息延迟 '+data.delay+' 帧（'+data.delay/60+' 秒）　·　自身状态和输入即时';
 const pct=(x,n)=>100*x/n+'%';
@@ -119,7 +124,7 @@ function roleScores(rows){
    }).join('')+'</table><small>按表中角色顺序合并双方换边结果，平局计入总局数。同角色内战只计入队伍成绩和下方具体对阵。</small>';
 }
 function render(){
- const rows=rounds.filter(r=>!filter||r.scene===filter);
+ const rows=rounds.filter(r=>(!filter||r.scene===filter)&&(!draw.value||r.seed===Number(draw.value)));
  tabs.forEach((btn,i)=>{
    const active=i===0?!filter:scenes[i-1]===filter;
    btn.classList.toggle('active',active);
@@ -172,7 +177,12 @@ function details(groups){
    for(const name of scenes){
      const result=games.filter(r=>r.scene===name);
      const win=swap=>{
-       const r=result.find(r=>r.s===swap);
+       const list=result.filter(r=>r.s===swap);
+       if(list.length>1){
+         const w=list.filter(r=>W(r)>0).length,l=list.filter(r=>W(r)<0).length;
+         return '<span><b class="a">'+w+'</b> ∶ <b class="b">'+l+'</b>　'+(list.length-w-l)+'平</span>';
+       }
+       const r=list[0];
        return '<span class="'+(W(r)>0?'a':W(r)<0?'b':'muted')+'">'+victory(r)+'</span>';
      };
      const btn=choice('scenes','<span>'+name+'</span>'+win(false)+win(true),()=>{
@@ -186,11 +196,13 @@ function details(groups){
 }
 function showRound(games){
  for(const btn of el('scenes').querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.scene===spot);
- const current=games.filter(r=>r.scene===spot);
+ const seed=draw.value?Number(draw.value):seeds[0];
+ const current=games.filter(r=>r.scene===spot&&r.seed===seed);
  const first=current.find(r=>!r.s);
- el('setting').textContent=spot;
- el('replay').textContent=(data.matrix?'间距 '+first.d+'　·　':'')+'首局回放 #'+first.film;
- el('spot').innerHTML=current.map(r=>{
+ el('setting').textContent=spot+' · 第 '+(seeds.indexOf(seed)+1)+' 组';
+ el('setting').title='抽签种子 '+seed;
+ el('replay').textContent=(data.matrix?'间距 '+first.d+'　·　':'')+'回放 #'+first.film+(data.recordBoth?' / #'+current[1].film:'（首局）');
+ el('spot').innerHTML='<small>种子 '+seed+(!draw.value&&seeds.length>1?'　·　以上为汇总，切换页顶抽签可查看其他组。':'')+'</small>'+current.map(r=>{
    const header='<div class="row"><span><b>'+(r.s?'换边':'首局')+'</b>　'+(r.w===0?'平局':victory(r)+' 获胜')+'</span><span class="muted">'+(r.k?'KO':'超时')+'　·　'+time(r.t)+'　·　'+r.c+' 次拼刀</span></div>';
    const seats=[r.a,r.b];
    const table='<table><tr><th>席位</th><th>余血</th><th>命中</th><th>最高连击</th></tr>'+seats.map((s,h)=>'<tr><td>P'+(h+1)+' '+s.label+'</td><td>'+s.hp+(s.shield?' +'+s.shield:'')+'</td><td>'+s.stats.Hits+'</td><td>'+s.stats.Combo+'</td></tr>').join('')+'</table>';

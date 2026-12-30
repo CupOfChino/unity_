@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -62,6 +63,33 @@ namespace Octagon
             return guest;
         }
 
+        // One private draw after entries have closed. Reuse its order across
+        // opponents and both seats. Only the published results reveal the list.
+        static uint[] Draws(int count,string list)
+        {
+            const int limit=64;
+            if(list!=null)
+            {
+                var parts=list.Split(',');
+                if(parts.Length>limit) throw new ArgumentException("种子最多 64 枚。");
+                var values=new uint[parts.Length];
+                for(int i=0;i<parts.Length;i++)
+                    if(!uint.TryParse(parts[i],out values[i]))
+                        throw new ArgumentException("种子须为无符号 32 位整数，以英文逗号分隔。");
+                if(values.Distinct().Count()!=values.Length)
+                    throw new ArgumentException("种子不能重复。");
+                return values;
+            }
+            if(count<1 || count>limit) throw new ArgumentException("抽签组数为 1 到 64。");
+            var seeds=new List<uint>();
+            while(seeds.Count<count)
+            {
+                uint seed=BitConverter.ToUInt32(RandomNumberGenerator.GetBytes(4));
+                if(seed!=0 && !seeds.Contains(seed)) seeds.Add(seed);
+            }
+            return seeds.ToArray();
+        }
+
         static int Main(string[] args)
         {
             try
@@ -69,11 +97,19 @@ namespace Octagon
                 Console.OutputEncoding=new UTF8Encoding(false);
                 bool quick=false,blind=false,flat=false,custom=false;
                 int gap=DefaultGap;
+                int? draws=null;
+                string list=null;
+                bool recordBoth=false;
                 string a=null,b=null;
                 for(int i=0;i<args.Length;i++)
                 {
                     switch(args[i])
                     {
+                        case "--draws" when i+1<args.Length && draws==null && list==null && int.TryParse(args[i+1],out var n):
+                            i++; draws=n; break;
+                        case "--seeds" when i+1<args.Length && draws==null && list==null:
+                            list=args[++i]; break;
+                        case "--record-both": recordBoth=true; break;
                         case "--quick": quick=true; break;
                         case "--blind": blind=true; break;
                         case "--flat": flat=true; custom=true; break;
@@ -81,7 +117,7 @@ namespace Octagon
                             i++; custom=true; break;
                         case "--pair" when i+2<args.Length:
                             a=args[++i]; b=args[++i]; break;
-                        default: throw new ArgumentException("用法为 --quick --blind --flat --gap 1900 --pair DotVal CatVerg，可单独使用。");
+                        default: throw new ArgumentException("可选 --quick --blind --flat --gap 1900 --pair DotVal CatVerg --record-both，--draws 8 与 --seeds 12,34 二选一。");
                     }
                 }
                 if(gap<Fight.Gap || gap>Fight.Right-Fight.Left || gap%2!=0)
@@ -112,15 +148,17 @@ namespace Octagon
                 var scenes=matrix
                     ? new[]{(true,Fight.Right-Fight.Left),(true,DefaultGap),(false,Fight.Right-Fight.Left),(false,DefaultGap)}
                     : new[]{(!flat,gap)};
-                Console.WriteLine($"八角笼  ·  {Zone}  ·  {pairs.Count} 组对阵  ·  {scenes.Length} 种场景，逐组换边");
-                var report=new Report(gap,!flat,Sample,matrix);
+                var seeds=Draws(draws??1,list);
+                Console.WriteLine($"八角笼  ·  {seeds.Length} 组抽签  ·  {Zone}  ·  {pairs.Count} 组对阵  ·  {scenes.Length} 种场景，逐组换边");
+                var report=new Report(gap,!flat,Sample,matrix,recordBoth);
+                foreach(var seed in seeds)
                 foreach(var pair in pairs)
                 {
-                    Console.WriteLine($"{pair.A.Id}  ×  {pair.B.Id}");
+                    if(seed==seeds[0]) Console.WriteLine($"{pair.A.Id}  ×  {pair.B.Id}");
                     foreach(var (platforms,d) in scenes)
                     {
-                        report.Add(pair.A,pair.B,d,false,platforms);
-                        report.Add(pair.A,pair.B,d,true,platforms);
+                        report.Add(pair.A,pair.B,d,false,platforms,seed);
+                        report.Add(pair.A,pair.B,d,true,platforms,seed);
                     }
                 }
                 report.Save(Path.Combine(Sample?Folder:Root,"Results"),blind);

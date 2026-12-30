@@ -33,16 +33,38 @@ function Invoke-CupFixture([string]$path,[int]$count,[string[]]$options=@(),[swi
     }
     if($code) {throw "$output"}
     $header=Get-Content -LiteralPath (Join-Path $result 'inputs.bin') -AsByteStream -TotalCount 4
-    if([Text.Encoding]::ASCII.GetString([byte[]]$header) -cne 'DUL9'){throw "Expected a DUL9 tape at $path"}
+    if([Text.Encoding]::ASCII.GetString([byte[]]$header) -cne 'DULA'){throw "Expected a DULA tape at $path"}
     $rows=@(Import-Csv -Encoding utf8 -LiteralPath (Join-Path $result 'rounds.csv'))
     $names=@(Get-Content -LiteralPath (Join-Path $result 'lineups.tsv') -Encoding utf8)
     $page=Get-Content -LiteralPath (Join-Path $result 'index.html') -Raw -Encoding utf8
-    if($rows.Count -ne $count -or $names.Count*2 -ne $count -or $page.Contains('/*RESULTS*/')) {throw "Wrong output $path"}
+    $step=if($options -contains '--record-both'){1}else{2}
+    if($rows.Count -ne $count -or $names.Count*$step -ne $count -or $page.Contains('/*RESULTS*/')) {throw "Wrong output $path"}
     if($rows | Where-Object { $_.赛区 -ne $zone -or $_.对手信息延迟帧 -ne '12' }){throw "Wrong rules $path"}
     if($page.Contains('样例试跑') -ne $Sample.IsPresent -or !$page.Contains('"delay":12')){throw "Wrong report $path"}
     for($i=0;$i -lt $count;$i+=2) {
+        if($rows[$i].抽签种子 -ne $rows[$i+1].抽签种子){throw "Seed changes on swap $path"}
         if($rows[$i].P1 -ne $rows[$i+1].P2 -or $rows[$i].P2 -ne $rows[$i+1].P1) {throw "Missing seat swap $path"}
     }
+    $reader=[IO.BinaryReader]::new([IO.File]::OpenRead((Join-Path $result 'inputs.bin')))
+    try {
+        $reader.BaseStream.Position=4
+        for($j=0;$j -lt $names.Count;$j++){
+            $row=$rows[$j*$step]
+            $reader.BaseStream.Position+=8
+            $frames=$reader.ReadUInt16()
+            $arena=$reader.ReadByte()
+            $seed=$reader.ReadUInt32()
+            $lineup=$row.P1+"`t"+$row.P2
+            if($Sample){
+                $lineup=$lineup -creplace '白龙娘Val','白龙娘' -creplace '普通电脑(Val|Verg|Rien)','原版电脑'
+            }
+            if($frames -ne ([int]$row.帧数+90) -or ($arena -eq 1) -ne ($row.场地 -eq '双平台') -or
+               $seed -ne [uint32]$row.抽签种子 -or [int]$row.回放号 -ne ($j+1) -or
+               $names[$j] -cne $lineup){throw "Wrong seeded header $path #$j"}
+            $reader.BaseStream.Position+=4*$frames
+        }
+        if($reader.BaseStream.Position -ne $reader.BaseStream.Length){throw "Tape alignment $path"}
+    } finally { $reader.Dispose() }
     if($Matrix){
         $groups=@($rows|Group-Object -Property 场地,间距)
         if($groups.Count -ne 4 -or ($groups|Where-Object Count -ne ($count / 4))){throw "Scene count $path"}
@@ -54,9 +76,9 @@ function Invoke-CupFixture([string]$path,[int]$count,[string[]]$options=@(),[swi
         $exe=Join-Path $root 'Builds\Windows\ProjectDuel.exe'
         $proc=Start-Process -FilePath $exe -WindowStyle Hidden -ArgumentList @('-batchmode','-nographics','-duelWatchCheck',('"{0}"' -f $result),'-logFile',('"{0}"' -f $log)) -PassThru
         if(!$proc.WaitForExit(60000) -or $proc.ExitCode -ne 0 -or !(Select-String -LiteralPath $log -SimpleMatch "[Cup] verified $($names.Count)")) {throw "Player verification failed $log"}
-        for($i=0;$i -lt $count;$i+=2) {
+        for($i=0;$i -lt $count;$i+=$step) {
             $r=$rows[$i]
-            $expected="[Cup] $($i/2+1) P1=$($r.P1生命) P2=$($r.P2生命) frames=$($r.帧数)"
+            $expected="[Cup] $($i/$step+1) P1=$($r.P1生命) P2=$($r.P2生命) frames=$($r.帧数)"
             if(!(Select-String -LiteralPath $log -SimpleMatch $expected)){throw "Final state mismatch $log"}
         }
     }
@@ -92,8 +114,20 @@ if(!($rows|Where-Object {[int]$_.P1摘面启动帧 -gt 0}) -or ($rows|Where-Obje
     ($_.P1.EndsWith('Rien') -and [int]$_.P1绽放完成帧 -gt 0) -or
     (!$_.P1.EndsWith('Rien') -and [int]$_.P1摘面启动帧 -gt 0)
 })){throw 'Unmask events must be distinct from transformations'}
+$seeded=New-CupFixture 'seeded' @('FoxRien','StarVerg','MoonRien') -Play
+$rows=Invoke-CupFixture $seeded 72 @('--draws','3','--record-both') -Matrix
+$seeds=@($rows.抽签种子|Select-Object -Unique)
+if($seeds.Count -ne 3 -or '0' -in $seeds){throw 'Expected distinct nonzero draws'}
+for($n=0;$n -lt 3;$n++){
+    if($rows[($n*24)..($n*24+23)]|Where-Object 抽签种子 -ne $seeds[$n]){throw 'Different seed lists between contestants'}
+}
+$hash=(Get-FileHash -LiteralPath "$seeded/Results/inputs.bin").Hash
+$rows=Invoke-CupFixture $seeded 72 @('--seeds',($seeds -join ','),'--record-both') -Matrix
+if((Get-FileHash -LiteralPath "$seeded/Results/inputs.bin").Hash -ne $hash){throw 'Seeded rematch changed inputs'}
+$rows=Invoke-CupFixture $seeded 12 @('--seeds','0,4294967295')
+if($rows[0].抽签种子 -ne '0' -or $rows[-1].抽签种子 -ne '4294967295'){throw 'Seed boundary'}
 $practice=New-CupFixture 'sample' @()
 [IO.File]::WriteAllText("$practice\参赛区\Broken.cs",'#error No contestant code in sample runs')
 $rows=Invoke-CupFixture $practice 24 -Sample -Matrix
 if((Test-Path -LiteralPath "$practice\Results") -or ($rows|Where-Object { $_.P1 -notin '白龙娘Val','普通电脑Val','普通电脑Verg','普通电脑Rien' })){throw 'Sample isolation or matchup changed'}
-Write-Output "OK: separate zones, 12-frame sight, rejection, 96 + 216 fixtures, four arenas, swaps, timeout and rematch. Test data in $work"
+Write-Output "OK: separate zones, seeded repeat, 12-frame sight, rejection, 96 + 216 fixtures, four arenas, swaps, timeout and rematch. Test data in $work"

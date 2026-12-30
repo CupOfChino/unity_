@@ -57,11 +57,11 @@ namespace Octagon
         public readonly int Clashes;
         public readonly bool Swapped;
         public int Winner=>End.P1.Hp.CompareTo(End.P2.Hp);
-        public Round(Entry a,Entry b,int gap,bool swapped,bool platforms,BinaryWriter tape)
+        public Round(Entry a,Entry b,int gap,bool swapped,bool platforms,BinaryWriter tape,uint seed)
         {
             Gap=gap; Swapped=swapped;
             Left=swapped?b:a; Right=swapped?a:b;
-            var m=Match.New(Left.Role,Right.Role);
+            var m=Match.New(Left.Role,Right.Role,seed:seed);
             m.Platforms=platforms;
             m.P1.X=(Fight.Width-gap)/2; m.P2.X=(Fight.Width+gap)/2;
             Start=m;
@@ -120,6 +120,7 @@ namespace Octagon
             w.Write((ushort)Start.P1.X); w.Write((ushort)Start.P2.X);
             w.Write((byte)0); w.Write((byte)0);
             w.Write(checked((ushort)(keys.Count+tail))); w.Write(Start.Platforms);
+            w.Write(Start.RienSeed);
             foreach(var k in keys) { w.Write((ushort)k.A); w.Write((ushort)k.B); }
             for(int i=0;i<tail;i++) w.Write(0);
         }
