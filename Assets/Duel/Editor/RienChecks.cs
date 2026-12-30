@@ -159,9 +159,12 @@ public static class RienChecks
             if(e.Kind==Contact.Hit && m.P1.ScytheEnd)
             {
                 crossings++;
+                Check(m.P1.Length-m.P1.Age==m.P2.Length-m.P2.Age && m.P2.Stunned,
+                    "last hit locks for remaining pose only");
                 Check(m.P1.Crossed && m.P1.Face==f.Face && (m.P1.X-m.P2.X)*f.Face>=Fight.Gap,
                     "Furioso final scythe failed to cross or turned early");
             }
+            if(crossings>0) Check(m.P1.IsSuper==m.P2.Stunned,"both recover on the same live tick");
         }
         Check(steps==9 && crossings==1 && !m.P1.IsSuper && m.P1.R.Mask==0 && m.P1.Hp==expected,"full nine beats");
     }

@@ -88,7 +88,7 @@ namespace Duel.Core
             }
             if (self.ManualStep > 0)
             {
-                if (self.Confirm && !self.FullRoute && m.Stop == 3)
+                if (self.LinkReady && !self.FullRoute && m.Stop == 3)
                 {
                     var fork=self.ManualStep==1 ? self.Kit.Branch(self.Skill) : null;
                     if(fork!=null && self.Stamina>=fork.Cost && Roll(2)==0) return held=fork.Chord;

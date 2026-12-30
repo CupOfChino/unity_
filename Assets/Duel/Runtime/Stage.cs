@@ -135,7 +135,9 @@ namespace Duel.View
             bool blocked=e.Kind==Contact.Block || e.Kind==Contact.Parry;
             bool hit=e.Kind==Contact.Hit || e.Kind==Contact.Break;
             var prior=blocked ? (e.Source>0?last1:last2) : (e.Source>0?last2:last1);
-            bool denied=prior.IsSuper && !prior.Spent && (blocked || (hit && !e.Armored));
+            var striker=e.Source>0?m.P1:m.P2;
+            bool stoppedByGuard=blocked && !striker.DefendedLink && !(striker.IsRien && striker.IsSuper);
+            bool denied=prior.IsSuper && !prior.Spent && (stoppedByGuard || (hit && !e.Armored));
             if(denied) Voice.Interrupt();
             Voice.Tick(m,e);
             TickRienAudio(m,e);

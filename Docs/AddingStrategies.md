@@ -45,7 +45,7 @@ new Strategy("示范", Role.Verg, () => new ExampleStrategy()),
 
 ## 逐帧决策
 
-- 游戏每秒推进 60 个逻辑帧。`Self` 即时，`Opponent` 固定延迟 12 帧（0.2 秒）。`OpponentFrame` 是对手快照的帧号。开局前 12 帧只见初始状态。自己命中就看 `Self.Confirm` 预输入。自测使用[同一份视角历史](StrategyDuel.md#在同一规则下自测)。`Left` 和 `Right` 始终指向屏幕左、右，换边后要重新判断前进方向。
+- 游戏每秒推进 60 个逻辑帧。`Self` 即时，`Opponent` 固定延迟 12 帧（0.2 秒）。`OpponentFrame` 是对手快照的帧号。开局前 12 帧只见初始状态。命中确认读 `Self.Confirm`，手动大招续段读 `Self.LinkReady`。拼刀或格挡后仍可续段，详见[大招接段](StrategyDuel.md#三位角色的关键选择)。自测使用[同一份视角历史](StrategyDuel.md#在同一规则下自测)。`Left` 和 `Right` 始终指向屏幕左、右，换边后要重新判断前进方向。
 - 返回本帧按住的[逻辑动作](../Assets/Duel/Core/MoveBook.cs)。`Key.None` 表示松开所有键，`Key.K | Key.L` 表示同时按重击和技能，`Key.Special` 对应默认 W。角色卡里的 special 技能仍用 `Key.L`。手动接段需要重新按键，详见[手搓与预输入](Design.md#手搓与预输入)。
 - `Stop` 是命中停顿剩余帧，停顿中仍可预输入。`Intro` 是大招特写剩余帧，`Unmask` 是里恩摘面特写剩余帧。对应的 `IntroSide`、`UnmaskSide` 为 1 表示己方发动，−1 表示对方发动。特写会记录哪些键已松开，不会保存下一招的输入。此时可返回 `Key.None`，结束后再按。
 - 每帧通过 `m.Self.Kit` 读取当前形态。用 `Kit.Stats` 和 `Kit.GetMove(skill)` 查基础配置。对方已出招时读 `m.Opponent.Move` 可见前摇缩短和 W 强化。里恩的武器在挥出前对另一席隐藏，此时返回基础模板。用 `AttackLevel`、`DefenseLevel`、`Speed` 读取该快照中的等级和速度。读取[已装备状态](AddingFighters.md#平台状态)时可以在策略实例内复用数组。
@@ -77,7 +77,7 @@ if (self.Free && self.Kit.Weapon == Weapon.Palermo && self.Ammo > 0 &&
 - **判断换弹机会**　对手满足 `m.Opponent.NeedsAmmo && m.Opponent.ResupplyTicks > 0` 时，用 `PlatformEffects.ReloadTime - m.Opponent.ResupplyTicks` 估算剩余有效帧。把接近和出刀时间都算进去，最后一帧命中仍能打断。对方也能松手防御。
 - **瓦伦希娜**　每次按 W 最多强化一段。想强化下一拍，先松开 W 和攻击键，再把 W 与这拍输入一起提交。读 `Boosted` 确认结果。解象第二、三刀各加 30 个倍率百分点，终斩加 10 个百分点并在正常命中时延长 3 帧硬直。可用 `self.Ammo` 决定是否留弹给收尾。解兔检查 `RabbitTime`。未来层数能缩短普通起手的前摇，拼刀值不变。
 - **血泪**　维吉里乌斯两种形态按起手前生命判断，`self.Hp * 4 > self.MaxHp * 3` 时付最大生命 2%，否则 1.5%，优先扣盾。支付后，`self.BloodTearLock` 设为 `PlatformEffects.BloodTearLockDuration`（15 帧）。每个有效帧先减计时再处理出招，读到 1 时下一个有效帧独立起手就要付费。免费起手不会刷新计时。两种形态的吸血比例都在 `self.Hp * 2 < self.MaxHp` 时由 10% 升至 15%，护盾另看 `self.Shield`。
-- **维吉里乌斯**　用 `self.Charged` 和 `self.Kit.Ultimate` 判断当前能发动什么。常态不足 3 颗时，后 + J 是我将开拓道路，攒满后同指令优先发动血之洗礼。`Transforming` 表示正在绽放，`Transformed` 表示已切换形态。绽放完成后保留 1.5 颗，前 600 个有效帧积攒速度翻倍。`self.BloomBoostRemaining` 是剩余帧数，`self.EnergyGainMultiplier` 是当前倍率。再次攒满 3 颗且体力至少 20 时，后 + J 发动葬礼，首击命中后逐拍再按四次 J。
+- **维吉里乌斯**　用 `self.Charged` 和 `self.Kit.Ultimate` 判断当前能发动什么。常态不足 3 颗时，后 + J 是我将开拓道路，攒满后同指令优先发动血之洗礼。`Transforming` 表示正在绽放，`Transformed` 表示已切换形态。绽放完成后保留 1.5 颗，前 600 个有效帧积攒速度翻倍。`self.BloomBoostRemaining` 是剩余帧数，`self.EnergyGainMultiplier` 是当前倍率。再次攒满 3 颗且体力至少 20 时，后 + J 发动葬礼，首击突击，命中、被挡或拼刀后逐拍再按四次 J。
 - **选择分支**　手动路线中检查 `Confirm`、`FullRoute`、`RouteKey` 和对方的 `CanBeChained`。若首拍属于 `Starter`，可通过 `self.Kit.Branch(self.Skill)` 查询分叉。例如绽放后首拍 J 命中，续 J 可完成内出血，改按 K 再点 K 走溺死于血中。望血斩第二段 `Skill.BloodBurst` 可以按住 L 蓄力，最多 16 帧。松开后要再点一次 L 才能接末段。蓄满给了对方恢复防御的时间，建议结合对方的体力判断是否蓄力。
 
 具体决策可对照[原版电脑](../Assets/Duel/Core/Sparring.cs)和[白龙娘](../Assets/Duel/Core/WhiteDragon.cs)。上面的示范策略仅演示走位与点按轻击，不会主动切换形态。

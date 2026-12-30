@@ -73,6 +73,7 @@ namespace Duel.Core
         public bool Transformed;
         // DUL2/3 replays use the old flat fee and permanent energy bonus.
         internal bool LegacyBlood;
+        internal bool LegacyFinales;
         internal int BloomAge;
         public int BloomBoostRemaining => BloodBloom && !LegacyBlood ? Fight.BloomBoostDuration - BloomAge : 0;
         public int EnergyGainMultiplier => BloodBloom && (LegacyBlood || BloomBoostRemaining > 0) ? Kit.EnergyGainMultiplier : 1;
@@ -121,8 +122,12 @@ namespace Duel.Core
         public int Hp, Combo, Future, AdvantageTime;
         public int ParryLock, DodgeLock, Tap, TapTime, BufferTime;
         public bool Confirm, Spent, Perfect, ArmorSpent;
-        // Inclusive of the current tick. Independent of Age, which W can rescale.
+        // Until the first swing. DUL3–8 count down a fixed duration instead.
         public int OpeningArmor;
+        // A defended beat can still take a fresh manual input without granting a hit.
+        public Contact SuperLink;
+        public bool DefendedLink => SuperLink != Contact.None;
+        public bool LinkReady => Confirm || DefendedLink;
         public Key Previous, Buffer;
         public Move Move => AdjustedMove ?? Kit.GetMove(Skill);
         public bool Attacking => Mode == Motion.Attack;
@@ -166,7 +171,8 @@ namespace Duel.Core
         public static Match New(bool swap = false, bool training = false) =>
             New(swap ? Role.Verg : Role.Val, swap ? Role.Val : Role.Verg, training);
         public static Match New(Role one, Role two, bool training = false, bool legacyRules = false, bool legacyBlood = false, uint seed = 0,
-            bool legacyScythe = false, bool legacyWeapons = false, bool legacyFurioso = false, bool legacyWound = false)
+            bool legacyScythe = false, bool legacyWeapons = false, bool legacyFurioso = false, bool legacyWound = false,
+            bool legacyFinales = false)
         {
             var match = new Match {
                 P1 = Fighter.New(one, Fight.Width/2 - (training ? 330 : 640), 1, legacyRules || legacyBlood),
@@ -177,6 +183,7 @@ namespace Duel.Core
             match.P1.R.LegacyWeapons=match.P2.R.LegacyWeapons=legacyScythe || legacyWeapons;
             match.P1.R.LegacyFurioso=match.P2.R.LegacyFurioso=match.P1.R.LegacyWeapons || legacyFurioso;
             match.P1.R.LegacyWound=match.P2.R.LegacyWound=match.P1.R.LegacyFurioso || legacyWound;
+            match.P1.LegacyFinales=match.P2.LegacyFinales=legacyFinales || match.P1.R.LegacyWound || legacyRules || legacyBlood;
             return match;
         }
     }
@@ -297,21 +304,29 @@ namespace Duel.Core
             int room = Math.Abs(startA - startB) - Gap;
             bool runwayA = HasRunway(room, a, b), runwayB = HasRunway(room, b, a);
             bool followA = b.CanBeChained, followB = a.CanBeChained;
-            if (!m.LegacyRules)
+            if (!m.LegacyRules && a.LegacyFinales)
             {
-                TickOpeningArmor(ref a);
-                TickOpeningArmor(ref b);
+                TickLegacyOpeningArmor(ref a);
+                TickLegacyOpeningArmor(ref b);
             }
             if (Advance(ref a, one, facing, runwayA, followA, out eventData.Link1)) eventData.Cancels |= 1;
             if (Advance(ref b, two, -facing, runwayB, followB, out eventData.Link2)) eventData.Cancels |= 2;
+            // Include the activation tick. Re-read Wind after any W acceleration.
+            OpeningProtection(ref a);
+            OpeningProtection(ref b);
             // Extend stun for slow custom links only after the next attack actually starts.
             CoverFollowUp(a, ref b); CoverFollowUp(b, ref a);
             if (!b.Stunned) a.Combo = 0;
             if (!a.Stunned) b.Combo = 0;
             Slide(ref a); Slide(ref b);
-            // Only confirmed follow-ups chase. Both targets have already moved this tick.
+            // Sample both openers before either rush moves. Never turn through an evade.
+            int aimX=b.X, aimFloor=RushTarget(b), otherFloor=RushTarget(a);
+            RushOpener(ref b, a.X, otherFloor);
+            RushOpener(ref a, aimX, aimFloor);
             Rien.Warp(ref a,b);
             Rien.Warp(ref b,a);
+            if (a.IsRien && a.R.Warped && Rushes(a)) RushFloor(ref a, aimFloor, 1);
+            if (b.IsRien && b.R.Warped && Rushes(b)) RushFloor(ref b, otherFloor, 1);
             if(!m.LegacyScythe)
             {
                 Rien.FollowScythe(ref a,ref b);
@@ -386,8 +401,7 @@ namespace Duel.Core
                 eventData.Swing1 &= a.Attacking;
                 eventData.Swing2 &= b.Attacking;
             }
-            // An opposing live blade can interrupt on the activation tick. Do not
-            // play a cut-in for a move that no longer exists after contact.
+            // Only a surviving opener can start its cut-in.
             bool show1 = a.IsSuper && a.ManualStep == 1 && a.Age == 0;
             bool show2 = b.IsSuper && b.ManualStep == 1 && b.Age == 0;
             if (!m.Knockout && (show1 || show2))
@@ -527,6 +541,7 @@ namespace Duel.Core
         static void Enter(ref Fighter f, Motion mode, int duration = 0)
         {
             f.OpeningArmor = 0;
+            f.SuperLink = Contact.None;
             f.AirAge=0;
             if(mode!=Motion.Idle && mode!=Motion.Walk) f.JumpStart=0;
             f.Mode = mode; f.Length = duration; f.Age = 0;
@@ -620,11 +635,11 @@ namespace Duel.Core
         // Confirm alone also covers hits absorbed by armor and the protected stagger bonus.
         public static Skill QueuedLink(in Fighter f, in Fighter target)
         {
-            if (!f.Confirm || !f.Attacking || f.Hp <= 0 || (f.Buffer & Key.Attacks) == 0 || (f.Buffer & Key.Dodge) != 0 ||
-                !target.CanBeChained || target.EscapeQueued || f.Age >= f.LinkEnd) return Skill.None;
+            if (!f.LinkReady || !f.Attacking || f.Hp <= 0 || (f.Buffer & Key.Attacks) == 0 || (f.Buffer & Key.Dodge) != 0 ||
+                (!f.DefendedLink && (!target.CanBeChained || target.EscapeQueued)) || f.Age >= f.LinkEnd) return Skill.None;
             int wait = Math.Max(1, f.Move.Wind + LinkDelay - f.Age);
             if (f.BufferTime < wait || f.Age + wait >= f.Length ||
-                target.Age + wait > target.Length || target.StunTicks + wait > StunLimit) return Skill.None;
+                (!f.DefendedLink && (target.Age + wait > target.Length || target.StunTicks + wait > StunLimit))) return Skill.None;
             var link = NextLink(f, Key.None, out var button, out _, out var route);
             return link != Skill.None && (!f.Airborne || CanAir(link)) &&
                 f.Stamina >= StartCost(f, button, true, route) ? link : Skill.None;
@@ -654,9 +669,14 @@ namespace Duel.Core
             return f.Move.Chain(button);
         }
 
-        // Only a surviving opener reaches this point after its cut-in. The activation
-        // tick, hit-stop and the pose itself never consume an armor tick.
-        static void TickOpeningArmor(ref Fighter f)
+        static void OpeningProtection(ref Fighter f)
+        {
+            if (!f.LegacyFinales && f.Manual==Route.Execution && f.ManualStep==1)
+                f.OpeningArmor = f.Spent ? 0 : Math.Max(0, f.Move.Wind - f.Age);
+        }
+
+        // DUL3–DUL8 use a fixed window starting after the cut-in.
+        static void TickLegacyOpeningArmor(ref Fighter f)
         {
             if (f.OpeningArmor > 0) f.OpeningArmor--;
             else if (f.Attacking && f.Age == 0 && f.ManualStep == 1 && f.IsSuper)
@@ -724,12 +744,17 @@ namespace Duel.Core
                 else if (f.Move.Ender || f.DodgeLock > 0 ||
                          f.Age >= f.Move.Wind + f.Move.Active) f.Buffer = 0;
             }
-            if (canFollow && f.Attacking && f.Confirm && f.Age >= f.Move.Wind + LinkDelay && f.Age <= f.LinkEnd)
+            if ((f.DefendedLink || canFollow && f.Confirm) && f.Attacking && f.Age >= f.Move.Wind + LinkDelay && f.Age <= f.LinkEnd)
             {
                 var branch = NextLink(f, guard ? Key.None : held, out var button, out var step, out var route);
                 bool tapped = f.Buffer != Key.None;
-                if (branch != Skill.None && Start(ref f, branch, button, true, step, route) && tapped)
-                    directLink = branch;
+                bool afterDefense = f.DefendedLink;
+                if (branch != Skill.None && Start(ref f, branch, button, true, step, route))
+                {
+                    // A free opponent can move. Use the move's own stride, never a forced chase.
+                    if (afterDefense) f.Chasing = false;
+                    if (tapped) directLink = branch;
+                }
             }
 
             bool counter = f.EarlyCounter && (f.Buffer & Key.Attacks) != 0;
@@ -780,7 +805,7 @@ namespace Duel.Core
             if (f.Mode == Motion.Evade && !f.Crossed && f.Age < 12)
                 f.X += f.Direction * (f.Direction == f.Face ? 62 : 38);
             if(f.IsRien && f.Attacking && !f.IsSuper) Rien.Slide(ref f);
-            if (f.Attacking && !f.Chasing)
+            if (f.Attacking && !f.Chasing && !Rushes(f))
             {
                 var move = f.Move;
                 int travel = move.Travel + (f.Lunging ? 370 : 0);
@@ -828,6 +853,22 @@ namespace Duel.Core
             f.Drift = default;
             target.Drift = new Impulse(0, f.Move.Wind - frame, 18, Math.Max(0,target.Y-target.ArcBase));
             return true;
+        }
+
+        static bool Rushes(in Fighter f) => !f.LegacyFinales && f.ManualStep==1 && f.IsSuper && !f.Spent;
+
+        // Spend the approach in the wind-up, with the final two frames committed.
+        // An opener never pulls the defender, reserves a hit, or turns around.
+        static void RushOpener(ref Fighter f, int targetX, int floor)
+        {
+            if(!Rushes(f) || f.IsRien || f.Age==0) return; // Furioso has its own blink.
+            int remaining=f.Move.Wind-f.Age-1;
+            if(remaining<1 || remaining>6) return;
+            int distance=(targetX-f.X)*f.Face;
+            if(distance<0) return;
+            int room=Math.Max(0,distance-Gap);
+            f.X+=f.Face*((room+remaining-1)/remaining);
+            RushFloor(ref f,floor,remaining);
         }
 
         static void Chase(ref Fighter f, Fighter target)
@@ -926,12 +967,27 @@ namespace Duel.Core
             f.CreditEnergy((int)(scaled / f.MaxHp));
         }
 
+        static void ContinueSuper(ref Fighter f, Contact defense)
+        {
+            if(f.IsRien) { Rien.Carry(ref f); return; }
+            Rien.DropLink(ref f);
+            f.Spent=true;
+            f.SuperLink=f.FullRoute ? Contact.None : defense;
+            f.OpeningArmor=0;
+            f.Drift=default;
+        }
+
         static void Rebound(ref Fighter f, int advantage, int bonusPercent, bool furioso, bool quick)
         {
             PlatformEffects.Charge(ref f);
             GainPower(ref f, DefensePower, bonusPercent);
             f.Stamina = Math.Min(100, f.Stamina + 6);
             f.Style.Earn(advantage > 0 ? 42 : 22);
+            if (!f.LegacyFinales && f.IsSuper)
+            {
+                ContinueSuper(ref f,Contact.Clash);
+                return;
+            }
             if(furioso)
             {
                 if(f.IsRien && f.IsSuper) { Rien.Carry(ref f); return; }
@@ -1013,7 +1069,7 @@ namespace Duel.Core
                 {
                     data.Kind = Contact.Parry;
                     GainPower(ref dst, PerfectPower);
-                    if(src.IsRien && src.IsSuper) Rien.Carry(ref src);
+                    if(src.IsSuper && (src.IsRien || !src.LegacyFinales)) ContinueSuper(ref src,Contact.Parry);
                     else
                     {
                         Enter(ref src, Motion.Recoil, 24);
@@ -1041,6 +1097,7 @@ namespace Duel.Core
                     GainPower(ref dst, DefensePower);
                     Enter(ref dst, Motion.Block, 10);
                     dst.Drift = new Impulse(src.Face * 158, 8);
+                    if(!src.LegacyFinales && src.IsSuper) ContinueSuper(ref src,Contact.Block);
                     src.Drift = new Impulse(-src.Face * 98, 6);
                     return 4;
                 }
@@ -1110,6 +1167,14 @@ namespace Duel.Core
             {
                 Enter(ref dst, Motion.Stagger, StaggerTime);
                 dst.TapTime = 0;
+            }
+            // Only a connected final scythe locks both sides through the pose.
+            // Both clocks freeze during hit-stop. Late contacts pay only the remainder.
+            if (!src.LegacyFinales && src.IsRien && src.IsSuper && src.FullRoute && dst.Hp>0)
+            {
+                dst.Length = Math.Max(dst.Length, src.Length-src.Age);
+                dst.StunTicks = 0;
+                if (data.StaggerHit) dst.Protection = dst.Length + SafeTime;
             }
             dst.Buffer = 0;
             // The finale cuts on impact. A lethal regular hit cannot advance to its later cut.

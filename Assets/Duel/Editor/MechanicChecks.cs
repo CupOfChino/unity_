@@ -348,14 +348,14 @@ public static partial class CombatChecks
 
     static void ExecutionArmor()
     {
-        Match Opener(bool boost=false, bool legacy=false)
+        Match Opener(bool boost=false, bool legacy=false, bool modern=false)
         {
-            var m=Match.New(Role.Val,Role.Verg,legacyRules:legacy);
+            var m=Match.New(Role.Val,Role.Verg,legacyRules:legacy,legacyFinales:!modern);
             m.P1.X=680; m.P2.X=900; m.P1.Power=Fight.MaxPower;
             Fight.Step(ref m,Key.Left|Key.J|(boost?Key.Special:0),0);
-            Check(m.Intro==42 && m.P1.OpeningArmor==0 && m.P1.Power==0,"armor starts after pose");
+            Check(m.Intro==42 && m.P1.OpeningArmor==(modern?m.P1.Move.Wind:0) && m.P1.Power==0,"activation armor");
             Ticks(ref m,42);
-            Check(m.Intro==0 && m.P1.OpeningArmor==0 && m.P1.Age==0,"pose does not spend armor");
+            Check(m.Intro==0 && m.P1.OpeningArmor==(modern?m.P1.Move.Wind:0) && m.P1.Age==0,"pose does not spend armor");
             return m;
         }
 
@@ -372,6 +372,19 @@ public static partial class CombatChecks
             }
             Check(m.P1.Ammo==(mode==0?5:4) && m.P1.Boosted==(mode!=0),"opening ammo and boost");
         }
+        for(int mode=0;mode<3;mode++)
+        {
+            var m=Opener(mode==1,modern:true);
+            int strike=mode==0?18:mode==1?16:17;
+            for(int tick=1;tick<=strike;tick++)
+            {
+                var fx=Fight.Step(ref m,mode==2 && tick==8?Key.Special:0,0);
+                Check(m.P1.OpeningArmor==m.P1.Move.Wind-m.P1.Age,"armor follows actual wind-up");
+                Check(tick==strike ? fx.Kind==Contact.Hit && m.P1.OpeningArmor==0 :
+                    Fight.ResistanceLevel(m.P1,m.P2)==100,"protected until first swing "+mode+"/"+tick);
+            }
+        }
+        SuperDefense();
         var first=Opener();
         var jab=Close();
         Ticks(ref jab,6,0,Key.J);
@@ -379,7 +392,7 @@ public static partial class CombatChecks
         var activation=jab;
         activation.P1.Power=Fight.MaxPower;
         var early=Fight.Step(ref activation,Key.Left|Key.J,0);
-        Check(!early.Armored && activation.P1.Stunned && activation.Intro==0,"activation tick remains open");
+        Check(early.Armored && activation.P1.IsSuper && activation.Intro==42 && activation.P1.Hp<activation.P1.MaxHp,"activation tick pays damage but keeps the opener");
         var lethal=first;
         lethal.P1.Hp=1;
         Check(!Fight.Step(ref lethal,0,0).Armored && lethal.Knockout && !lethal.P1.IsSuper,"lethal armor hit");
@@ -419,6 +432,102 @@ public static partial class CombatChecks
         Check(UntilContact(ref clash,0,Key.J).Kind==Contact.Clash && !clash.P1.IsSuper,"late clash still works");
         var old=Opener(legacy:true);
         Check(!UntilContact(ref old,0,Key.J).Armored && old.P1.Stunned,"DUL2 opener still interrupted");
+    }
+
+    static void SuperDefense()
+    {
+        foreach(var role in new[]{Role.Val,Role.Verg,Role.Rien})
+        foreach(int face in new[]{1,-1})
+        for(int floor=0;floor<3;floor++)
+        {
+            var m=Match.New(role,Role.Val,seed:3);
+            m.Platforms=floor!=0;
+            m.P1.Power=Fight.MaxPower;
+            m.P1.Transformed=role==Role.Verg;
+            if(role==Role.Rien) m.P1.R.Mask=511;
+            m.P1.Face=face; m.P2.Face=-face;
+            m.P1.X=face>0?Fight.Left:Fight.Right;
+            m.P2.X=face>0?Fight.Right:Fight.Left;
+            if(floor!=0)
+            {
+                ref var high=ref (floor==1 ? ref m.P2 : ref m.P1);
+                high.OnPlatform=true; high.Y=Fight.PlatformHeight;
+                high.X=high.Face==1?960:Fight.Width-960;
+            }
+            var key=role==Role.Rien?Key.Finale:(face>0?Key.Left:Key.Right)|Key.J;
+            Fight.Step(ref m,key,0);
+            Ticks(ref m,m.Intro);
+            Check(UntilContact(ref m,0,0).Kind==Contact.Hit && m.P1.ManualStep==1,
+                "first strike closes distance "+role+"/"+face+"/"+floor);
+        }
+        // Holding U pays five separate times. A well-timed forward dodge still gets behind.
+        foreach(var role in new[]{Role.Val,Role.Verg,Role.Rien})
+        foreach(bool evade in new[]{false,true})
+        {
+            var m=Match.New(role,Role.Val,seed:3);
+            m.P1.Power=Fight.MaxPower;
+            m.P1.Transformed=role==Role.Verg;
+            m.P1.X=Fight.Left; m.P2.X=Fight.Right;
+            if(role==Role.Rien) m.P1.R.Mask=511;
+            Fight.Step(ref m,role==Role.Rien?Key.Finale:Key.Left|Key.J,0);
+            int blocks=0;
+            for(int i=0;i<1200 && m.P1.IsSuper && (!evade || m.P1.ManualStep==1);i++)
+            {
+                var a=m.P1;
+                Key input=!a.IsRien && a.DefendedLink && m.Stop==3 ? Key.J : 0;
+                Key answer=!evade ? Key.Guard : m.Intro==0 && a.Move.Wind-a.Age==3 ? Key.Left|Key.Dodge : 0;
+                var e=Fight.Step(ref m,input,answer);
+                if(e.Kind==Contact.None)continue;
+                Check(e.Kind==Contact.Block && e.GuardDelta==-Fight.GuardCost && e.HpDamage>0 &&
+                    !m.P1.Confirm && m.P1.ManualStep==++blocks,"each guarded beat pays separately "+role);
+            }
+            if(evade) Check(m.P2.Hp==m.P2.MaxHp && blocks==0,"dodge still beats a rush "+role);
+            else Check(blocks==(role==Role.Rien?9:5) && !m.P2.Stunned && !m.P1.DefendedLink,"full guard "+role);
+        }
+        var duel=Match.New(Role.Val,Role.Val);
+        duel.P1.Power=duel.P2.Power=Fight.MaxPower;
+        Fight.Step(ref duel,Key.Left|Key.J,Key.Right|Key.J);
+        int contacts=0;
+        for(int i=0;duel.P1.IsSuper && i<420;i++)
+        {
+            var input=duel.P1.DefendedLink && duel.Stop==3 ? Key.J : 0;
+            var e=Fight.Step(ref duel,input,input);
+            if(e.Kind==Contact.None)continue;
+            contacts++;
+            Check(e.Kind==Contact.Clash && duel.P1.ManualStep==contacts && duel.P2.ManualStep==contacts &&
+                duel.P1.Spent && duel.P2.Spent,"one clash per mirrored beat");
+        }
+        Check(contacts==5 && duel.P1.Hp==duel.P1.MaxHp && duel.P2.Hp==duel.P2.MaxHp,"five symmetric clashes");
+
+        foreach(var role in new[]{Role.Val,Role.Verg})
+        foreach(var defense in new[]{Contact.Clash,Contact.Parry,Contact.Block})
+        {
+            var m=Match.New(role,Role.Val);
+            m.P1.X=680; m.P2.X=900;
+            m.P1.Transformed=role==Role.Verg;
+            m.P1.Power=Fight.MaxPower;
+            Fight.Step(ref m,Key.Left|Key.J,0);
+            Ticks(ref m,m.Intro);
+            int wind=m.P1.Move.Wind;
+            if(defense==Contact.Clash) Ticks(ref m,wind-7);
+            if(defense==Contact.Parry) Ticks(ref m,wind-3);
+            var e=UntilContact(ref m,0,defense==Contact.Clash?Key.J:Key.Guard);
+            Check(e.Kind==defense && m.P1.IsSuper && m.P1.Spent && m.P1.SuperLink==defense &&
+                !m.P1.Confirm && m.P1.Combo==0 && !m.P2.Stunned,"defended beat "+role+"/"+defense);
+            Check(defense==Contact.Block ? m.P2.Hp<m.P2.MaxHp && e.GuardDelta==-Fight.GuardCost :
+                m.P2.Hp==m.P2.MaxHp,"defense payment "+defense);
+            var stop=m;
+            for(int i=0;i<55;i++)
+                Check(Fight.Step(ref stop,0,0).Kind==Contact.None,"spent blade cannot hit twice");
+            Check(!stop.P1.IsSuper,"no free continuation");
+            var next=MoveBook.Manual(m.P1.Manual,1);
+            Check(Fight.Step(ref m,Key.J,0).Link1==next && Fight.QueuedLink(m.P1,m.P2)==next,"buffer J "+defense);
+            for(int i=0;i<25 && m.P1.ManualStep==1;i++) Fight.Step(ref m,0,0);
+            Check(m.P1.ManualStep==2 && m.P1.Skill==next && !m.P1.DefendedLink &&
+                !m.P1.Chasing && !m.P2.Stunned,"manual restart "+role+"/"+defense);
+            if(defense!=Contact.Clash)
+                Check(UntilContact(ref m,0,0).Kind==Contact.Hit,"second beat reaches idle defender "+role+"/"+defense);
+        }
     }
 
     static void StarterArmor()

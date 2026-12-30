@@ -185,6 +185,17 @@ namespace Duel.View
         public static void VerifyRienTrails()
         {
             var book=RienArt.Book;
+            // Every Furioso variant must expose a mounted pose during its own slice.
+            foreach(var beat in book.finale)
+            {
+                if(beat.end<=beat.start)continue;
+                var clip=book.clips[beat.index];
+                bool mounted=false;
+                foreach(var p in clip.art)
+                    if(p.t<beat.end && p.end>beat.start && RienArt.MangAnchor(book.files[p.file].key)!=Vector3.zero)
+                        mounted=true;
+                if(!mounted)throw new InvalidOperationException("Missing Mang anchor "+clip.key);
+            }
             for(int i=0;i<book.regular.Length;i++)
             {
                 if(i%3==2)continue;
@@ -301,15 +312,20 @@ namespace Duel.View
             }
             var clip=RienSample(f,out float time);
             if(clip==null)return;
+            float poseTime=time+.000001f;
             bool cut=f.ScytheEnd && clip.rift>0;
             if(cut && view.cutTail>0)
                 time=Mathf.Min(clip.end-.00001f,clip.rift+(view.cutTail-1)/(float)Fight.Rate);
             if(cut && m.Intro==0)DrawRift(seat,f,clip,time);
             var book=RienArt.Book;
+            int topLane=-1;
+            string weapon=null;
             foreach(var p in clip.art)
             {
-                if(p.lane==0 || p.t>time+.000001f || p.end<=time+.000001f)continue;
+                if(p.t>poseTime || p.end<=poseTime)continue;
                 var layer=book.files[p.file];
+                if(p.lane>=topLane) { topLane=p.lane; weapon=layer.key; }
+                if(p.lane==0)continue;
                 float scale=BodyScale/layer.ppu;
                 view.Place(this,RienArt.Art(p.file),actor.sortingOrder+p.lane,
                     f.X-f.Face*layer.x*scale,f.Y+layer.y*scale,f.Face>0,
@@ -338,12 +354,16 @@ namespace Duel.View
                     f.Face<0,scale,scale,tilt,c);
             }
             if(!f.IsSuper)return;
-            float size=Height*.245f/100;
+            var anchor=RienArt.MangAnchor(weapon);
+            if(anchor==Vector3.zero)return;
+            const float size=Height*.245f/100, unit=Height/184;
+            float angle=f.Face>0 ? 180-anchor.z : anchor.z;
+            var axis=new Vector2(Mathf.Cos(angle*Mathf.Deg2Rad),Mathf.Sin(angle*Mathf.Deg2Rad));
+            var center=new Vector2(f.X-f.Face*anchor.x*unit,f.Y+anchor.y*unit);
             for(int n=0;n<=f.R.Tier;n++)
             {
-                float delta=(n-f.R.Tier*.5f)*RienUnit*6/81;
-                view.Place(this,RienArt.Halo,8,f.X+f.Face*(Height*.181f+delta),f.Y+Height*.525f,
-                    false,size,size,-34.4f*f.Face,actor.color);
+                var point=center+axis*((n-f.R.Tier*.5f)*unit*6);
+                view.Place(this,RienArt.Halo,8,point.x,point.y,false,size,size,angle,actor.color);
             }
         }
 

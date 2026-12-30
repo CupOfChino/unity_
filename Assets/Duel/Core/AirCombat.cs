@@ -93,6 +93,23 @@ namespace Duel.Core
             f.Stride=0; f.Running=false;
         }
 
+        // Approach a grounded opponent's floor. A jump never becomes a homing target.
+        // At a ledge the attacker can overshoot the support and falls under normal gravity.
+        static int RushTarget(in Fighter f) => f.Airborne ? -1 : f.OnPlatform ? PlatformHeight : 0;
+
+        static void RushFloor(ref Fighter f,int floor,int remaining)
+        {
+            if(floor<0 || floor==f.Y && !f.Airborne) return;
+            if(remaining==1 && (floor==0 || AbovePlatform(f.X)))
+            {
+                TouchFloor(ref f,floor);
+                return;
+            }
+            if(!f.Airborne) LeaveFloor(ref f,false);
+            f.VerticalQ+=(floor*Quantum-f.VerticalQ)/remaining;
+            f.VelocityQ=0;
+        }
+
         static void Support(ref Fighter f,bool platforms)
         {
             if(f.OnPlatform && !(platforms && AbovePlatform(f.X))) LeaveFloor(ref f,false);

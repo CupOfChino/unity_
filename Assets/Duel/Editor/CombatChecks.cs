@@ -819,12 +819,12 @@ public static partial class CombatChecks
         Ticks(ref m,42);
         Ticks(ref m,6);
         var punish=UntilContact(ref m,0,Key.J);
-        Check(punish.Source==-1 && m.P1.Stunned && !m.P1.IsSuper && m.P1.Power==0 && m.P1.PowerFraction==68,
-            "interruption consumes super and earns only damage taken");
+        Check(punish.Source==-1 && punish.Armored && m.P1.IsSuper && m.P1.Power==0 && m.P1.PowerFraction==68,
+            "armored opener consumes super and earns only damage taken");
         m=enemy;
         m.P2.X=Fight.Right;
         Ticks(ref m,90);
-        Check(m.P1.Power==0 && m.P2.Hp==m.P2.MaxHp,"miss consumes");
+        Check(m.P1.Power==0 && m.P2.Shield<600 && m.P2.X==Fight.Right,"rush reaches far wall without dragging");
         m=enemy;
         UntilContact(ref m,Key.J,0);
         var miss=m;

@@ -16,7 +16,7 @@ namespace Duel.Core
             if(m.Intro>0) return !a.Airborne && m.IntroSide<0 && m.Intro==1?Key.Guard:0;
             if(a.CanEscape(b) && b.Chasing && !a.EscapeQueued && !b.Spent) return Key.Guard;
             // Our confirm is live even while the visible opponent is still winding up.
-            if(a.Confirm && m.Stop==3)
+            if(a.LinkReady && m.Stop==3)
             {
                 if(a.ManualStep>0)
                 {

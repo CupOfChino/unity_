@@ -402,7 +402,7 @@ namespace Duel.View
             for(int n=0;n<42;n++) Step(0,0);
             Step(0,Key.J);
             for(int n=0;n<6;n++) Step(0,0);
-            if(match.P1.OpeningArmor!=6 || !match.P1.IsSuper || match.P1.Hp>=match.P1.MaxHp)
+            if(match.P1.OpeningArmor!=11 || !match.P1.IsSuper || match.P1.Hp>=match.P1.MaxHp)
                 { Debug.LogError("Execution opener did not brace"); Application.Quit(67); yield break; }
             yield return Capture(directory,"executionArmor");
             Begin(false);

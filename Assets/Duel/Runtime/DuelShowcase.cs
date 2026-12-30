@@ -19,6 +19,7 @@ namespace Duel.View
         // blood and energy, and DUL5 lets Rien cross through on a scythe finish.
         // DUL6 adds interrupt levels and revised weapon windups. DUL7 grades Furioso resistance.
         // DUL8 reduces Wound's incoming damage reduction from 10% to 5%.
+        // DUL9 adds super rushes, defended links, full opening armor and paired scythe recovery.
         public static bool ReadWideHeader(BinaryReader reader) => ReadWideHeader(reader,out _);
         public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules)
             => ReadWideHeader(reader,out legacyRules,out _);
@@ -31,11 +32,13 @@ namespace Duel.View
         public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,out bool legacyWeapons,out bool legacyFurioso)
             => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,out _);
         public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,out legacyWound,out _);
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales)
         {
             uint header=reader.ReadUInt32();
             bool wide=(header&0x00FFFFFF)==0x004C5544;
             uint version=wide ? header>>24 : 0u;
-            if(wide && (version<'2' || version>'8'))
+            if(wide && (version<'2' || version>'9'))
                 throw new InvalidDataException("Unsupported DUL tape version byte "+version);
             if(!wide) reader.BaseStream.Position-=4;
             legacyRules=version<'3';
@@ -44,6 +47,7 @@ namespace Duel.View
             legacyWeapons=version<'6';
             legacyFurioso=version<'7';
             legacyWound=version<'8';
+            legacyFinales=version<'9';
             return wide;
         }
         public static DuelInput Read(BinaryReader reader,bool wide) => wide
