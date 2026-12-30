@@ -37,12 +37,14 @@ namespace Duel.Core
         public readonly string Name;
         public readonly int Wind, Active, Total, Reach, Travel, Multiplier, Force, Knockback, Lift, Flight;
         public readonly Skill Light, Heavy, Special;
-        public readonly int CrossAt;
+        public readonly int CrossAt, ResistanceCap;
+        internal readonly int BaseInterruptLevel;
+        public int InterruptLevel => Active==0?0:Ender?3:BaseInterruptLevel;
         public readonly bool LightArmor;
         public bool Ender => Light == 0 && Heavy == 0 && Special == 0;
         public Move(string name, int wind, int active, int total, int reach, int travel,
             int multiplier, int force, int knockback, int lift, int flight,
-            Skill j = 0, Skill k = 0, Skill l = 0, int crossAt = 0, bool lightArmor = false)
+            Skill j = 0, Skill k = 0, Skill l = 0, int crossAt = 0, bool lightArmor = false, int interruptLevel = 2, int resistanceCap = 0)
         {
             if(multiplier<1 || multiplier>100*MultiplierScale) throw new ArgumentOutOfRangeException(nameof(multiplier));
             Name = name; Wind = wind; Active = active; Total = total; Reach = reach;
@@ -51,6 +53,10 @@ namespace Duel.Core
             if (crossAt < 0 || crossAt >= wind) throw new ArgumentOutOfRangeException(nameof(crossAt));
             CrossAt = crossAt;
             LightArmor = lightArmor;
+            if(interruptLevel<1 || interruptLevel>3)throw new ArgumentOutOfRangeException(nameof(interruptLevel));
+            BaseInterruptLevel=interruptLevel;
+            if(resistanceCap<0 || resistanceCap>3)throw new ArgumentOutOfRangeException(nameof(resistanceCap));
+            ResistanceCap=resistanceCap;
         }
         public Skill Chain(Key key) => (key & Key.L) != 0 ? Special :
             (key & Key.K) != 0 ? Heavy : (key & Key.J) != 0 ? Light : Skill.None;
@@ -58,67 +64,69 @@ namespace Duel.Core
 
     public static class MoveBook
     {
+        // Non-finishers default to interrupt 2. Unprotected moves default to 0.
+        // lightArmor is retained for pre-DUL6 tapes. New tuning uses resistanceCap.
         static readonly Move[] Table = {
             null,
             //                       startup active total range step multiplier clash knock lift time   J            K             L
-            new Move("拔刀",              6,  4, 21, 256, 126,  3294, 1, 318,  40, 12, Skill.Rise, Skill.Point, Skill.Sweep),
-            new Move("上挑",              7,  4, 24, 264, 150,  3588, 1, 510, 146, 16, Skill.Sever,Skill.Pierce,Skill.Sweep),
-            new Move("尖端打击",         11,  4, 30, 324, 282,  4824, 2, 560, 124, 16, Skill.Rise, Skill.Pierce,Skill.Sweep,lightArmor:true),
-            new Move("贯穿",             10,  4, 32, 342, 330,  7353, 3, 870, 123, 19),
-            new Move("解鹿 · 横斩",             13,  5, 34, 277, 475,  4588, 2, 456,  72, 12, Skill.Return,Skill.Sever,Skill.Return,lightArmor:true),
-            new Move("解鹿 · 竖刀",              7,  4, 25, 266, 206,  3235, 1, 382,  83, 12, Skill.Sever,Skill.Sever,Skill.Sever),
-            new Move("落刃",             10,  4, 32, 298, 254,  6529, 3, 750,  92, 19),
-            new Move("灼热切割",          6,  4, 21, 248, 138,  3353, 1, 335,  46, 12, Skill.Reverse,Skill.Burn,Skill.Flow),
-            new Move("逆切",              7,  4, 24, 246, 148,  3588, 1, 476, 130, 16, Skill.Gouge,Skill.Silence,Skill.Flow),
-            new Move("烧灼穿刺",         11,  4, 31, 286, 306,  5118, 2, 540, 126, 16, Skill.Reverse,Skill.Silence,Skill.Flow,lightArmor:true),
-            new Move("追随流向",          9,  4, 26, 235, 426,  4471, 2, 442, 122, 16, Skill.Dive, Skill.Silence,Skill.Silence),
-            new Move("闭嘴",             11,  4, 36, 238, 300,  8000, 3, 990, 171, 19),
+            new Move("拔刀",              6,  4, 21, 256, 126,  3294, 1, 318,  40, 12, Skill.Rise, Skill.Point, Skill.Sweep,interruptLevel:1),
+            new Move("上挑",              7,  4, 24, 264, 150,  3588, 1, 510, 146, 16, Skill.Sever,Skill.Pierce,Skill.Sweep,interruptLevel:1),
+            new Move("尖端打击",         11,  4, 30, 324, 282,  4824, 2, 560, 124, 16, Skill.Rise, Skill.Pierce,Skill.Sweep,lightArmor:true,resistanceCap:1),
+            new Move("贯穿",             10,  4, 32, 342, 330,  7353, 3, 870, 123, 19,resistanceCap:1),
+            new Move("解鹿 · 横斩",             13,  5, 34, 277, 475,  4588, 2, 456,  72, 12, Skill.Return,Skill.Sever,Skill.Return,lightArmor:true,resistanceCap:2),
+            new Move("解鹿 · 竖刀",              7,  4, 25, 266, 206,  3235, 1, 382,  83, 12, Skill.Sever,Skill.Sever,Skill.Sever,interruptLevel:1),
+            new Move("落刃",             10,  4, 32, 298, 254,  6529, 3, 750,  92, 19,resistanceCap:1),
+            new Move("灼热切割",          6,  4, 21, 248, 138,  3353, 1, 335,  46, 12, Skill.Reverse,Skill.Burn,Skill.Flow,interruptLevel:1),
+            new Move("逆切",              7,  4, 24, 246, 148,  3588, 1, 476, 130, 16, Skill.Gouge,Skill.Silence,Skill.Flow,interruptLevel:1),
+            new Move("烧灼穿刺",         11,  4, 31, 286, 306,  5118, 2, 540, 126, 16, Skill.Reverse,Skill.Silence,Skill.Flow,lightArmor:true,resistanceCap:1),
+            new Move("追随流向",          9,  4, 26, 235, 426,  4471, 2, 442, 122, 16, Skill.Dive, Skill.Silence,Skill.Silence,resistanceCap:1),
+            new Move("闭嘴",             11,  4, 36, 238, 300,  8000, 3, 990, 171, 19,resistanceCap:1),
             new Move("下劈",              8,  4, 27, 258, 235,  3647, 2, 360,  58, 12, Skill.Gouge,Skill.Silence,Skill.Silence),
             new Move("刺入",              8,  4, 29, 270, 248,  6941, 3, 814, 106, 19),
-            new Move("解象 · 扫斩",      11,  4, 29, 332, 322,  4118, 2, 476,  85, 15, l:Skill.Thrust),
+            new Move("解象 · 扫斩",      11,  4, 29, 332, 322,  4118, 2, 476,  85, 15, l:Skill.Thrust,resistanceCap:1),
             new Move("解象 · 突刺",       8,  4, 25, 352, 258,  3882, 2, 526,  96, 16, l:Skill.Volley),
-            new Move("解象 · 枪刃连闪",      10,  4, 29, 295, 291,  3706, 2, 445, 151, 16, l:Skill.Elephant),
-            new Move("解象 · 终斩",      22,  4, 44, 344, 331,  8353, 3, 916, 147, 19),
+            new Move("解象 · 枪刃连闪",      10,  4, 29, 295, 291,  3706, 2, 445, 151, 16, l:Skill.Elephant,resistanceCap:1),
+            new Move("解象 · 终斩",      22,  4, 44, 344, 331,  8353, 3, 916, 147, 19,resistanceCap:3),
             // Directional starters. Only the matching follow-up button advances each route.
             new Move("环斩",      6,4,22,285,304,  4529,2,410, 87,13,j:Skill.Rabbit),
-            new Move("穿身刺",   10,4,31,335,307,  7647,3,838, 89,19),
-            new Move("首刺",     11,4,28,328,268,  4176,2,420, 57,14,k:Skill.Twin),
-            new Move("双闪",      9,4,26,360,228,  3882,2,432, 67,16,k:Skill.Bullet),
-            new Move("贯穿",     12,4,36,394,275,  6941,3,848, 95,19),
+            new Move("穿身刺",   10,4,31,335,307,  7647,3,838, 89,19,resistanceCap:1),
+            new Move("首刺",     11,4,28,328,268,  4176,2,420, 57,14,k:Skill.Twin,resistanceCap:1),
+            new Move("双闪",      9,4,26,360,228,  3882,2,432, 67,16,k:Skill.Bullet,resistanceCap:1),
+            new Move("贯穿",     12,4,36,394,275,  6941,3,848, 95,19,resistanceCap:2),
             new Move("背身拔刃", 18,4,36,282,422,  6471,2,370, 71,14,l:Skill.Turn),
             new Move("回斩",      8,4,26,278,188,  5882,2,351, 85,14,l:Skill.Pursuit),
-            new Move("旋斩",      9,4,26,291,224,  5882,2,410,122,15,l:Skill.Impale),
-            new Move("穿身回刺", 18,4,38,315,298,  8471,2,302, 48,14,l:Skill.Execute,crossAt:9),
-            new Move("引爆", 24,4,49,610, 48, 90941,3,955,137,19),
-            new Move("越身",      8,4,23,263,195,  3294,1,356, 62,15,j:Skill.Backcut),
-            new Move("反切",      9,4,24,270,255,  3647,2,405, 85,15,j:Skill.Barrage),
-            new Move("连刺",     11,4,34,340,310,  6941,3,834, 83,19),
-            new Move("挑刃",     10,4,25,275,270,  4000,2,364,109,14,k:Skill.Slice),
+            new Move("旋斩",      9,4,26,291,224,  5882,2,410,122,15,l:Skill.Impale,resistanceCap:1),
+            new Move("穿身回刺", 18,4,38,315,298,  8471,2,302, 48,14,l:Skill.Execute,crossAt:9,resistanceCap:2),
+            new Move("引爆", 24,4,49,610, 48, 90941,3,955,137,19,resistanceCap:3),
+            new Move("越身",      8,4,23,263,195,  3294,1,356, 62,15,j:Skill.Backcut,interruptLevel:1),
+            new Move("反切",      9,4,24,270,255,  3647,2,405, 85,15,j:Skill.Barrage,resistanceCap:1),
+            new Move("连刺",     11,4,34,340,310,  6941,3,834, 83,19,resistanceCap:1),
+            new Move("挑刃",     10,4,25,275,270,  4000,2,364,109,14,k:Skill.Slice,resistanceCap:1),
             new Move("横切",      8,4,24,276,260,  3824,2,398, 73,14,k:Skill.Brand),
-            new Move("刺入",     11,4,31,320,295,  7176,3,859, 91,19),
-            new Move("突进",     12,4,27,282,379,  4235,2,397, 83,14,l:Skill.Heel),
-            new Move("蹬踢",      9,4,26,246,298,  4176,2,470,136,16,l:Skill.Plunge),
-            new Move("下劈",     13,4,35,300,310,  7412,3,896, 72,19),
-            new Move("切入",      6,4,21,248,138,  3353,1,335, 46,12,l:Skill.Reprise),
-            new Move("回锋",     11,4,31,286,306,  5118,2,540,126,16,l:Skill.Crush),
-            new Move("压斩",      9,4,26,235,426,  4471,2,442,122,16,l:Skill.Silence),
+            new Move("刺入",     11,4,31,320,295,  7176,3,859, 91,19,resistanceCap:1),
+            new Move("突进",     12,4,27,282,379,  4235,2,397, 83,14,l:Skill.Heel,resistanceCap:2),
+            new Move("蹬踢",      9,4,26,246,298,  4176,2,470,136,16,l:Skill.Plunge,resistanceCap:1),
+            new Move("下劈",     13,4,35,300,310,  7412,3,896, 72,19,resistanceCap:2),
+            new Move("切入",      6,4,21,248,138,  3353,1,335, 46,12,l:Skill.Reprise,interruptLevel:1),
+            new Move("回锋",     11,4,31,286,306,  5118,2,540,126,16,l:Skill.Crush,resistanceCap:1),
+            new Move("压斩",      9,4,26,235,426,  4471,2,442,122,16,l:Skill.Silence,resistanceCap:1),
             // The form change is a cut-in and never has an active swing.
             new Move("血之洗礼",       1,0, 2,  0,  0,    1,0,  0,  0, 0),
             // Alternate form values already include the extra form damage.
-            new Move("贴身直刺",       7,4,24,282,235, 4049,1,315, 40,12,Skill.BloodReturn,Skill.BloodNeedles),
-            new Move("换边反刺",      10,4,28,320,280, 4333,2,545,110,16,Skill.BloodMoon,crossAt:6),
-            new Move("暗月离刃",      16,5,38,725,258, 8698,3,998,134,21),
-            new Move("留刃放针",      12,4,33,390,306, 3874,2,242, 56,11,k:Skill.BloodLift),
-            new Move("穿身上挑",      14,4,35,326,354, 7502,3,820,205,23,crossAt:10),
-            new Move("折返直刺",      17,4,36,333,693, 5400,2,355, 47,14,l:Skill.BloodBurst,lightArmor:true),
-            new Move("牵血引爆",      22,4,43,725,172, 5898,2,520,132,18,l:Skill.BloodCleave),
-            new Move("穿棘回斩",      13,5,36,361,353, 9060,3,958,163,20,crossAt:9),
-            new Move("血刃重斩",      13,4,34,375,304, 7198,3,765,115,16,lightArmor:true),
-            new Move("血洼",          16,4,33,401,522, 7300,2,359, 70,16,j:Skill.FuneralTwo),
-            new Move("折返低扫",      10,4,28,356,294, 6637,2,355, 76,16,j:Skill.FuneralThree),
-            new Move("血浪反挑",      13,4,34,372,311, 6970,3,498,165,18,j:Skill.FuneralRain),
-            new Move("雨枪与血海",    56,6,81,798,  0,12950,3,452,160,20,j:Skill.FuneralEnd),
-            new Move("葬礼 · 终斩",   28,5,58,449,361,92500,3,998,132,20,crossAt:8)
+            new Move("贴身直刺",       7,4,24,282,235, 4049,1,315, 40,12,Skill.BloodReturn,Skill.BloodNeedles,interruptLevel:1),
+            new Move("换边反刺",      10,4,28,320,280, 4333,2,545,110,16,Skill.BloodMoon,crossAt:6,resistanceCap:1),
+            new Move("暗月离刃",      16,5,38,725,258, 8698,3,998,134,21,resistanceCap:2),
+            new Move("留刃放针",      12,4,33,390,306, 3874,2,242, 56,11,k:Skill.BloodLift,resistanceCap:1),
+            new Move("穿身上挑",      14,4,35,326,354, 7502,3,820,205,23,crossAt:10,resistanceCap:2),
+            new Move("折返直刺",      17,4,36,333,693, 5400,2,355, 47,14,l:Skill.BloodBurst,lightArmor:true,resistanceCap:2),
+            new Move("牵血引爆",      22,4,43,725,172, 5898,2,520,132,18,l:Skill.BloodCleave,resistanceCap:3),
+            new Move("穿棘回斩",      13,5,36,361,353, 9060,3,958,163,20,crossAt:9,resistanceCap:2),
+            new Move("血刃重斩",      13,4,34,375,304, 7198,3,765,115,16,lightArmor:true,resistanceCap:2),
+            new Move("血洼",          16,4,33,401,522, 7300,2,359, 70,16,j:Skill.FuneralTwo,resistanceCap:2),
+            new Move("折返低扫",      10,4,28,356,294, 6637,2,355, 76,16,j:Skill.FuneralThree,resistanceCap:1),
+            new Move("血浪反挑",      13,4,34,372,311, 6970,3,498,165,18,j:Skill.FuneralRain,resistanceCap:2),
+            new Move("雨枪与血海",    56,6,81,798,  0,12950,3,452,160,20,j:Skill.FuneralEnd,resistanceCap:3),
+            new Move("葬礼 · 终斩",   28,5,58,449,361,92500,3,998,132,20,crossAt:8,resistanceCap:3)
         };
         internal static int Count => Table.Length;
         public static string Title(Route route) => Roster.RouteOf(route)?.Name ?? "";

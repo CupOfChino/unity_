@@ -11,7 +11,7 @@ namespace Duel.Core
         public int Lead, Row, Stun, Impact, Tier, Dir, W, Swings;
         public bool Open, Crit, Flip, Warped, Started;
         internal int Alt, Prev, Reclash;
-        internal bool Switch, Braced, HoldScythe;
+        internal bool Switch, Braced, HoldScythe, LegacyWeapons;
         uint random, resistance;
 
         public int Level => Math.Min(3,Done/3);
@@ -78,7 +78,7 @@ namespace Duel.Core
             var finale=new Technique(Route.Furioso,"狂乱",Key.Finale,new[] {
                 Skill.Cut, Skill.Cut, Skill.Cut, Skill.Cut, Skill.Cut, Skill.Cut,
                 Skill.Cut, Skill.Cut, Skill.Sever
-            },cost:0,super:true,intro:14,portrait:"Rien");
+            },cost:0,super:true,intro:14,portrait:"Rien",levelFourFinishers:1);
             return new FighterKit(Role.Rien,"里恩",0,"rien",
                 "J 打击    K 突刺    L 斩击    ·    方向滑步    ·    W 长按半秒补缺    ·    F 狂乱",
                 Skill.Cut,Skill.Point,Skill.Tusk,new[]{finale},stats:new FighterStats(3000,84,93));
@@ -188,7 +188,7 @@ namespace Duel.Core
                 position=follow?Math.Min(2,r.Pos+1):0;
                 index=DrawHand(ref r,f.RouteKey,position);
                 var spec=Attacks[index*3+position];
-                wind=spec.Wind;
+                wind=r.LegacyWeapons?spec.LegacyWind:spec.Wind;
                 total=wind+spec.Recovery;
             }
             r.Index=index;
@@ -217,7 +217,8 @@ namespace Duel.Core
                 bool end=pos==2;
                 var move=new Move(Names[index],wind,Math.Min(4,total-wind),total,spec.Range-travel,travel,
                     mult,spec.Force,super&&!end?100:spec.Push,spec.Lift,end?17:12,
-                    end?0:Skill.Cut,end?0:Skill.Point,end?0:Skill.Tusk);
+                    end?0:Skill.Cut,end?0:Skill.Point,end?0:Skill.Tusk,interruptLevel:spec.Wind<=9?1:2,
+                    resistanceCap:index==8 && end?3:spec.Wind>=9?2:1);
                 Segments.Add(key,move);
                 return move;
             }
@@ -257,7 +258,8 @@ namespace Duel.Core
             }
         }
 
-        internal static bool Resists(ref Fighter target,in Fighter attacker)
+        // Old tapes consumed a separate random stream on certain weapon draws.
+        internal static bool LegacyResists(ref Fighter target,in Fighter attacker)
         {
             if(!target.IsRien || !target.Attacking) return false;
             if(target.IsSuper || target.ScytheGuard && !attacker.IsSuper) return true;
@@ -267,6 +269,14 @@ namespace Duel.Core
             if(target.R.Braced || !light) return false;
             target.R.Braced=true;
             return true;
+        }
+
+        internal static int WindupResistance(in Fighter f)
+        {
+            // Wind includes a clash shortcut. Even the slowest attack has an opening.
+            if(f.Age<2 || f.Age>=f.Move.Wind)return 0;
+            int level=f.Age>=Math.Max(4,12-f.Move.Wind/2)?2:1;
+            return Math.Min(level,f.Move.ResistanceCap);
         }
 
         internal static void Slide(ref Fighter f)

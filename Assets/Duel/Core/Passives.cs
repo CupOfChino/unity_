@@ -21,7 +21,7 @@ namespace Duel.Core
                 var move = new Move(template.Name, wind, template.Active, template.Total - template.Wind + wind,
                     template.Reach, template.Travel, multiplier, template.Force, template.Knockback,
                     template.Lift, template.Flight, template.Light, template.Heavy, template.Special,
-                    Math.Min(template.CrossAt, wind - 1), template.LightArmor);
+                    Math.Min(template.CrossAt, wind - 1), template.LightArmor, template.BaseInterruptLevel, template.ResistanceCap);
                 variants.Add(key, move);
                 return move;
             }

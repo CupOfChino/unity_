@@ -68,7 +68,7 @@ public static class RienChecks
         for(int i=1;i<=235;i++)
         {
             Key press=i<=62?(i%31==0?0:Key.Special):
-                aerial?(i==63?Key.Jump:i>=70 && i<=111?Key.L:0):i<=103?Key.L:0;
+                aerial?(i==63?Key.Jump:i>=70 && i<=114?Key.L:0):i<=(legacy?103:106)?Key.L:0;
             Key dummy=aerial && i==69?Key.Jump:0;
             bool crossed=actor.Crossed;
             var e=Fight.Step(ref m,mirror?dummy:press,mirror?press:dummy);
@@ -127,6 +127,8 @@ public static class RienChecks
             if(f.Age==0 && f.ManualStep>steps)
             {
                 steps=f.ManualStep;
+                Check(Fight.InterruptLevel(f)==(steps==9?4:3) &&
+                    Fight.ResistanceLevel(f,m.P2)==Fight.SuperArmorLevel,"Furioso levels "+steps);
                 Check(f.Hp==expected && !f.Airborne,"repeat wound or forced takeoff in Furioso");
                 Check(f.Move.Multiplier>=4100+500*(tier+1),"missing Mang");
                 Check(Fight.Damage(f,m.P2,f.Move,60,110)==Fight.Damage(f,m.P2,f.Move),
@@ -202,8 +204,93 @@ public static class RienChecks
               ReadStatus(m.P2,StatusKind.Fragile).Amount==4 && ReadStatus(m.P2,StatusKind.Hermes).Amount==0,"weapon debuffs");
     }
 
+    static void Windups()
+    {
+        // Sample actual draws, including every position of a repeated hand.
+        var wind=new[]{7,8,10,13,12,15,11,11,14,8,8,11,10,9,13,13,12,16,9,9,13,16,13,18,13,12,16};
+        int seen=0;
+        foreach(var key in new[]{Key.J,Key.K,Key.L})
+        for(uint seed=0;seed<48;seed++)
+        {
+            var m=Close(seed);
+            for(int i=0;i<110;i++)
+            {
+                var e=Fight.Step(ref m,key,0);
+                if(e.Kind!=Contact.Hit)continue;
+                int slot=m.P1.R.Index*3+m.P1.R.Pos;
+                Check(m.P1.Move.Wind==wind[slot],"windup "+slot);
+                seen|=1<<slot;
+                if(m.P1.R.Pos==2)break;
+            }
+        }
+        Check(seen==(1<<27)-1,"missing weapon segment "+seen);
+        foreach(bool legacy in new[]{false,true})
+        foreach(int delay in new[]{-8,-7,0})
+        foreach(bool rear in new[]{false,true})
+        {
+            var m=Match.New(Role.Rien,Role.Val,legacyWeapons:legacy);
+            m.P1.X=1000; m.P2.X=1220; m.P1.Power=100;
+            for(int i=1;i<=74+delay;i++)
+            {
+                if(i==66 && rear){m.P2.X=m.P1.X-220;m.P2.Face=1;}
+                Key key=i<=62?(i%31==0?0:Key.Special):i==63?Key.L:0;
+                if(!legacy && !rear && delay==0 && i==74)
+                {
+                    Check(Fight.InterruptLevel(m.P2)==2 && Fight.ResistanceLevel(m.P1,m.P2)==2,"level 2 tie");
+                    var end=m;
+                    end.P2.Skill=Skill.Pierce;
+                    end.P2.AdjustedMove=null;
+                    end.P2.Age=end.P2.Move.Wind-1;
+                    Check(Fight.InterruptLevel(end.P2)==3 && !Fight.Step(ref end,0,0).Armored &&
+                        end.P1.Stunned,"level 3 breaks level 2");
+                }
+                var e=Fight.Step(ref m,key,i==63+delay?Key.K:0);
+                if(i==63)Check(m.P1.R.Index==7 && m.P1.Move.Wind==(legacy?13:16),"DUL5/6 windup");
+                if(legacy || i!=74+delay)continue;
+                bool resist=!rear && delay>=-7;
+                Check(e.Kind==Contact.Hit && m.P1.Hp<m.P1.MaxHp && e.Armored==resist &&
+                    m.P1.Attacking==resist,"windup brace timing, facing and damage");
+                if(resist)Check(m.P1.ArmorSpent && Fight.ResistanceLevel(m.P1,m.P2)==0,"one brace per segment");
+            }
+        }
+    }
+
+    static void LevelFour()
+    {
+        var m=Close();
+        for(int i=0;i<135 && !m.P1.ScytheGuard;i++)Fight.Step(ref m,Key.L,0);
+        Check(m.P1.ScytheGuard && Fight.InterruptLevel(m.P1)==3,"ordinary scythe");
+        // Isolate each beat against an unbroken scythe guard. In a normal combo
+        // the earlier beat may already have stunned the defender.
+        foreach(var route in new[]{Route.Execution,Route.Funeral})
+        for(int step=1;step<=5;step++)
+        {
+            var trial=m;
+            var f=Fighter.New(route==Route.Execution?Role.Val:Role.Verg,m.P1.X+220,-1);
+            f.Transformed=route==Route.Funeral;
+            f.Mode=Motion.Attack;
+            f.Manual=route;
+            f.ManualStep=step;
+            f.Skill=Roster.RouteOf(route).Beats[step-1];
+            f.Length=f.Move.Total;
+            f.Age=f.Move.Wind-1;
+            trial.P2=f;
+            bool breaks=step==5 || route==Route.Funeral && step==4;
+            Check(Fight.InterruptLevel(f)==(breaks?4:3) && Fight.ResistanceLevel(trial.P1,f)==3,"super tail levels");
+            var e=Fight.Step(ref trial,0,0);
+            Check(e.Kind==Contact.Hit && e.Armored!=breaks && trial.P1.Stunned==breaks,"3 vs 3 or 4 vs 3");
+            if(!breaks)continue;
+            trial=m;
+            trial.P2=f;
+            trial.P1.OpeningArmor=8;
+            Check(Fight.Step(ref trial,0,0).Armored && trial.P1.Attacking,"4 cannot bypass 100");
+        }
+    }
+
     public static string Run()
     {
+        Windups();
+        LevelFour();
         Scythe(false);
         Scythe(true);
         ScytheExit(false,false,false,true);
@@ -221,6 +308,6 @@ public static class RienChecks
         Finale(601,2);
         Finale(1,2);
         Replay();
-        return "ground and aerial scythe, W, statuses, 55% close-up, nine beats, all tiers, mirror replay and strategy visibility";
+        return "27 weapon segments, brace, DUL5/6, ground and aerial scythe, W, statuses, 55% close-up, nine beats, all tiers, mirror replay and strategy visibility";
     }
 }

@@ -10,17 +10,18 @@ namespace Duel.Core
         public readonly Route Id;
         public readonly string Name;
         public readonly Key Button, Chord;
-        public readonly int Direction, Cost, Intro, OpeningArmorFrames;
+        public readonly int Direction, Cost, Intro, OpeningArmorFrames, LevelFourFinishers;
         public readonly ReadOnlyCollection<Skill> Beats;
         public readonly string Portrait;
         public readonly bool Super, Starter, Shift;
         public bool Dodge => !Super && !Starter && Chord == 0 && Direction == 0;
         public Technique(Route id, string name, Key button, Skill[] beats, int direction = 0,
             Key chord = 0, int cost = 10, bool super = false, int intro = 0, string portrait = "", bool starter = false, bool shift = false,
-            int openingArmorFrames = 0)
+            int openingArmorFrames = 0, int levelFourFinishers = 0)
         {
             Id=id; Name=name; Button=button; Chord=chord; Direction=direction;
             Cost=cost; Super=super; OpeningArmorFrames=openingArmorFrames;
+            LevelFourFinishers=levelFourFinishers;
             Intro=intro; Portrait=portrait; Starter=starter; Shift=shift;
             Beats=Array.AsReadOnly((Skill[])beats.Clone());
             bool furioso=id==Route.Furioso && super && button==Key.Finale && direction==0 && !shift && chord==0;
@@ -29,6 +30,7 @@ namespace Duel.Core
                 (!furioso && button!=Key.J && button!=Key.K && button!=Key.L) || direction< -1 || direction>1 ||
                 (chord!=0 && (direction!=0 || (chord!=button && chord!=(Key.J|Key.K) && chord!=(Key.K|Key.L) && chord!=(Key.J|Key.L)))) ||
                 openingArmorFrames<0 || (openingArmorFrames>0 && (!Super || Shift)) ||
+                levelFourFinishers<0 || levelFourFinishers>=Beats.Count || (levelFourFinishers>0 && (!Super || Shift)) ||
                 (Super && (intro<=0 || (!furioso && direction==0) || portrait.Length==0)))
                 throw new ArgumentException("Invalid technique "+name);
         }
@@ -198,7 +200,7 @@ namespace Duel.Core
                     new Technique(Route.Bullet,"子弹贯穿",Key.K,new[]{Skill.Point,Skill.Twin,Skill.Bullet},chord:Key.J|Key.K),
                     new Technique(Route.Rabbit,"解兔",Key.J,new[]{Skill.Hare,Skill.Rabbit},cost:5),
                     new Technique(Route.Execution,"处置",Key.J,new[]{Skill.Sentence,Skill.Turn,Skill.Pursuit,Skill.Impale,Skill.Execute},
-                        direction:-1,cost:20,super:true,intro:42,portrait:"finish_back2",openingArmorFrames:12)
+                        direction:-1,cost:20,super:true,intro:42,portrait:"finish_back2",openingArmorFrames:12,levelFourFinishers:1)
                 },13,true,false,stats:FighterStats.Valencina,weapon:Weapon.Palermo));
             var blood = new FighterKit(Role.Verg,"维吉里乌斯 · 血之洗礼",1,"ego",
                 "J J J  内出血    ·    J K K  溺死于血中    ·    K  重斩    ·    L L L  望血斩（第 2 段可蓄力）",
@@ -211,7 +213,7 @@ namespace Duel.Core
                         new[]{Skill.BloodDash,Skill.BloodBurst,Skill.BloodCleave},cost:15,starter:true),
                     new Technique(Route.Funeral,"为死去的血魔举办的葬礼",Key.J,
                         new[]{Skill.FuneralOne,Skill.FuneralTwo,Skill.FuneralThree,Skill.FuneralRain,Skill.FuneralEnd},
-                        direction:-1,cost:20,super:true,intro:48,portrait:"guard")
+                        direction:-1,cost:20,super:true,intro:48,portrait:"guard",levelFourFinishers:2)
                 },stats:FighterStats.VergiliusBloom,weapon:Weapon.Gladius,bloodShield:true,bloodTears:true,bloodBloom:true);
             Register(new FighterKit(Role.Verg,"维吉里乌斯",1,"verg",
                 "后 + J  我将开拓道路     ·     后 + K  烧灼穿刺     ·     前 + L  追随流向     ·     J → K+L → L → L  闭嘴",

@@ -40,7 +40,7 @@ namespace Duel.Core
             var t=MoveBook.Get(skill);
             Move=new Move(t.Name,t.Wind,t.Active,t.Total,t.Reach,t.Travel,multiplier ?? t.Multiplier,
                 t.Force,t.Knockback,t.Lift,t.Flight,light ?? t.Light,heavy ?? t.Heavy,
-                special ?? t.Special,t.CrossAt,t.LightArmor);
+                special ?? t.Special,t.CrossAt,t.LightArmor,t.BaseInterruptLevel,t.ResistanceCap);
         }
     }
 }

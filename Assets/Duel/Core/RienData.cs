@@ -9,27 +9,28 @@ namespace Duel.Core
         static readonly int[] Back = { 120, 160, 140 };
         static readonly int[] Control = { 1, 4, 7, 1, 4, 6, 2, 7, 5 };
 
-        // 轻、中、重三档按段数抽取，第三档占剩余权重。
+        // 每组的三把武器按段数抽取，第三把占剩余权重。顺序与抗打断无关。
         static readonly int[,] Odds = { { 55, 30, 15 }, { 30, 40, 30 }, { 15, 30, 55 } };
 
         readonly struct StrikeSpec
         {
-            public readonly int Percent, Wind, Recovery, Range, Push, Stun, Impact, Lift, Force;
-            public StrikeSpec(int percent,int wind,int recovery,int range,int push,int stun,int impact,int lift,int force)
+            public readonly int Percent, Wind, LegacyWind, Recovery, Range, Push, Stun, Impact, Lift, Force;
+            public StrikeSpec(int percent,int wind,int recovery,int range,int push,int stun,int impact,int lift,int force,int legacyWind=0)
             {
+                LegacyWind=legacyWind>0?legacyWind:wind;
                 Percent=percent; Wind=wind; Recovery=recovery; Range=range; Push=push;
                 Stun=stun; Impact=impact; Lift=lift; Force=force;
             }
         }
 
         static readonly StrikeSpec[] Attacks = {
-            //            倍率%  前摇  出刀至结束  距离  击退  硬直  混乱  挑空  拼刀
+            //            倍率%  前摇  出刀至结束  距离  击退  硬直  混乱  挑空  拼刀  旧前摇(可选)
             new StrikeSpec( 41,   7,  17, 270, 270,  25,  12,  12,   2), // 手斧
             new StrikeSpec( 47,   8,  18, 281, 315,  26,  16,  24,   2),
             new StrikeSpec( 60,  10,  24, 299, 735,  22,  56,  54,   4),
-            new StrikeSpec( 46,  10,  19, 253, 330,  28,  28,  98,   3), // 锤子
-            new StrikeSpec( 51,  10,  20, 268, 388,  30,  35, 126,   3),
-            new StrikeSpec( 64,  13,  27, 288, 790,  25,  69, 146,   4),
+            new StrikeSpec( 46,  13,  19, 253, 330,  28,  28,  98,   3, 10), // 锤子
+            new StrikeSpec( 51,  12,  20, 268, 388,  30,  35, 126,   3, 10),
+            new StrikeSpec( 64,  15,  27, 288, 790,  25,  69, 146,   4, 13),
             new StrikeSpec( 49,  11,  19, 381, 307,  31,  23,  17,   3), // 鞭子
             new StrikeSpec( 55,  11,  20, 405, 355,  32,  30,  24,   3),
             new StrikeSpec( 65,  14,  30, 429, 838,  28,  66,  63,   4),
@@ -45,9 +46,9 @@ namespace Duel.Core
             new StrikeSpec( 44,   9,  18, 287, 308,  26,  16,  24,   2), // 手半剑
             new StrikeSpec( 49,   9,  19, 300, 366,  27,  18,  32,   2),
             new StrikeSpec( 62,  13,  25, 321, 790,  23,  57,  69,   4),
-            new StrikeSpec( 49,  13,  20, 335, 345,  31,  27,  99,   3), // 大剑
-            new StrikeSpec( 55,  11,  22, 356, 426,  33,  34, 131,   3),
-            new StrikeSpec( 66,  16,  30, 385, 903,  28,  68, 156,   4),
+            new StrikeSpec( 49,  16,  20, 335, 345,  31,  27,  99,   3, 13), // 大剑
+            new StrikeSpec( 55,  13,  22, 356, 426,  33,  34, 131,   3, 11),
+            new StrikeSpec( 66,  18,  30, 385, 903,  28,  68, 156,   4, 16),
             new StrikeSpec( 51,  13,  22, 342, 332,  29,  23, 115,   3), // 镰刀
             new StrikeSpec( 56,  12,  23, 363, 384,  31,  29, 145,   3),
             new StrikeSpec( 67,  16,  50, 404, 937,  26,  62, 188,   4),

@@ -387,6 +387,7 @@ public static partial class CombatChecks
         rear.P1.Face=-1;
         Check(Fight.Step(ref rear,0,0).Armored && rear.P1.Face==-1,"armor preserves facing");
         var hit=Fight.Step(ref first,0,0);
+        Check(Fight.ResistanceLevel(first.P1,first.P2)==100,"opening super armor level");
         Check(hit.Armored && hit.HeatDamage>0 && first.P1.Hp<first.P1.MaxHp && first.P1.Load>0 &&
             first.P1.OpeningArmor==12 && !first.P1.Drift.Moving && !first.P1.CanBeChained &&
             first.P2.Confirm && !first.P1.ArmorSpent,"armor pays damage and keeps startup");
@@ -422,6 +423,7 @@ public static partial class CombatChecks
 
     static void StarterArmor()
     {
+        SegmentLevels();
         // Land a six-frame jab on the first protected frame of each starter.
         foreach (var skill in new[] { Skill.Point, Skill.Sweep, Skill.Burn, Skill.BloodHeavy, Skill.BloodDash })
         {
@@ -435,6 +437,10 @@ public static partial class CombatChecks
             var spent = m;
             spent.P2.ArmorSpent = true;
             var fx = Fight.Step(ref m, 0, 0);
+            var unspent=m.P2;
+            unspent.ArmorSpent=false;
+            Check(Fight.InterruptLevel(m.P1)==1 && Fight.ResistanceLevel(unspent,m.P1)==unspent.Move.ResistanceCap,
+                "starter resistance "+skill);
             Check(fx.Armored && m.P2.ArmorSpent && m.P2.Attacking && m.P2.Skill == skill &&
                 m.P2.Hp + m.P2.Shield < life && !m.P2.Drift.Moving, "absorb a front jab without recoil " + skill);
             Check(!Fight.Step(ref spent, 0, 0).Armored && spent.P2.Stunned, "armor only once " + skill);
@@ -449,7 +455,10 @@ public static partial class CombatChecks
         Check(!UntilContact(ref early, 0, Key.K).Armored && early.P2.Stunned, "before halfway a jab interrupts");
         var heavy = Close();
         heavy.P2.Transformed = true;
-        Check(!UntilContact(ref heavy, Key.K, Key.L).Armored && heavy.P2.Stunned, "heavy interrupts blood dash");
+        Check(UntilContact(ref heavy, Key.K, Key.L).Armored && heavy.P2.ArmorSpent, "level 2 blood dash tie");
+        var pierce=Close();
+        Ticks(ref pierce,4,Key.K);
+        Check(!UntilContact(ref pierce,0,Key.K).Armored && pierce.P2.Stunned,"level 2 beats 1 on burn");
         var clash = Close();
         Ticks(ref clash, 2, 0, Key.K);
         var contact = UntilContact(ref clash, Key.J, Key.K);
@@ -462,6 +471,49 @@ public static partial class CombatChecks
         lethal.P1.Hp = 1;
         UntilContact(ref lethal, Key.K, Key.J);
         Check(lethal.P1.Hp == 0 && lethal.Knockout, "armor cannot prevent knockout");
+    }
+
+    static void SegmentLevels()
+    {
+        // Use the runtime variants and route step numbers, including non-damaging shifts.
+        int fours=0;
+        foreach(Skill id in Enum.GetValues(typeof(Skill)))
+        {
+            if(id==Skill.None)continue;
+            var move=MoveBook.Get(id);
+            bool valid=move.Active==0 ? move.InterruptLevel==0 :
+                move.Ender ? move.InterruptLevel==3 : move.InterruptLevel>=1 && move.InterruptLevel<=2;
+            Check(valid && move.ResistanceCap>=0 && move.ResistanceCap<=3,"segment profile "+id);
+        }
+        foreach(var route in new[]{Route.Execution,Route.Funeral,Route.Furioso})
+        {
+            var a=Fighter.New(route==Route.Execution?Role.Val:route==Route.Funeral?Role.Verg:Role.Rien,1000,1);
+            a.Mode=Motion.Attack;
+            a.Manual=route;
+            for(int step=1;step<=a.RouteLength;step++)
+            {
+                a.ManualStep=step;
+                a.Skill=MoveBook.Manual(route,step-1);
+                if(Fight.InterruptLevel(a)==4)fours++;
+            }
+        }
+        Check(fours==4,"four exceptional beats");
+        var m=Close();
+        Fight.Step(ref m,Key.K|Key.Special,0);
+        m.P1.Age=m.P1.Move.Wind-1;
+        Check(m.P1.Boosted && m.P1.Move.Wind==8 && Fight.InterruptLevel(m.P1)==2 &&
+            Fight.ResistanceLevel(m.P1,m.P2)==0,"boost shortens brace without changing interrupt");
+        var v=Fighter.New(Role.Verg,900,-1);
+        v.Transformed=true;
+        v.Mode=Motion.Attack;
+        v.Skill=Skill.BloodBurst;
+        v.Age=v.Move.Wind-6;
+        v.ChargeTicks=8;
+        Check(Fight.ResistanceLevel(v,m.P1)==2,"holding at 2");
+        v.Age++;
+        Check(Fight.ResistanceLevel(v,m.P1)==3,"charged release at 3");
+        v.ArmorSpent=true;
+        Check(Fight.ResistanceLevel(v,m.P1)==0,"no refresh on release");
     }
 
     static void ShieldAtLowHealth()

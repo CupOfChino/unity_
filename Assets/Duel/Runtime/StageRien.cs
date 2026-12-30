@@ -13,8 +13,8 @@ namespace Duel.View
         static readonly float[] MaskAngles={32.56f,33.52f,34.1f,34.55f,34.75f,34.84f,34.86f,34.86f,34.79f};
         static readonly float[] OpenAngles={-80.91f,-82.01f,-82.94f,-83.15f,-83.22f,-83.32f,-83.35f,-83.45f,-83.45f};
 
-        // All pose, layer and sound lookups use this ONE source clock. Compress the
-        // approach to the first hit, then keep the module's beat spacing and tail.
+        // Body, weapon parts and sound share the source clock. Confirmed trails
+        // finish at the contact point on a separate visual clock through hit-stop.
         static RienArt.Clip RienSample(in Fighter f,out float time)
         {
             time=0;
@@ -34,7 +34,7 @@ namespace Duel.View
             int slot=(f.R.Open?27:0)+f.R.Index*3+f.R.Pos;
             var normal=data.clips[data.regular[slot]];
             int end=f.Length-(f.R.Index==8 && f.R.Pos==2?8:0);
-            time=f.Age<wind ? normal.first*f.Age/wind :
+            time=f.Age<wind ? Mathf.Lerp(RienStartTime(f),normal.first,f.Age/(float)wind) :
                 Mathf.Lerp(normal.first,normal.end-.00001f,(f.Age-wind)/(float)Math.Max(1,end-wind));
             return normal;
         }
@@ -46,7 +46,13 @@ namespace Duel.View
             return clip!=null;
         }
 
-        static float RienStartTime(in Fighter f)=>f.IsSuper?RienArt.Book.finale[f.R.Row].start:0;
+        static float RienStartTime(in Fighter f)
+        {
+            if(f.IsSuper)return RienArt.Book.finale[f.R.Row].start;
+            // Masked S1-1 repeats S8-1's draw. Enter on the first weapon part.
+            // The unmasked clip already starts in the ready pose.
+            return !f.R.Open && f.R.Index==6 && f.R.Pos==1 ? 31f/60 : 0;
+        }
 
         static float RienUnmaskTime(int remaining)
         {
@@ -87,6 +93,7 @@ namespace Duel.View
             readonly List<SpriteRenderer> parts=new List<SpriteRenderer>();
             int n;
             public int glowAge,idleAge,cutTail;
+            public RienTrail trail;
             public Vector2 cutCenter;
             public readonly List<Unlock> unlocks=new List<Unlock>();
             public void Clear()
@@ -95,7 +102,7 @@ namespace Duel.View
             }
             public void Reset()
             {
-                Clear(); unlocks.Clear(); glowAge=idleAge=cutTail=0;
+                Clear(); unlocks.Clear(); glowAge=idleAge=cutTail=0; trail=default;
             }
             public SpriteRenderer Place(Stage stage,Sprite sprite,int depth,float x,float y,bool flip,
                 float sx,float sy,float degrees,Color tint)
@@ -115,10 +122,98 @@ namespace Duel.View
         {
             public int x,y,dir,age,emitted;
         }
+
+        // A confirmed opener or link leaves one short, world-anchored stroke.
+        // The next link may start before this stroke ends. Never carry a body
+        // part, lunge, telegraph, sound cue or hit check into the next move.
+        struct RienTrail
+        {
+            public RienArt.Clip clip;
+            public Vector2 from,contact;
+            public int face,age,duration;
+            public static bool Owns(in Fighter f) =>
+                f.Attacking && !f.IsSuper && f.R.Pos<2 && f.Confirm;
+            public static bool Includes(RienArt.Clip clip,RienArt.Layer layer) =>
+                !layer.ready && !layer.dash && !layer.core && layer.t>=clip.first-.02f;
+
+            public void Tick(in Fighter f,in Fighter prior,in Fighter other)
+            {
+                if(clip!=null && ++age>=duration)clip=null;
+                if(!Owns(f) || prior.Confirm)return;
+                clip=RienSample(f,out _);
+                face=f.Face;
+                from=new Vector2(f.X,f.Y);
+                contact=new Vector2(other.X,other.Y+Height*.52f);
+                age=0;
+                duration=Mathf.Clamp(10+f.Move.Wind/3,12,15);
+            }
+
+            public int Sample(RienArt.Layer layer,int count,out float alpha)
+            {
+                // Preserve the relative order of multi-stroke clips. Only the
+                // original contact flashes. The blade lingers through the link.
+                int delay=Mathf.Max(0,Mathf.RoundToInt((layer.t-clip.first)*duration/(clip.end-clip.first)));
+                int elapsed=age-delay;
+                int life=(layer.hit?Mathf.Min(10,duration):duration)-delay;
+                alpha=0;
+                if(elapsed<0 || elapsed>=life || count==0)return -1;
+                int frames=Mathf.Clamp(Mathf.RoundToInt((layer.end-layer.t)*30),1,count);
+                alpha=Mathf.Clamp01((life-elapsed)/5f);
+                return Mathf.Min(frames-1,elapsed*frames/life);
+            }
+        }
+
+        void DrawRienTrail(RienView view)
+        {
+            var trail=view.trail;
+            if(trail.clip==null)return;
+            var book=RienArt.Book;
+            foreach(var layer in trail.clip.layers)
+            {
+                if(!RienTrail.Includes(trail.clip,layer))continue;
+                var sequence=book.fx[layer.index].seq;
+                int n=trail.Sample(layer,sequence.Length,out float alpha);
+                if(n<0 || sequence[n]<0)continue;
+                var info=book.files[sequence[n]];
+                float scale=RienUnit*layer.scale/150;
+                var origin=layer.hit?trail.contact:trail.from;
+                view.Place(this,RienArt.Art(sequence[n],true),6,origin.x+trail.face*info.x*scale,
+                    origin.y+info.y*scale,trail.face<0,scale,scale,0,new Color(1,1,1,alpha));
+            }
+        }
+#if UNITY_EDITOR
+        public static void VerifyRienTrails()
+        {
+            var book=RienArt.Book;
+            for(int i=0;i<book.regular.Length;i++)
+            {
+                if(i%3==2)continue;
+                var clip=book.clips[book.regular[i]];
+                var trail=new RienTrail{clip=clip,duration=12};
+                bool first=false,tail=false;
+                foreach(var layer in clip.layers)
+                {
+                    if(!RienTrail.Includes(clip,layer) || layer.hit)continue;
+                    var seq=book.fx[layer.index].seq;
+                    for(trail.age=0;trail.age<=trail.duration;trail.age++)
+                    {
+                        int frame=trail.Sample(layer,seq.Length,out float alpha);
+                        if(frame<0 || seq[frame]<0 || alpha<=0)continue;
+                        if(trail.age==0)first=true;
+                        if(trail.age>=9 && alpha<1)tail=true;
+                        if(trail.age>=trail.duration)throw new InvalidOperationException("Late trail "+clip.key);
+                    }
+                }
+                if(!first || !tail)throw new InvalidOperationException("Missing strike or fade "+clip.key);
+            }
+        }
+#endif
+
         readonly RienView[] rienViews={new RienView(),new RienView()};
         static void AdvanceRien(RienView view,in Fighter f,in Fighter prior,in Fighter other)
         {
             if(!f.IsRien)return;
+            view.trail.Tick(f,prior,other);
             // Follow the launch, then leave the slash where the defender recovered.
             // Sampling in Tick keeps this anchor identical on a skipped draw and F3.
             view.cutTail=f.ScytheEnd && f.Confirm && other.Hp==0 ? view.cutTail+1 : 0;
@@ -195,6 +290,7 @@ namespace Duel.View
                 return;
             }
             DrawUnlock(view);
+            DrawRienTrail(view);
             if(f.R.Ready && f.Hp>0 && f.Mode==Motion.Idle)DrawInk(seat,f,view.glowAge,f.R.Grin);
             if(!f.Attacking)return;
             if(f.IsSuper && f.Age<f.R.Lead)
@@ -221,6 +317,7 @@ namespace Duel.View
             }
             foreach(var layer in clip.layers)
             {
+                if(RienTrail.Owns(f) && RienTrail.Includes(clip,layer))continue;
                 if(time<layer.t || time>=layer.end || layer.dash && clip.rift>0 && time<clip.rift)continue;
                 // Impact art is target-bound only for a confirmed blow or a
                 // valid early Furioso pulse. A miss may still have a visible trail.

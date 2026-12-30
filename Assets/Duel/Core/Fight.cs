@@ -166,7 +166,7 @@ namespace Duel.Core
         public static Match New(bool swap = false, bool training = false) =>
             New(swap ? Role.Verg : Role.Val, swap ? Role.Val : Role.Verg, training);
         public static Match New(Role one, Role two, bool training = false, bool legacyRules = false, bool legacyBlood = false, uint seed = 0,
-            bool legacyScythe = false)
+            bool legacyScythe = false, bool legacyWeapons = false)
         {
             var match = new Match {
                 P1 = Fighter.New(one, Fight.Width/2 - (training ? 330 : 640), 1, legacyRules || legacyBlood),
@@ -174,6 +174,7 @@ namespace Duel.Core
                 Remaining = 99 * Fight.Rate, Training = training, LegacyRules = legacyRules, LegacyScythe = legacyScythe
             };
             match.SeedRien(seed);
+            match.P1.R.LegacyWeapons=match.P2.R.LegacyWeapons=legacyScythe || legacyWeapons;
             return match;
         }
     }
@@ -940,19 +941,53 @@ namespace Duel.Core
             f.Buffer = 0;
         }
 
-        // Called only after the regular clash check. Use the actual wind-up of this
-        // variant (including W and Future) so a faster move gains no extra protection.
-        static bool CanBrace(in Fighter dst, in Fighter src) =>
-            dst.Attacking && !dst.Airborne && !dst.ArmorSpent && !dst.Chasing && !dst.IsSuper &&
-            dst.Move.LightArmor && dst.Age*2 >= dst.Move.Wind && dst.Age < dst.Move.Wind &&
-            dst.Face == -src.Face && src.RouteKey == Key.J && src.Move.Force == 1 &&
-            !src.IsSuper && !src.Move.Ender;
+        // Compare only after resolving clashes. Force belongs exclusively to
+        // blade contact here. Damage and stagger still apply on a resisted hit.
+        public const int SuperArmorLevel=100;
+        public static int InterruptLevel(in Fighter src)
+        {
+            if(!src.Attacking || src.Transforming)return 0;
+            if(!src.IsSuper)return src.Move.InterruptLevel;
+            var route=Roster.RouteOf(src.Manual);
+            return src.ManualStep>route.Beats.Count-route.LevelFourFinishers?4:3;
+        }
+
+        public static int ResistanceLevel(in Fighter dst,in Fighter src)
+        {
+            if(!dst.Attacking)return 0;
+            if(dst.OpeningArmor>0 || dst.IsRien && dst.IsSuper)return SuperArmorLevel;
+            if(dst.ScytheGuard)return 3;
+            if(dst.ArmorSpent || dst.Face!=-src.Face || (src.X-dst.X)*dst.Face<=0)return 0;
+            if(dst.IsRien)return Rien.WindupResistance(dst);
+            if(dst.Airborne || dst.Transforming)return 0;
+            var move=dst.Move;
+            if(dst.Age*2<move.Wind || dst.Age>=move.Wind)return 0;
+            // W and clash shortcuts can shorten or remove the brace. A held
+            // Blood Burst cannot refresh it by staying on the charge frame.
+            int limit=move.Wind>=18?3:move.Wind>=12?2:move.Wind>=9?1:0;
+            if(dst.Skill==Skill.BloodBurst && (dst.ChargeTicks<8 || dst.Age<=move.Wind-6))
+                limit=Math.Min(limit,2);
+            return Math.Min(limit,move.ResistanceCap);
+        }
 
         static int Strike(ref Fighter src, ref Fighter dst, ref Feedback data,bool legacyScythe)
         {
             var move = src.Move;
-            bool armoredOpening = dst.OpeningArmor > 0 || Rien.Resists(ref dst,src);
-            bool brace = armoredOpening || CanBrace(dst, src);
+            bool brace,armoredOpening;
+            if(dst.R.LegacyWeapons)
+            {
+                armoredOpening=dst.OpeningArmor>0 || Rien.LegacyResists(ref dst,src);
+                brace=armoredOpening || dst.Attacking && !dst.Airborne && !dst.ArmorSpent &&
+                    !dst.Chasing && !dst.IsSuper && dst.Move.LightArmor && dst.Age*2>=dst.Move.Wind &&
+                    dst.Age<dst.Move.Wind && dst.Face==-src.Face && src.RouteKey==Key.J &&
+                    move.Force==1 && !src.IsSuper && !move.Ender;
+            }
+            else
+            {
+                int resistance=ResistanceLevel(dst,src);
+                brace=resistance>=InterruptLevel(src);
+                armoredOpening=brace && (resistance==SuperArmorLevel || dst.ScytheGuard);
+            }
             data.StaggerHit = dst.Staggered;
             data.X = dst.X - src.Face * 37;
             data.Direction = src.Face;
