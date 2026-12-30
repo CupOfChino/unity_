@@ -99,63 +99,82 @@ public static class StrategyChecks
     {
         Sight();
         var menu=new StrategyMenu();
-        var pointer=Vector2.zero;
-        bool Press(KeyCode key) => menu.Handle(key,pointer,false);
-        bool Click(int i,bool left=false)
+        bool Press(KeyCode key)=>menu.Handle(key,Vector2.zero,false);
+        bool Click(Rect rect)=>menu.Handle(KeyCode.None,rect.center,true);
+        void Open(bool home=false)=>menu.Open(home,Role.Val,Role.Verg,false,true);
+        bool Go()
         {
-            var rect=StrategyMenu.Area(i);
-            pointer=rect.center+new Vector2((left?-.25f:.25f)*rect.width,0);
-            return menu.Handle(KeyCode.None,pointer,true);
+            Check(!Press(KeyCode.Return) && menu.Visible && !menu.Ready,"first lock only");
+            Check(!Press(KeyCode.Return) && menu.Visible && menu.Ready,"second lock only");
+            return Press(KeyCode.Return) && !menu.Visible;
         }
-
         Check(!StrategyMenu.Entry.Overlaps(BindingMenu.Entry),"pause entries");
-        menu.Open(pointer);
-        Check(!menu.Enabled(StrategyMenu.FirstRole) && menu.Enabled(StrategyMenu.SecondRole),"locked role");
-        Press(KeyCode.DownArrow);
-        Check(menu.Focus==StrategyMenu.Mode,"keyboard navigation");
+        Open(true);
+        Check(menu.Current==StrategyMenu.Mode.Duel && menu.Seat==0 && menu.Count==3,"home seats");
+        Click(StrategyMenu.Portrait(2,3));
+        Check(menu.Roles[0]==Role.Rien && !menu.Locked[0],"portrait is a preview");
+        Click(StrategyMenu.Start);
+        Check(menu.Locked[0] && menu.Seat==1 && menu.Active==null,"mouse lock advances seat");
+        Click(StrategyMenu.Portrait(2,3));
+        Click(StrategyMenu.Start);
+        Check(menu.Ready && menu.Visible && menu.Roles[1]==Role.Rien,"mirror preview");
+        Press(KeyCode.Escape);
+        Check(!menu.Ready && menu.Locked[0] && menu.Seat==1,"unlock last");
+        Click(StrategyMenu.Stamp(0));
+        Press(KeyCode.Escape);
+        Check(menu.AskExit && menu.Visible,"home exit needs confirmation");
+        Press(KeyCode.Escape);
+        Check(!menu.AskExit && Go() && menu.Active==null,"ordinary start");
+        Open(true);
+        Press(KeyCode.Escape);
+        Press(KeyCode.Return);
+        Check(!menu.ExitRequested && !menu.AskExit,"exit defaults to staying");
+        Press(KeyCode.Escape);
         Press(KeyCode.RightArrow);
-        Check(!menu.Draft.Spectating && menu.Draft.Right==Strategies.Dragon && !menu.Enabled(StrategyMenu.FirstBot),"challenge");
-        Press(KeyCode.DownArrow);
-        Check(menu.Focus==StrategyMenu.FirstRole,"skip disabled actions");
-        Click(StrategyMenu.FirstRole);
-        Check(menu.Draft.First==Roster.Next(Role.Verg),"select human fighter");
-        Click(StrategyMenu.SecondRole);
-        Check(menu.Draft.Second==Role.Val,"cannot change dedicated role");
-        for(int i=0;i<Strategies.All.Count && menu.Draft.Right!=Strategies.Practice;i++)
-            Click(StrategyMenu.SecondBot,true);
-        Check(menu.Draft.Right==Strategies.Practice && menu.Enabled(StrategyMenu.SecondRole),"practice choice");
-        var chosen=Roster.Next(menu.Draft.Second);
-        Click(StrategyMenu.SecondRole);
-        Check(menu.Draft.Second==chosen,"select practice fighter");
-        Check(Click(StrategyMenu.Start) && !menu.Visible && menu.Active.Left==null &&
-            menu.Active.Right==Strategies.Practice,"start practice challenge");
-        var active=menu.Active;
-        menu.Open(pointer);
-        Click(StrategyMenu.Mode,true);
-        Click(StrategyMenu.FirstBot);
-        Check(menu.Draft.Left!=Strategies.Dragon,"select left bot");
-        Click(StrategyMenu.SecondBot,true);
-        Check(menu.Draft.Right==Strategies.Dragon && menu.Draft.Second==Role.Val,"select right bot");
-        Check(!Press(KeyCode.Escape) && menu.Active==active && !menu.Visible,"discard draft");
-        menu.Open(pointer);
-        Click(StrategyMenu.Mode,true);
-        Check(Click(StrategyMenu.Start) && menu.Active.Spectating,"start spectator");
-        menu.Open(pointer);
-        Check(Click(StrategyMenu.Ordinary) && menu.Active==null,"return to single player");
+        Press(KeyCode.Return);
+        Check(menu.ExitRequested,"intentional keyboard exit");
+        Open();
+        Press(KeyCode.E);
+        Press(KeyCode.F7);
+        Check(menu.Current==StrategyMenu.Mode.Training && !menu.CanSwitch(1) && !menu.Platforms,"training and arena");
+        Press(KeyCode.Tab);
+        Press(KeyCode.PageDown);
+        Check(menu.Page[1]==1 && menu.Page[0]==0,"independent guide pages");
+        Click(StrategyMenu.More(1));
+        Check(menu.Page[1]==2,"bloom guide");
+        Press(KeyCode.PageDown);
+        Check(menu.Page[1]==0,"cycle back to basics");
+        Press(KeyCode.PageUp);
+        Press(KeyCode.RightArrow);
+        Check(menu.Roles[1]==Role.Rien && menu.Page[1]==0 && Go(),"training roster");
 
-        // Retired entries are presentation-only. The game menu keeps its local sparring options.
-        menu.Open(pointer);
-        Check(menu.Draft.Left.Portrait==null && menu.Draft.Right.Portrait==null,"default portraits");
-        Click(StrategyMenu.SecondBot,true);
-        Check(!menu.Enabled(StrategyMenu.FirstRole) && !menu.Enabled(StrategyMenu.SecondRole) &&
-            menu.Draft.First==Role.Val && menu.Draft.Second==Role.Val,"mirror in selector");
-        Check(Click(StrategyMenu.Start) && menu.Active.Spectating,"start mirror");
+        Open();
+        Click(StrategyMenu.Tab(2));
+        Check(menu.Current==StrategyMenu.Mode.Watch && menu.CanSwitch(0),"watch mode");
+        Press(KeyCode.UpArrow);
+        Check(menu.Fixed(0) && menu.Bots[0]==Strategies.Dragon,"dedicated pilot");
+        Press(KeyCode.RightArrow);
+        Check(menu.Roles[0]==Role.Val,"fixed pilot cannot pick another fighter");
+        Press(KeyCode.Tab);
+        Press(KeyCode.UpArrow);
+        Check(Go() && menu.Active.Spectating && menu.Active.First==menu.Active.Second,"dedicated mirror");
         Round(menu.Active,true);
-        menu.Open(pointer);
-        Click(StrategyMenu.FirstBot);
-        Check(menu.Enabled(StrategyMenu.FirstRole) && menu.Draft.Left==Strategies.Computer,"swap operators");
-        Check(Click(StrategyMenu.Start),"start swapped seats");
+        var active=menu.Active;
+        Open();
+        Click(StrategyMenu.Tab(0));
+        Check(!Press(KeyCode.Escape) && menu.Active==active && !menu.Visible,"discard draft");
+        Open();
+        Press(KeyCode.DownArrow);
+        Check(!menu.Fixed(0) && menu.Bots[0]==Strategies.Computer,"swap pilot");
+        Check(Go(),"watch");
         Round(menu.Active,true);
+        Open();
+        Click(StrategyMenu.Tab(0));
+        for(int i=0;i<Strategies.All.Count && menu.Bots[1]!=Strategies.Practice;i++)
+            menu.Handle(KeyCode.None,StrategyMenu.Controller(1).center+Vector2.right,true);
+        Check(Go() && !menu.Active.Spectating && menu.Active.Right==Strategies.Practice,"practice challenge");
+        foreach(var role in new[]{Role.Val,Role.Verg,Role.Rien})
+            Check(SelectionGuide.For(role).Rows.Count>=4,"fighter guide "+role);
 
         var m=Match.New();
         m.Intro=12; m.IntroSide=1;

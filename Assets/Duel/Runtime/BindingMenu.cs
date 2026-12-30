@@ -9,7 +9,7 @@ namespace Duel.View
             Cancel=Reset+1, Save=Reset+2, Reject=Reset+3, Swap=Reset+4;
         static readonly string[] Actions={
             "向左移动","向右移动","轻击","重击","技能","格挡 / 解控","闪避","强化 / 长按补给","跳跃","下穿平台","里恩 · 狂乱",
-            "训练木桩出刀","交换双方","重新开始","显示判定","训练 / 对战","回看本局","轮换玩家角色","轮换对手角色","训练满能量重开","切换场地并重开"
+            "训练木桩出刀","交换双方","重新开始","显示判定","训练 / 对战","回看本局","选择玩家角色","选择对手角色","训练满能量重开","切换场地并重开"
         };
         static readonly KeyCode[] Keyboard=Array.FindAll((KeyCode[])Enum.GetValues(typeof(KeyCode)),DuelBindings.Allowed);
         public static readonly Rect Entry=new Rect(466,552,320,56);

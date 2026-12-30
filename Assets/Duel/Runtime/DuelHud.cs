@@ -854,6 +854,13 @@ namespace Duel.View
             pointer=interactive?Pointer:new Vector2(-1,-1);
             scale=Mathf.Min(canvas.worldCamera.pixelWidth/1600f,canvas.worldCamera.pixelHeight/900f);
             cursor=0;
+            if(strategies.Visible)
+            {
+                PaintStrategies(strategies,stage);
+                if(bindings.Visible)PaintBindings(bindings);
+                HideUnused();
+                return;
+            }
             Box(0,0,1600,282,Color.white,0,fade);
             Box(0,650,1600,250,Color.white,180,fade);
             if(m.Intro==0 && m.Unmask==0)
@@ -907,8 +914,8 @@ namespace Duel.View
                 string hint=m.Training?Button(DuelAction.Dummy)+" 让木桩出刀    ·    "+Button(DuelAction.Charge)+" 满豆重开":
                     "长按前进跑    ·    前方向 + "+Button(DuelAction.Dodge)+" 绕背";
                 hint+="    ·    "+Button(DuelAction.Arena)+(m.Platforms?" 切到平地":" 切到双平台");
-                hint+=plan!=null?"    ·    Esc 更换策略":
-                    "    ·    "+Button(DuelAction.Player)+" / "+Button(DuelAction.Opponent)+" 切换角色    ·    Esc 键位设置 / 策略对战";
+                hint+=plan!=null?"    ·    Esc 更换阵容":
+                    "    ·    "+Button(DuelAction.Player)+" / "+Button(DuelAction.Opponent)+" 选人    ·    Esc 键位设置 / 角色选择";
                 Label(230,765,1140,hint,Fit(hint,19,1140),pale);
                 string usage=m.P1.Kit.Weapon==Weapon.Palermo?$"W + 任一攻击强化    ·    站立或移动时长按 W {ReloadSeconds} 秒装弹":
                     m.P1.Kit.BloodShield?"禁盾结束后长按 W 1 秒开盾    ·    站立或移动时可用":
@@ -988,7 +995,7 @@ namespace Duel.View
                     hint+="    ·    "+Button(DuelAction.Arena)+(m.Platforms?" 切到平地并重开":" 切到双平台并重开");
                     Label(200,486,1200,hint,Fit(hint,22,1180),ivory);
                     PaintPauseEntry(BindingMenu.Entry,paused?"Enter":"点击","键位设置");
-                    PaintPauseEntry(StrategyMenu.Entry,paused?"→":"点击","策略对战");
+                    PaintPauseEntry(StrategyMenu.Entry,paused?"→":"点击","角色选择");
                     Label(300,650,1000,"悬停图标查看状态     ·     解控消耗 1 颗能量     ·     "+(m.P1.IsRien?"集齐九把武器可放狂乱":"攒满 3 颗可放大招"),18,pale);
                 }
             }
@@ -1004,8 +1011,12 @@ namespace Duel.View
                 }
             }
             if(!paused && m.Intro==0 && m.Unmask==0 && !m.Over) BurstOverlay(m,stage);
-            if(strategies.Visible) PaintStrategies(strategies);
             if(bindings.Visible) PaintBindings(bindings);
+            HideUnused();
+        }
+
+        void HideUnused()
+        {
             for(int i=cursor;i<items.Count;i++)
                 if(items[i].root.gameObject.activeSelf) items[i].root.gameObject.SetActive(false);
         }

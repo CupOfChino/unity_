@@ -34,6 +34,7 @@ namespace Duel.View
 
         void OnDestroy()
         {
+            hud?.DisposeSelector();
             stage?.DisposeHeart();
             cup?.Dispose();
         }
@@ -69,8 +70,27 @@ namespace Duel.View
                 target=new RenderTexture(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
                 Camera.main.targetTexture=target;
                 StartCoroutine(Smoke(args[i+1]));
+                return;
             }
 #endif
+            OpenPicker(true);
+        }
+
+        void OpenPicker(bool home=false,int seat=0)
+        {
+            ClearInput();
+            pause=true;
+            strategies.Open(home,first,second,training,platforms,seat);
+        }
+
+        void CommitPicker()
+        {
+            first=strategies.Roles[0];
+            second=strategies.Roles[1];
+            platforms=strategies.Platforms;
+            training=strategies.Current==StrategyMenu.Mode.Training;
+            stock=false;
+            Begin(false);
         }
 
         void Begin(bool fromTape,Match? opening=null)
@@ -165,16 +185,27 @@ namespace Duel.View
 
         void Controls()
         {
-            if(strategies.Visible)
-            {
-                if(strategies.Poll(hud.Pointer)) BeginSelected();
-                if(!strategies.Visible) SuppressMenuKeys();
-                return;
-            }
             if(bindings.Visible)
             {
                 bindings.Poll(hud.Pointer);
                 if(!bindings.Visible) SuppressMenuKeys();
+                return;
+            }
+            if(strategies.Visible)
+            {
+                if(!strategies.AskExit && (WasPressed(KeyCode.F1) ||
+                   Input.GetMouseButtonDown(0) && StrategyMenu.Settings.Contains(hud.Pointer)))
+                    bindings.Open(hud.Pointer);
+                else if(strategies.Poll(hud.Pointer)) CommitPicker();
+                if(strategies.ExitRequested)
+                {
+#if UNITY_EDITOR
+                    UnityEditor.EditorApplication.isPlaying=false;
+#else
+                    Application.Quit();
+#endif
+                }
+                if(!strategies.Visible)SuppressMenuKeys();
                 return;
             }
             if(WasPressed(KeyCode.Escape))
@@ -186,9 +217,7 @@ namespace Duel.View
             if((pause || match.Over) && ((pause && WasPressed(KeyCode.RightArrow)) ||
                 (Input.GetMouseButtonDown(0) && StrategyMenu.Entry.Contains(hud.Pointer))))
             {
-                pause=true;
-                ClearInput();
-                strategies.Open(hud.Pointer);
+                OpenPicker();
                 return;
             }
             if((pause || match.Over) && ((pause && (WasPressed(KeyCode.Return) || WasPressed(KeyCode.KeypadEnter))) ||
@@ -207,8 +236,12 @@ namespace Duel.View
             if(strategies.Active==null)
             {
                 if(WasPressed(layout[DuelAction.Swap])) { (first,second)=(second,first); Begin(false); }
-                if(WasPressed(layout[DuelAction.Player])) { first=Roster.Next(first); Begin(false); }
-                if(WasPressed(layout[DuelAction.Opponent])) { second=Roster.Next(second); Begin(false); }
+                if(WasPressed(layout[DuelAction.Player]) || WasPressed(layout[DuelAction.Opponent]))
+                {
+                    OpenPicker(false,WasPressed(layout[DuelAction.Player])?0:1);
+                    strategies.StepRole(1);
+                    return;
+                }
                 if(training && WasPressed(layout[DuelAction.Charge])) { stock=true; Begin(false); }
             }
             if(WasPressed(layout[DuelAction.Training]))
@@ -291,6 +324,84 @@ namespace Duel.View
         IEnumerator Smoke(string directory)
         {
             for(int i=0;i<5;i++) yield return null;
+            OpenPicker(true);
+            yield return Capture(directory,"select");
+            strategies.Handle(KeyCode.Return,Vector2.zero,false);
+            strategies.Handle(KeyCode.RightArrow,Vector2.zero,false);
+            yield return Capture(directory,"selectRien");
+            strategies.Handle(KeyCode.Return,Vector2.zero,false);
+            yield return Capture(directory,"selectReady");
+            if(!strategies.Handle(KeyCode.Return,Vector2.zero,false))
+                { Debug.LogError("Missing final confirmation"); Application.Quit(68); yield break; }
+            CommitPicker();
+            if(match.P2.Role!=Role.Rien || match.Frame!=0 || started)
+                { Debug.LogError("Wrong selected lineup"); Application.Quit(69); yield break; }
+            // A new selection must start the requested mode, without stale charge or bots.
+            bool Confirm()=>strategies.Handle(KeyCode.Return,Vector2.zero,false);
+            bool StartDraft()=>!Confirm() && !Confirm() && Confirm();
+            OpenPicker();
+            strategies.Handle(KeyCode.E,Vector2.zero,false);
+            strategies.Handle(KeyCode.RightArrow,Vector2.zero,false);
+            strategies.Handle(KeyCode.RightArrow,Vector2.zero,false);
+            strategies.Handle(KeyCode.PageDown,Vector2.zero,false);
+            yield return Capture(directory,"selectMirror");
+            if(!StartDraft()) { Debug.LogError("Training confirmation"); Application.Quit(70); yield break; }
+            CommitPicker();
+            if(!match.Training || !match.P1.IsRien || !match.P2.IsRien || started || rightBot!=null || leftBot!=null)
+                { Debug.LogError("Training selection"); Application.Quit(71); yield break; }
+
+            stock=true; Begin(false);
+            OpenPicker();
+            strategies.Handle(KeyCode.E,Vector2.zero,false);
+            strategies.Handle(KeyCode.LeftArrow,Vector2.zero,false);
+            strategies.Handle(KeyCode.PageUp,Vector2.zero,false);
+            yield return Capture(directory,"selectWatch");
+            if(!StartDraft()) { Debug.LogError("Watch confirmation"); Application.Quit(72); yield break; }
+            CommitPicker();
+            if(match.Training || match.P1.Power!=0 || match.P1.Role!=Role.Verg || !started || leftBot==null || rightBot==null)
+                { Debug.LogError("Spectator selection"); Application.Quit(73); yield break; }
+            if(fixture)
+            {
+                OpenPicker(false,1);
+                strategies.Handle(KeyCode.RightArrow,Vector2.zero,false);
+                yield return Capture(directory,"selectCard");
+                strategies.Handle(KeyCode.Escape,Vector2.zero,false);
+            }
+            if(StrategyMenu.Operators.Count>Strategies.All.Count)
+            {
+                // Exercise the actual compiled local pilots, with no dependency on specific authors.
+                var pilots=StrategyMenu.Operators;
+                void SelectPilot(int index)
+                {
+                    for(int n=0;n<pilots.Count && strategies.Bots[strategies.Seat]!=pilots[index];n++)
+                        strategies.Handle(KeyCode.DownArrow,Vector2.zero,false);
+                }
+                OpenPicker();
+                SelectPilot(Strategies.All.Count);
+                strategies.Handle(KeyCode.Tab,Vector2.zero,false);
+                SelectPilot(pilots.Count-1);
+                yield return Capture(directory,"selectLocal");
+                if(!StartDraft()) { Debug.LogError("Local spectator lock"); Application.Quit(75); yield break; }
+                CommitPicker();
+                if(leftBot==null || rightBot==null || strategies.Active.Left!=pilots[Strategies.All.Count] ||
+                    strategies.Active.Right!=pilots[pilots.Count-1])
+                    { Debug.LogError("Local pilots lost"); Application.Quit(76); yield break; }
+                for(int n=0;n<180;n++) Advance(0);
+                OpenPicker();
+                strategies.Handle(KeyCode.E,Vector2.zero,false);
+                strategies.Handle(KeyCode.Tab,Vector2.zero,false);
+                SelectPilot(Mathf.Min(Strategies.All.Count+1,pilots.Count-1));
+                yield return Capture(directory,"challengeLocal");
+                if(!StartDraft()) { Debug.LogError("Local challenge lock"); Application.Quit(77); yield break; }
+                CommitPicker();
+                if(started || leftBot!=null || rightBot==null || strategies.Active==null)
+                    { Debug.LogError("Local challenge lost"); Application.Quit(78); yield break; }
+                for(int n=0;n<180;n++)Advance(Key.Right);
+                Debug.Log("[Duel] Local operators passed: watch and challenge");
+            }
+            strategies.Leave();
+            first=Role.Val; second=Role.Verg;
+            Begin(false);
             yield return Capture(directory,"arena");
             // Exercise portraits using only the public examples. Tapes never need entrant code.
             Strategy Example(string id, Role role) =>
@@ -299,11 +410,23 @@ namespace Duel.View
             strategies.SetLineup(new StrategyPlan(Example("DotVal",Role.Val),Role.Val,Example("CatVerg",Role.Verg),Role.Verg));
             BeginSelected();
             yield return Capture(directory,"operators");
-            strategies.Open(hud.Pointer);
+            strategies.Open(false,first,second,training,platforms);
             yield return Capture(directory,"operatorMenu");
             strategies.Handle(KeyCode.Escape,hud.Pointer,false);
             for(int n=0;n<180;n++) Advance(0);
             var duel=match;
+            int recorded=tape.Count;
+            var livePlan=strategies.Active;
+            OpenPicker();
+            strategies.Handle(KeyCode.Q,Vector2.zero,false);
+            strategies.Handle(KeyCode.F7,Vector2.zero,false);
+            Confirm();
+            strategies.Handle(KeyCode.Escape,Vector2.zero,false);
+            strategies.Handle(KeyCode.Escape,Vector2.zero,false);
+            if(strategies.Visible || strategies.Active!=livePlan || !duel.Equals(match) ||
+                tape.Count!=recorded || !pause || training || !platforms)
+                { Debug.LogError("Cancel lost the paused match"); Application.Quit(74); yield break; }
+            Debug.Log("[Duel] Selector OK: confirm, training mirror, watch, cancel and retain tape");
             Begin(true);
             while(cursor<tape.Count) Advance(0);
             if(!duel.Equals(match) || leftBot!=null || rightBot!=null)

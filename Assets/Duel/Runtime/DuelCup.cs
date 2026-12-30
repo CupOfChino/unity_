@@ -208,6 +208,7 @@ namespace Duel.View
                 hud.CupRound=hud.CupCount=0;
                 strategies.Leave();
                 Begin(false);
+                OpenPicker(true);
                 SuppressMenuKeys();
             }
             else if(WasPressed(KeyCode.LeftArrow) && hud.CupRound>1) PlayCupRound(hud.CupRound-1);

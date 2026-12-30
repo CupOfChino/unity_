@@ -164,6 +164,14 @@ namespace Duel.View
                 costumes.Add(kit.Id,skin);
             }
         }
+        internal Texture2D SelectionPose(Role role)
+        {
+            if(role==Role.Rien)return RienArt.Art(RienArt.Find("mask")).texture;
+            if(costumes.TryGetValue(role,out var skin) && skin.poses.TryGetValue("idle",out var idle))
+                return idle.texture;
+            return poses[Roster.Get(role).Rig]["idle"].texture;
+        }
+
         Sprite ResolvePose(Fighter f,string key) =>
             costumes.TryGetValue(f.Role,out var skin) && skin.poses.TryGetValue(key,out var pose)
                 ? pose : poses[f.Kit.Rig][key];

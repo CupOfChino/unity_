@@ -39,7 +39,27 @@ new Strategy("示范", Role.Verg, () => new ExampleStrategy()),
 
 ## 给操作者挂头像
 
-可选的第四个参数为头像资源名，例如 `new Strategy("猫猫瓦", Role.Val, () => new CatVal(), "Cat")`。同一作者的不同策略可共用一张图。没有此参数时维持原来的文字显示。
+可选的第四个参数为头像资源名，例如 `new Strategy("猫猫瓦", Role.Val, () => new CatVal(), "Cat")`。同一作者的不同策略可共用一张图。没有此参数时在选角页使用默认电脑图案，战场上保留文字显示。真人当前使用默认人像。选角页和战场共用裁切、席位金红边与缓存，头像随操作者切换。
+
+### 本机挑战席
+
+[选角菜单](../Assets/Duel/Runtime/StrategyMenu.cs)先复制公共策略列表，再通过可选的 `AddLocal` 注册本机挑战席。此处只编译已审核的可信脚本。把本机确定启用的策略放在 `Assets/Duel/Core/LocalOperators/`，将注册代码放在 `Assets/Duel/Runtime/LocalOperators/`。这两个目录及其 Unity 元数据不入库。没有私有文件时，Unity 仍可直接编译公共名单。
+
+```csharp
+namespace Duel.View
+{
+    public sealed partial class StrategyMenu
+    {
+        static partial void AddLocal(System.Collections.Generic.List<Duel.Core.Strategy> list)
+        {
+            list.Add(new Duel.Core.Strategy("示范", Duel.Core.Role.Verg,
+                () => new Duel.Core.ExampleStrategy(), "Cat"));
+        }
+    }
+}
+```
+
+同一脚本只注册一次。选定角色、创建实例、观察延迟均沿用普通策略流程。本机名单只影响选角，比赛与发题工具不读取这两个目录。回放仍按输入重演。若投稿使用条件编译，确认编译标记与实战版本一致，并校验本机策略与赛区副本的哈希。
 
 把透明正方形 PNG 放入 `Assets/Duel/Resources/Duel/Operators/`，文件名与参数一致。导入器只对这个目录开启像素读取，便于菜单和战斗共用缓存的圆形头像。普通图片居中取正方形。小 Dot 的四格图按[操作者头像](../Assets/Duel/Runtime/DuelHudOperators.cs)指定第一格的脸部范围。若换成不同排布的图集，同步更新取样范围和资源清单。
 
@@ -111,6 +131,6 @@ return (self.Previous & attack) == 0 ? front | attack : Key.None;
 ## 验证接入
 
 1. 等 Unity 编译完成，运行 **Duel → Run combat checks**，查看 Console 的检查结果。
-2. 打开 [Arena](../Assets/Scenes/Arena.unity) 并按 Play。按 **Esc → 策略对战**，观战时选「白龙娘」对「示范」，再反过来选一次，确认维吉里乌斯从两侧都会走近出刀。
+2. 打开 [Arena](../Assets/Scenes/Arena.unity) 并按 Play。选「双电脑观战」，切换两边的电脑为「白龙娘」对「示范」，锁定两席后开始观战。再按 Esc → 角色选择，反过来选一次，确认维吉里乌斯从两侧都会走近出刀。
 3. 按 **F3** 核对刚才的回放，再按 **R** 重开检查策略状态已重置。回放使用当局记录的双方逻辑按键，里恩还会复用开局抽取种子，不会重新执行脚本。若策略使用 W 或变身，核对两侧观战栏的 W、弹槽、护盾、形态和能量豆进度是否逐帧一致。改过脚本后要开新局看效果。
-4. 切到「亲自挑战」，选择「示范」作对手，尝试绕到它背后，检查换边后是否仍能追击。快捷键以[当前键位设置](../README.md#开始试玩)为准。
+4. 切到「人机对战」，选择「示范」作对手，尝试绕到它背后，检查换边后是否仍能追击。快捷键以[当前键位设置](../README.md#开始试玩)为准。

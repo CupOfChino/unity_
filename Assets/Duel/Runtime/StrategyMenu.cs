@@ -1,136 +1,225 @@
+using System.Collections.Generic;
 using Duel.Core;
 using UnityEngine;
 
 namespace Duel.View
 {
-    // Editing a lineup does not reset the live bots or the current tape.
-    public sealed class StrategyMenu
+    // The picker owns a draft. It never advances the arena, instantiates a bot
+    // or touches the current tape until a third, separate start action.
+    public sealed partial class StrategyMenu
     {
+        // A private, explicitly compiled roster may extend the selector. Never
+        // discover scripts from a submission directory or a replay at runtime.
+        static partial void AddLocal(List<Strategy> list);
+        public static readonly IReadOnlyList<Strategy> Operators=Catalogue();
+        static IReadOnlyList<Strategy> Catalogue()
+        {
+            var list=new List<Strategy>(Strategies.All);
+            AddLocal(list);
+            return list.AsReadOnly();
+        }
+
+        public enum Mode { Duel, Training, Watch }
         public static readonly Rect Entry=new Rect(814,552,320,56);
-        public const int Mode=0, FirstBot=1, FirstRole=2, SecondBot=3, SecondRole=4,
-            Ordinary=5, Cancel=6, Start=7;
+        public static readonly Rect Start=new Rect(612,809,376,70);
+        public static readonly Rect Arena=new Rect(48,817,258,54);
+        public static readonly Rect Settings=new Rect(1376,11,178,54);
+        public static readonly Rect Back=new Rect(1364,817,192,54);
+        public static readonly Rect Quit=new Rect(810,482,180,54);
+        public static readonly Rect Stay=new Rect(610,482,180,54);
+        public static Rect Tab(int i)=>new Rect(531+i*180,0,178,74);
+        public static Rect Body(int i)=>new Rect(i==0?24:1040,80,536,462);
+        public static Rect Controller(int i)=>new Rect(i==0?15:1411,269,174,44);
+        public static Rect Stamp(int i)=>new Rect(i==0?394:1036,478,170,48);
+        public static Rect More(int i)=>new Rect(596+784*i,606,150,40);
+        public static Rect Arrow(int dir)=>new Rect(dir<0?558:992,351,50,96);
+        public static Rect Portrait(int i,int count)=>new Rect(800-count*62+8+i*124,350,108,108);
+
         public StrategyPlan Active { get; private set; }
-        public StrategyPlan Draft { get; private set; }
         public bool Visible { get; private set; }
-        public int Focus { get; private set; }
-        StrategyPlan alternate;
-        Vector2 previous;
+        public bool Home { get; private set; }
+        public Mode Current { get; private set; }
+        public bool Platforms { get; private set; }
+        public int Seat { get; private set; }
+        public bool AskExit { get; private set; }
+        public bool ExitFocused { get; private set; }
+        public bool ExitRequested { get; private set; }
+        public readonly Role[] Roles=new Role[2];
+        public readonly Strategy[] Bots=new Strategy[2];
+        public readonly bool[] Locked=new bool[2];
+        public readonly int[] Page=new int[2];
+        readonly List<Role> roster=new List<Role>();
+        int lastLocked;
+        Vector2 exitPointer;
+        public bool Ready=>Locked[0] && Locked[1];
+        public bool CanSwitch(int i)=>!Locked[i] && (Current==Mode.Watch || i==1 && Current==Mode.Duel);
+        public bool Fixed(int i)=>Current!=Mode.Training && Bots[i]?.FixedRole!=null;
+        public int StartIndex=>Mathf.Clamp(roster.IndexOf(Roles[Seat])-1,0,Mathf.Max(0,roster.Count-3));
+        public int Count=>Mathf.Min(3,roster.Count);
+        public Role Tile(int n)=>roster[StartIndex+n];
 
-        public static Rect Area(int i)
+        public void Open(bool home,Role one,Role two,bool training,bool platforms,int seat=0)
         {
-            if(i==Mode) return new Rect(340,224,920,64);
-            if(i<=SecondRole) return new Rect(i<=FirstRole?340:842,i%2==1?382:482,418,76);
-            return new Rect(i==Ordinary?340:i==Cancel?818:1008,670,i==Ordinary?264:i==Cancel?166:252,60);
-        }
-
-        public void Open(Vector2 pointer)
-        {
-            Draft=Active ?? StrategyPlan.Watch();
-            alternate=Draft.Spectating?StrategyPlan.Challenge():StrategyPlan.Watch();
-            Focus=Start;
+            roster.Clear();
+            var id=Role.Val;
+            do {roster.Add(id); id=Roster.Next(id);} while(id!=Role.Val);
+            Roles[0]=Active?.First??one;
+            Roles[1]=Active?.Second??two;
+            Bots[0]=Active?.Left;
+            Bots[1]=Active?.Right??Strategies.Computer;
+            Current=training?Mode.Training:Active?.Spectating==true?Mode.Watch:Mode.Duel;
+            Platforms=platforms;
+            Home=home;
+            Seat=seat;
+            Locked[0]=Locked[1]=AskExit=ExitRequested=false;
+            Page[0]=Page[1]=0;
             Visible=true;
-            previous=pointer;
         }
 
-        public bool Enabled(int i)
+        public string Operator(int i)
         {
-            switch(i)
+            if(Current==Mode.Training && i==1)return "训练木桩";
+            return Bots[i]?.Name??"玩家";
+        }
+
+        void SwitchMode(Mode next)
+        {
+            if(next==Current)return;
+            Current=next;
+            Locked[0]=Locked[1]=false;
+            Seat=0;
+            Bots[0]=next==Mode.Watch?Strategies.Computer:null;
+            if(next==Mode.Training)Bots[1]=Strategies.Computer;
+        }
+
+        void ControllerStep(int seat,int step)
+        {
+            if(!CanSwitch(seat))return;
+            Seat=seat;
+            var list=Operators;
+            int i=0;
+            while(i<list.Count && list[i]!=Bots[seat])i++;
+            var bot=Bots[seat]=list[(i+list.Count+step)%list.Count];
+            if(bot.FixedRole.HasValue)Pick(bot.FixedRole.Value,true);
+        }
+
+        void Pick(Role role,bool forced=false)
+        {
+            if(Locked[Seat] || !forced && Fixed(Seat))return;
+            if(Roles[Seat]!=role)Page[Seat]=0;
+            Roles[Seat]=role;
+        }
+
+        public void StepRole(int delta)
+        {
+            int n=roster.Count;
+            Pick(roster[(roster.IndexOf(Roles[Seat])+n+delta)%n]);
+        }
+
+        void Toggle(int seat)
+        {
+            if(Locked[seat])
             {
-                case FirstBot: return Draft.Spectating;
-                case FirstRole: return Draft.Left?.FixedRole==null;
-                case SecondRole: return Draft.Right.FixedRole==null;
-                case Ordinary: return Active!=null;
-                default: return true;
+                Locked[seat]=false;
+                Seat=seat;
+                return;
             }
+            Locked[seat]=true;
+            lastLocked=seat;
+            Seat=Locked[1-seat]?seat:1-seat;
         }
 
-        static Strategy Cycle(Strategy current,int step)
+        void Cancel()
         {
-            var list=Strategies.All;
-            for(int i=0;i<list.Count;i++)
-                if(list[i]==current) return list[(i+list.Count+step)%list.Count];
-            return list[0];
+            if(Locked[0] || Locked[1])
+                Toggle(Ready?lastLocked:Locked[0]?0:1);
+            else if(Home){AskExit=true; ExitFocused=false;}
+            else Visible=false;
         }
 
-        static Role Cycle(Role current,int step)
-        {
-            if(step>0) return Roster.Next(current);
-            var r=current;
-            while(Roster.Next(r)!=current) r=Roster.Next(r);
-            return r;
-        }
-
-        void Change(int i,int step)
-        {
-            var d=Draft;
-            if(i==Mode) { (Draft,alternate)=(alternate,Draft); return; }
-            Draft=new StrategyPlan(i==FirstBot?Cycle(d.Left,step):d.Left,
-                i==FirstRole?Cycle(d.First,step):d.First,
-                i==SecondBot?Cycle(d.Right,step):d.Right,
-                i==SecondRole?Cycle(d.Second,step):d.Second);
-        }
-
+        static readonly KeyCode[] Controls={KeyCode.Escape,KeyCode.Return,KeyCode.KeypadEnter,KeyCode.Space,
+            KeyCode.Tab,KeyCode.LeftArrow,KeyCode.RightArrow,KeyCode.A,KeyCode.D,KeyCode.UpArrow,KeyCode.DownArrow,
+            KeyCode.Q,KeyCode.E,KeyCode.PageUp,KeyCode.PageDown,KeyCode.F7,KeyCode.Backspace};
         public bool Poll(Vector2 pointer)
         {
-            KeyCode k=KeyCode.None;
-            if(Input.GetKeyDown(KeyCode.Escape)) k=KeyCode.Escape;
-            else if(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) k=KeyCode.Return;
-            else if(Input.GetKeyDown(KeyCode.UpArrow)) k=KeyCode.UpArrow;
-            else if(Input.GetKeyDown(KeyCode.DownArrow)) k=KeyCode.DownArrow;
-            else if(Input.GetKeyDown(KeyCode.LeftArrow)) k=KeyCode.LeftArrow;
-            else if(Input.GetKeyDown(KeyCode.RightArrow)) k=KeyCode.RightArrow;
-            return Handle(k,pointer,Input.GetMouseButtonDown(0));
+            foreach(var k in Controls)
+                if(Input.GetKeyDown(k))return Handle(k,pointer,false);
+            return Handle(KeyCode.None,pointer,Input.GetMouseButtonDown(0));
         }
 
-        // True only when the runner should start a fresh match.
-        public bool Handle(KeyCode k,Vector2 pointer,bool click)
+        public bool Handle(KeyCode key,Vector2 pointer,bool click)
         {
-            if(!Visible) return false;
-            if(k==KeyCode.Escape) { Visible=false; return false; }
-            if(click || pointer!=previous)
+            if(!Visible)return false;
+            bool confirm=key==KeyCode.Return || key==KeyCode.KeypadEnter || key==KeyCode.Space;
+            if(AskExit)
             {
-                previous=pointer;
-                int hit=-1;
-                for(int i=0;i<=Start;i++)
-                    if(Enabled(i) && Area(i).Contains(pointer)){hit=i;break;}
-                if(hit>=0) Focus=hit;
-                else if(click) return false;
-            }
-            if(!click && (k==KeyCode.UpArrow || k==KeyCode.DownArrow))
-            {
-                int step=k==KeyCode.UpArrow?-1:1;
-                do Focus=(Focus+step+Start+1)%(Start+1); while(!Enabled(Focus));
+                if(pointer!=exitPointer)
+                {
+                    exitPointer=pointer;
+                    if(Stay.Contains(pointer) || Quit.Contains(pointer))ExitFocused=Quit.Contains(pointer);
+                }
+                if(key==KeyCode.LeftArrow || key==KeyCode.A)ExitFocused=false;
+                if(key==KeyCode.RightArrow || key==KeyCode.D)ExitFocused=true;
+                if(click && Quit.Contains(pointer) || confirm && ExitFocused)ExitRequested=true;
+                else if(key==KeyCode.Escape || key==KeyCode.Backspace || confirm || click && Stay.Contains(pointer))AskExit=false;
                 return false;
             }
-            bool left=k==KeyCode.LeftArrow, right=k==KeyCode.RightArrow;
-            if(!click && !left && !right && k!=KeyCode.Return && k!=KeyCode.KeypadEnter) return false;
-            if(Focus<=SecondRole)
+            if(key==KeyCode.Escape || key==KeyCode.Backspace || click && Back.Contains(pointer))
             {
-                bool previousChoice=click?pointer.x<Area(Focus).center.x:left;
-                if(Focus!=Mode || (!click && !left && !right) || Draft.Spectating!=previousChoice)
-                    Change(Focus,previousChoice?-1:1);
+                Cancel();
+                exitPointer=pointer;
                 return false;
             }
-            if(!click && (left || right))
+            if(confirm || click && Start.Contains(pointer))
             {
-                int step=left?-1:1;
-                do Focus=Ordinary+(Focus-Ordinary+step+3)%3; while(!Enabled(Focus));
-                return false;
+                if(!Ready){ Toggle(Seat); return false; }
+                var bot=Current==Mode.Watch || Current==Mode.Duel && Bots[1]!=Strategies.Computer;
+                Active=bot?new StrategyPlan(Bots[0],Roles[0],Bots[1],Roles[1]):null;
+                Visible=false;
+                return true;
             }
-            Visible=false;
-            if(Focus==Cancel) return false;
-            Active=Focus==Ordinary?null:Draft;
-            return true;
+            if(key==KeyCode.Tab) { Seat=1-Seat; Locked[Seat]=false; }
+            if(key==KeyCode.Q || key==KeyCode.E)SwitchMode((Mode)(((int)Current+(key==KeyCode.Q?2:1))%3));
+            if(key==KeyCode.F7 || click && Arena.Contains(pointer))Platforms=!Platforms;
+            if(key==KeyCode.UpArrow || key==KeyCode.DownArrow)ControllerStep(Seat,key==KeyCode.UpArrow?-1:1);
+            if(key==KeyCode.LeftArrow || key==KeyCode.A || click && Arrow(-1).Contains(pointer))StepRole(-1);
+            if(key==KeyCode.RightArrow || key==KeyCode.D || click && Arrow(1).Contains(pointer))StepRole(1);
+            if(key==KeyCode.PageUp || key==KeyCode.PageDown)
+                TurnPage(Seat,key==KeyCode.PageUp?-1:1);
+            if(!click)return false;
+            for(int i=0;i<3;i++)if(Tab(i).Contains(pointer)){SwitchMode((Mode)i);return false;}
+            for(int i=0;i<2;i++)
+            {
+                if(More(i).Contains(pointer)){TurnPage(i,pointer.x<More(i).center.x?-1:1);return false;}
+                if(Stamp(i).Contains(pointer)){Toggle(i);return false;}
+                if(Controller(i).Contains(pointer) && CanSwitch(i))
+                {
+                    ControllerStep(i,pointer.x<Controller(i).center.x?-1:1);
+                    return false;
+                }
+                if(Body(i).Contains(pointer))
+                {
+                    Seat=i;
+                    Locked[i]=false;
+                    return false;
+                }
+            }
+            for(int i=0;i<Count;i++)
+                if(Portrait(i,Count).Contains(pointer)){Pick(Tile(i));break;}
+            return false;
         }
 
-        // Used by exports and smoke tests. Replay seats carry the same identity
-        // as a confirmed menu selection, independently of the current screen side.
+        void TurnPage(int i,int delta)
+        {
+            int count=SelectionGuide.For(Roles[i]).Pages;
+            Page[i]=(Page[i]+delta+count)%count;
+        }
+
         internal void SetLineup(StrategyPlan plan)
         {
             Active=plan;
-            Visible=false;
+            Visible=AskExit=ExitRequested=false;
         }
-
-        public void Leave() => SetLineup(null);
+        public void Leave()=>SetLineup(null);
     }
 }

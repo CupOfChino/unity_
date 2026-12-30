@@ -39,7 +39,8 @@
 | [MoveBook.cs](Assets/Duel/Core/MoveBook.cs) | 起手、后续分支、前摇、生效时长、总帧、攻击距离、前移、伤害倍率、拼刀值、击退距离、抛起高度及持续帧数。Skill 的数值和 Table 下标一一对应 |
 | [Sparring.cs](Assets/Duel/Core/Sparring.cs) | 电脑只通过按键参与。使用确定的种子和前一帧状态作决策。若要从中途恢复电脑自主思考，还须保存 Sparring 的内部状态 |
 | [Strategies.cs](Assets/Duel/Core/Strategies.cs) 与 [WhiteDragon.cs](Assets/Duel/Core/WhiteDragon.cs) | 策略接口、注册表、角色限制和瓦伦希娜示例。按[策略接入指南](Docs/AddingStrategies.md)新增脚本 |
-| [StrategyMenu.cs](Assets/Duel/Runtime/StrategyMenu.cs) 与 [StrategyPanel.cs](Assets/Duel/Runtime/StrategyPanel.cs) | 观战与挑战的阵容草稿、键鼠选择、双方按键显示。策略和键位设置均从暂停菜单进入 |
+| [StrategyMenu.cs](Assets/Duel/Runtime/StrategyMenu.cs) 与 [StrategyPanel.cs](Assets/Duel/Runtime/StrategyPanel.cs) | 启动、暂停和结算共用选角页。控制两席预览、锁定和最终确认，提交前不得影响当前录像或推进战斗 |
+| [SelectionGuide.cs](Assets/Duel/Runtime/SelectionGuide.cs) | 两项特性和每页四招。内置角色随招式改动同步核对，新增角色卡从角色配置读取。展示按键经过 DuelBindings.Hint |
 | [DuelHudOperators.cs](Assets/Duel/Runtime/DuelHudOperators.cs) | 从策略的 Portrait 查找操作者头像，分别为两席缓存金边和红边图。按世界坐标跟踪，渲染不参与判定 |
 | [DuelBindings.cs](Assets/Duel/Runtime/DuelBindings.cs) 与 [BindingMenu.cs](Assets/Duel/Runtime/BindingMenu.cs) | 21 个操作的单键映射、旧布局迁移、冲突交换和暂停菜单。Esc 固定保留，确认保存后写入本机 PlayerPrefs |
 | [DuelRunner.cs](Assets/Duel/Runtime/DuelRunner.cs) | 把键盘输入转换成逻辑动作，驱动 60 Hz 固定步进、模式切换、双人输入记录、回放和独立程序自动检查 |
@@ -109,7 +110,7 @@
 - 处置与葬礼成功起手扣 3 颗能量豆和 20 体力，被打断、被挡、打空、漏按都不退还，体力不足无法起手时不扣能量豆。复测处置在墙角两边的命中前穿身、回刺和引爆。处置从发动到首刀出手前为 100 级抗打断，使用实际 Wind 与 Age 计算。检查同帧承击、同按和中途补 W、停顿、致命伤和出刀帧。固定 12 帧的 `Technique.OpeningArmorFrames` 只供 DUL3 至 DUL8 录像使用。
 - 复测三套大招从场地两端向上或向下接近，留出前闪绕背机会。处置与葬礼每拍拼一次，格挡或拼刀后 `SuperLink` 记录防守方式，不能伪造 `Confirm`。按 J 用下一拍自己的位移，漏按不自动续。核对完美格挡无伤、普通格挡每刀削血扣体力、热键提示和语音。狂乱保持自动续段，末刀打出硬直后按剩余收招时间同步，格挡、拼刀和挥空均不得延长。检查戴面和摘面的望沿武器方向排列，未显形时隐藏。
 - 维吉里乌斯常态「后 + J」在不足 3 颗时仍走我将开拓道路，攒满后优先发动血之洗礼并扣掉 3 颗。变身特写中不跨帧缓存招式。结束时保留生命、护盾和禁盾状态，返还 1.5 颗，前 600 个有效帧回气翻倍。核对命中停顿与特写不计时，旧录像回气倍率不衰减。再次攒满 3 颗、体力足够时同指令走葬礼，首击命中、被挡或拼刀后逐拍再按四次 J。复测特写时双方同时放招、普通 J 与 J → K 的共用起手、望血斩第二拍点按与长按、流血转盲血和镜像对战。
-- 角色包改动要验证 F4 / F5 分别轮换、镜像对战、F2 后 F6 带 3 颗能量豆重开、F3 回放。自动检查从工程根目录运行时也会试加载工具目录里的第三角色，正常启动不装入测试样例。
+- 角色包改动要验证选角页滚动至新角色、F4 / F5 分别打开预览、镜像对战、F2 后 F6 带 3 颗能量豆重开、F3 回放。自动检查从工程根目录运行时也会试加载工具目录里的扩展角色，正常启动不装入测试样例。
 
 ## 调整步频和残影
 
@@ -146,13 +147,13 @@
 
 ## 验证与交付
 
-- [八角笼](Octagon/README.md)从 Octagon/参赛区读取可信的本机 C#。第三届每人三角色共用 20 分钟，从收到题目起自计，只向选手提供 `Tools/New-EntrantKit.ps1` 白名单导出的个人包。每包需单独解压核验，检查有无混入 Git、旧稿、战报、编译输出或其他作者资料。所有脚本统一延迟 12 帧查看对手。旧稿、赛果归档后停用，回放只保留展示名字与头像的映射。
+- [八角笼](Octagon/README.md)从 Octagon/参赛区读取可信的本机 C#。第三届每人三角色共用 20 分钟，从收到题目起自计，只向选手提供 `Tools/New-EntrantKit.ps1` 白名单导出的个人包。每包需单独解压核验，检查有无混入 Git、旧稿、战报、编译输出或其他作者资料。所有脚本统一延迟 12 帧查看对手。旧稿、赛果归档后停用，回放只保留展示名字与头像的映射。用户指定保留为本机挑战席的稿件，按[本机挑战席](Docs/AddingStrategies.md#本机挑战席)单独接入，禁止混入公开仓库或发题包。
 - 更改赛制或回放时，构建独立版后运行 `pwsh -NoProfile -File Tools/Test-Cup.ps1 -Player`。测试使用临时样本，覆盖两区编译隔离、八种场景与席位组合、双角色 96 局、三角色 216 局及角色配对分布、拒绝无效文件名、超时平局和独立版终局核对。验收后清理 Logs/CupChecks。
 - 独立版 `-duelWatch <目录>` 按 DUL2 至 DUL9 和 lineups.tsv 逐局播放，可用 `-duelRound 2` 从第二场开始。完整比赛后追加 90 帧双方松键。用 `-batchmode -nographics -duelWatchCheck <目录>` 检查所有场次，日志按序输出血量和帧数，错误退出码为 64。录屏也可直接读取这两份文件。未知操作者按合法文件名显示，不在播放器中执行脚本或查找外部资源。 对照每份战报的首席局生命与帧数，验证两届归档的 4 和 48 段 DUL2 录像，不要改旧文件头。
 
 - 在工程根目录执行 `./Tools/Verify-Resources.ps1`，使用 Git 核对清单内每个文件的字节内容。
 - Unity 菜单 **Duel → Run combat checks** 由 DuelEditor.Check 调用 [BindingChecks.cs](Assets/Duel/Editor/BindingChecks.cs) 检查键位。人工复测时先打一段连招，交换两个攻击键并取消。再交换并保存，先回看本局，再试双键连招。重启后确认键位仍生效，最后恢复默认并保存。
-- [StrategyChecks.cs](Assets/Duel/Editor/StrategyChecks.cs) 检查双方固定 12 帧的对手信息延迟、重开历史、选择、取消、左右视角、镜像和重演。改动输入流程时从带 3 颗能量豆的训练切到策略观战，检查能量豆归零、R 自动重开和 F3 回放。再试「亲自挑战」下玩家控制左方，回普通对战后确认键位和阵容不变。
+- [StrategyChecks.cs](Assets/Duel/Editor/StrategyChecks.cs) 检查双方固定 12 帧的对手信息延迟、重开历史、选择、取消、左右视角、镜像和重演。改动输入流程时从带 3 颗能量豆的训练切到策略观战，检查能量豆归零、R 自动重开和 F3 回放。再试「人机对战」下玩家控制左方，切换 2P 的通用和专属策略。程序自检会依次截取选角、锁定、镜像训练、观战和测试卡，另检查中途取消仍可重演原局。
 - 脚本对局统一通过 `StrategyViews.Read` 获取双方视角，首帧为 0，停顿和特写继续逐帧写入，菜单暂停不写入。严禁给回放按键再加延迟。复盘要区分原稿、临时策略对照和角色数值实验，单一作者组合的胜率不足以判断角色平衡。
 - 独立版 smoke 的 `operators`、`operatorMenu`、`operatorReplay`、`operatorSwap`、`operatorFish` 和 `operatorFishLeft` 用于核对头像、换边、空中位置与同角色识别。回放从按键恢复，不能重新调用策略。
 - [CardChecks.cs](Assets/Duel/Editor/CardChecks.cs) 用旧版角色包和 [JSON 样例](Tools/FighterExample.json) 检查属性继承、倍率、派生、非法配置和角色之间的隔离。测试只编译角色定义，避免占用实际角色 ID。

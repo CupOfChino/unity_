@@ -42,3 +42,7 @@ sysinfo.txt
 crashlytics-build.properties
 .DS_Store
 Thumbs.db
+/Assets/Duel/Runtime/LocalOperators/
+/Assets/Duel/Runtime/LocalOperators.meta
+/Assets/Duel/Core/LocalOperators/
+/Assets/Duel/Core/LocalOperators.meta
