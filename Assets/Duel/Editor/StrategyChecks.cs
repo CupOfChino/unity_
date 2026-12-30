@@ -108,6 +108,22 @@ public static class StrategyChecks
             Check(!Press(KeyCode.Return) && menu.Visible && menu.Ready,"second lock only");
             return Press(KeyCode.Return) && !menu.Visible;
         }
+        // A checkout without the judge's archive must still offer one Boss per role.
+        var defenders=new System.Collections.Generic.HashSet<Role>();
+        foreach(var boss in Strategies.Bosses)
+        {
+            menu=new StrategyMenu();
+            Open(true);
+            Press(KeyCode.Tab);
+            for(int n=0;n<StrategyMenu.Operators.Count && menu.Bots[1]!=boss;n++)
+                Press(KeyCode.DownArrow);
+            Check(menu.Bots[1]==boss && menu.Fixed(1) && !menu.Advanced(1) &&
+                menu.Roles[1]==boss.FixedRole && defenders.Add(menu.Roles[1]),"select a unique P2 Boss");
+            Check(Go() && menu.Active!=null && !menu.Active.Spectating && menu.Active.Right==boss,
+                "start a human challenge");
+        }
+        Check(defenders.SetEquals(new[]{Role.Val,Role.Verg,Role.Rien}),"bundled Boss roster");
+        menu=new StrategyMenu();
         Check(!StrategyMenu.Entry.Overlaps(BindingMenu.Entry),"pause entries");
         Open(true);
         Check(menu.Current==StrategyMenu.Mode.Duel && menu.Seat==0 && menu.Count==3,"home seats");

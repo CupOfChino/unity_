@@ -45,9 +45,11 @@ new Strategy("示范", Role.Verg, () => new ExampleStrategy()),
 
 联赛的三位守擂者和公开高级陪练在 [Benchmarks.cs](../Assets/Duel/Core/Training/Benchmarks.cs) 分开注册。公开训练稿保存在同目录，发题工具逐个列出文件。公开稿来自第三届 Boss 挑战赛的猫猫瓦、猫猫里恩和大肥鱼维导，沿用 DUL9 条件和决策。维导陪练版去掉了自由训练中直接松键的限制。原始封稿不动。
 
-在有本机封稿的机器上运行 `pwsh -File Tools/Install-BossRoster.ps1`。默认取本机 `Octagon/归档/第三届Boss挑战赛/封稿`，也可以用 `-Archive` 指定含封稿目录的赛事根目录。工具校验三份小 Dot 稿件指纹，只调整命名空间和 DUL9 文件编译开关。守擂稿与注册表存于 Git 忽略的 `Assets/Duel/Core/LocalOperators/Boss/`。裁判重新编译即生效，游戏须重新构建。未部署私稿时，公共版本保留高级陪练，比赛仅打正赛。更新阵容应同步裁判编译清单、发题白名单、回放头像、联赛校验和说明。
+拉取工程后，Unity 和正式裁判直接编译[三份小 Dot 守擂稿与注册表](../Assets/Duel/Core/LocalOperators/Boss/)，无需另行安装或取得旧赛档案。在「人机对战」切换 2P 操作者即可挑战，旧版独立客户端需重新构建。参赛包、公开练习包和样例赛均不加载守擂稿。
 
-[选角菜单](../Assets/Duel/Runtime/StrategyMenu.cs)先复制公共策略列表，再通过可选的 `AddLocal` 注册本机挑战席。此处只编译已审核的可信脚本。把本机确定启用的策略放在 `Assets/Duel/Core/LocalOperators/`，将注册代码放在 `Assets/Duel/Runtime/LocalOperators/`。这两个目录及其 Unity 元数据不入库。没有私有文件时，Unity 仍可直接编译公共名单。
+维护者有原始封稿时，可运行 `pwsh -File Tools/Install-BossRoster.ps1` 复核。默认从本机 `Octagon/归档/第三届Boss挑战赛/封稿` 取稿，也可以用 `-Archive` 指定含封稿目录的赛事根目录。工具先校验原稿指纹，再调整命名空间、DUL9 编译开关和空白格式。遇到本地逻辑不同的版本会停止。更新阵容时同步裁判编译清单、回放头像、联赛校验和说明。
+
+[选角菜单](../Assets/Duel/Runtime/StrategyMenu.cs)先复制公共策略列表，再通过可选的 `AddLocal` 注册本机挑战席。此处只编译已审核的可信脚本。把本机确定启用的策略放在 `Assets/Duel/Core/LocalOperators/`，将注册代码放在 `Assets/Duel/Runtime/LocalOperators/`。除固定守擂阵容和所需 Unity 元数据，个人扩展继续由 Git 忽略。
 
 ```csharp
 namespace Duel.View

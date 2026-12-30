@@ -1,5 +1,5 @@
-# Rebuild the private, frozen lineup from the audited tournament archive.
-# Source files stay outside the public training set and the contestant exporter.
+# Optional maintainer tool. The frozen lineup already ships in the repository.
+# Verify the original archive before normalizing files for Git.
 param([string]$Archive)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -9,6 +9,9 @@ $hashes = @{
     DotBossVal  = 'BD8774C3EC897A4B279EE7A2A25BF9B68238800A757832D31131BE119081ACEC'
     DotBossVerg = 'B053F4CB3C7A6B8C477090CA6488A1EE49F2057D6CA48F56CC2445CDBB73B012'
     DotBossRien = '620207A1D4E58DBC4F9422A2FB70F2362E486B9F694E0ABB1DAF2BCD259DABBA'
+}
+function ConvertTo-RosterSource([string]$Text) {
+    return ($Text -replace '\r\n?', "`n" -replace '(?m)[ \t]+$', '').TrimEnd() + "`n"
 }
 $files = @{}
 foreach ($id in $hashes.Keys) {
@@ -31,14 +34,18 @@ namespace Duel.Core
     }
 }
 '@
-foreach ($id in $files.Keys) {
+foreach ($id in @($files.Keys)) {
     $path = Join-Path $dest "$id.cs"
-    if ((Test-Path -LiteralPath $path) -and [IO.File]::ReadAllText($path) -cne $files[$id]) {
+    $files[$id] = ConvertTo-RosterSource $files[$id]
+    if ((Test-Path -LiteralPath $path) -and (ConvertTo-RosterSource ([IO.File]::ReadAllText($path))) -cne $files[$id]) {
         throw "本机已有其他版本，请先核对 $path"
     }
 }
 [IO.Directory]::CreateDirectory($dest) | Out-Null
 foreach ($id in $files.Keys) {
-    [IO.File]::WriteAllText((Join-Path $dest "$id.cs"),$files[$id],[Text.UTF8Encoding]::new($false))
+    $path = Join-Path $dest "$id.cs"
+    if (!(Test-Path -LiteralPath $path) -or [IO.File]::ReadAllText($path) -cne $files[$id]) {
+        [IO.File]::WriteAllText($path,$files[$id],[Text.UTF8Encoding]::new($false))
+    }
 }
-Write-Output "已核对并安装三位本机 Boss  $dest"
+Write-Output "已按原始封稿核对三位守擂 Boss  $dest"

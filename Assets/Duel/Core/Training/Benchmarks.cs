@@ -5,8 +5,8 @@ namespace Duel.Core
 {
     public static partial class Strategies
     {
-        // Only the three training scripts are public. The optional local lineup
-        // implements AddBosses in the judge's copy of the game.
+        // The game and judge include the defenders. Only the three trainers
+        // are exported in entrant kits and used for the training menu.
         public static readonly IReadOnlyList<Strategy> Advanced=Array.AsReadOnly(new[] {
             new Strategy("猫猫",Role.Val,()=>new Training.CatTrainerVal(),"Cat"),
             new Strategy("大肥鱼",Role.Verg,()=>new Training.FishTrainerVerg(),"Fish"),

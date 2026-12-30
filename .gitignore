@@ -19,6 +19,7 @@
 /Octagon/*.cs
 /Octagon/*.cs.meta
 /Octagon/.cup-running
+# Six historical handouts are tracked individually. Ignore all new exports and archives.
 /Octagon/归档/
 /Octagon/发题/
 /Octagon/参赛区/*.cs
@@ -45,5 +46,16 @@ crashlytics-build.properties
 Thumbs.db
 /Assets/Duel/Runtime/LocalOperators/
 /Assets/Duel/Runtime/LocalOperators.meta
-/Assets/Duel/Core/LocalOperators/
-/Assets/Duel/Core/LocalOperators.meta
+# Only the approved title defenders ship with the game.
+/Assets/Duel/Core/LocalOperators/*
+!/Assets/Duel/Core/LocalOperators/Boss.meta
+!/Assets/Duel/Core/LocalOperators/Boss/
+/Assets/Duel/Core/LocalOperators/Boss/*
+!/Assets/Duel/Core/LocalOperators/Boss/Lineup.cs
+!/Assets/Duel/Core/LocalOperators/Boss/Lineup.cs.meta
+!/Assets/Duel/Core/LocalOperators/Boss/DotBossVal.cs
+!/Assets/Duel/Core/LocalOperators/Boss/DotBossVal.cs.meta
+!/Assets/Duel/Core/LocalOperators/Boss/DotBossVerg.cs
+!/Assets/Duel/Core/LocalOperators/Boss/DotBossVerg.cs.meta
+!/Assets/Duel/Core/LocalOperators/Boss/DotBossRien.cs
+!/Assets/Duel/Core/LocalOperators/Boss/DotBossRien.cs.meta
