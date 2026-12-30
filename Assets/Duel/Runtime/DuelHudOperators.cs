@@ -14,7 +14,7 @@ namespace Duel.View
         Texture2D SelectionPortrait(StrategyMenu m,int seat)
         {
             var bot=m.Bots[seat];
-            bool dummy=m.Current==StrategyMenu.Mode.Training && seat==1;
+            bool dummy=m.Dummy(seat);
             if(!dummy && Portrait(bot,seat==0) is Texture2D face)return face;
             string id=dummy?"dummy":bot==null?"player":bot==Strategies.Practice?"practice":
                 bot==Strategies.Dragon?"dragon":"cpu";

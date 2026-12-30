@@ -200,7 +200,7 @@ namespace Duel.Core
         }
     }
 
-    public static class Strategies
+    public static partial class Strategies
     {
         public static readonly Strategy Dragon=new Strategy("白龙娘",Role.Val,()=>new WhiteDragon());
         public static readonly Strategy Computer=new Strategy("原版电脑",null,()=>new Sparring(731));

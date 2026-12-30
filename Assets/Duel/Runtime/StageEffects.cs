@@ -55,7 +55,7 @@ namespace Duel.View
         {
             var p=particles[slot];
             slot=(slot+1)%particles.Length;
-            if(p.ghost!=null) p.renderer.sharedMaterial=regular;
+            if(p.renderer.sharedMaterial!=regular) p.renderer.sharedMaterial=regular;
             p.linearFade=false;
             p.frames=null; p.native=null; p.ghost=null; p.follow=bladeOwner;
             p.face=face; p.x=x; p.y=y+bladeY; p.growth=p.dx=p.dy=p.angle=0;

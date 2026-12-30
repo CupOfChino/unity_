@@ -21,6 +21,7 @@ public static class DuelEditor
         Duel.View.Stage.VerifyHeart();
         Duel.View.Stage.VerifyRienAudio();
         Duel.View.Stage.VerifyRienTrails();
+        Duel.View.Stage.VerifySteel();
         foreach(Duel.Core.Role role in Enum.GetValues(typeof(Duel.Core.Role)))
         {
             var face=Resources.Load<Texture2D>("Duel/Portraits/"+role);

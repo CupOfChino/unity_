@@ -53,9 +53,10 @@ function start(league=new League()){
     return send({ok:true})
    }
    if(o.op==='watch'){
-    const dir=league.results(s)
+    const dir=o.boss?join(league.results(s),'Boss'):league.results(s)
+    const data=o.boss?s.result.boss:s.result
     check(fs.existsSync(player),'未找到 Windows 独立版播放器')
-    check(Number.isSafeInteger(o.round)&&o.round>0&&s.result.rows.some(r=>r.replay===o.round),'录像号无效')
+    check(Number.isSafeInteger(o.round)&&o.round>0&&data?.rows.some(r=>r.replay===o.round),'录像号无效')
     launch(player,['-duelWatch',dir,'-duelRound',String(o.round)])
     return send({ok:true})
    }

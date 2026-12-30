@@ -1,4 +1,5 @@
 using Duel.Core;
+using Duel.Core.Training;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,6 +16,11 @@ namespace Entrant
         static readonly Player CpuVal = new("普通电脑·瓦", Role.Val, () => new Sparring(731));
         static readonly Player CpuRien = new("普通电脑·里恩", Role.Rien, () => new Sparring(731));
         static readonly Player CpuVerg = new("普通电脑·维", Role.Verg, () => new Sparring(731));
+        static readonly Player[] Advanced = {
+            new("猫猫·瓦", Role.Val, () => new CatTrainerVal()),
+            new("大肥鱼·维", Role.Verg, () => new FishTrainerVerg()),
+            new("猫猫·里恩", Role.Rien, () => new CatTrainerRien())
+        };
 
         static List<Player> Entries()
         {
@@ -99,7 +105,12 @@ namespace Entrant
                     if (!demo) Test(me, CpuVal);
                     Test(me, CpuVerg);
                     Test(me, CpuRien);
-                    if (!demo) Test(me, Dragon);
+                    if (!demo)
+                    {
+                        Test(me, Dragon);
+                        Console.WriteLine("高级陪练    | 平台边缘 | 平台四分 | 平地边缘 | 平地四分 | 总计");
+                        foreach(var trainer in Advanced) Test(me,trainer);
+                    }
                 }
                 return 0;
             }

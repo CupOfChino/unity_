@@ -78,8 +78,9 @@ namespace Duel.View
         }
         readonly PoseSample[] snapshots=new PoseSample[2];
 
-        PoseSample Appearance(Fighter f,bool bind,bool touching)
+        PoseSample Appearance(int seat,Fighter f,bool bind,bool touching)
         {
+            if(HeldAtSteel(seat,f))return ContactPose(seat,f);
             if(f.IsRien)return RienBody(f,bind);
             if(!bind && (f.Mode==Motion.Idle || f.Mode==Motion.Walk) &&
                 (f.Airborne || f.JumpStart>0 || f.LandLag>0))
@@ -109,21 +110,21 @@ namespace Duel.View
 
         // Like the mod's SampleAttackPose, leave the *departing* pose where it was.
         // Sample per combat tick, even if multiple ticks occur between rendered frames.
-        void Echo(Fighter f,PoseSample pose,int life,float opacity,bool linear=false)
+        void Echo(int seat,Fighter f,PoseSample pose,int life,float opacity,bool linear=false)
         {
             var p=New(f.X,f.Y,pose.flip?-1:1,-1,life);
             p.ghost=pose.sprite;
             p.angle=Lean(f);
             p.linearFade=linear;
             p.renderer.sharedMaterial=silhouette;
-            p.tint=f.ScytheEnd?new Color(.38f,.72f,1,opacity):
-                f.Kit.Rig==0?new Color(1,.25f,.43f,opacity):new Color(1,.49f,.13f,opacity);
+            p.tint=TraceTint(seat,f);
+            p.tint.a=opacity;
             Show(p);
         }
 
         void Movement(int index,Fighter now,ref Fighter previous,int tick,bool bind,bool touching)
         {
-            PoseSample prior=snapshots[index],current=Appearance(now,bind,touching);
+            PoseSample prior=snapshots[index],current=Appearance(index,now,bind,touching);
             snapshots[index]=current;
             int travel=now.X-previous.X;
             if(previous.Airborne && !now.Airborne)
@@ -155,15 +156,15 @@ namespace Duel.View
                 bool departure=now.Mode==Motion.Evade && previous.Mode!=Motion.Evade;
                 if(now.Mode==Motion.Escape && previous.Mode!=Motion.Escape)
                 {
-                    if(!escaping[index]) Echo(previous,prior,12,.48f,true);
+                    if(!escaping[index]) Echo(index,previous,prior,12,.48f,true);
                 }
-                else if(passed) Echo(previous,prior,10,.36f,true);
-                else if(branch) Echo(previous,prior,18,.61f);
-                else if(poseChange && !departure) Echo(previous,prior,8,.44f);
+                else if(passed) Echo(index,previous,prior,10,.36f,true);
+                else if(branch) Echo(index,previous,prior,18,.61f);
+                else if(poseChange && !departure && !HeldAtSteel(index,now)) Echo(index,previous,prior,8,.44f);
                 else if(quick && !departure && !now.Stunned && (now.Age%5==0 || chase && now.Age==now.Move.Wind-3))
-                    Echo(previous,prior,18,.36f,true);
+                    Echo(index,previous,prior,18,.36f,true);
                 else if(quick && now.Stunned && now.Age%3==1)
-                    Echo(previous,prior,7,.25f);
+                    Echo(index,previous,prior,7,.25f);
 
                 // Keep only the original silhouette under the silver ink stroke.
                 if(passed && now.ScytheEnd) { previous=now; return; }
@@ -173,7 +174,7 @@ namespace Duel.View
                     // step that changes sides. The target remains readable behind it.
                     Fighter middle=previous;
                     middle.X=(now.X+previous.X)/2;
-                    Echo(middle,prior,8,.62f,true);
+                    Echo(index,middle,prior,8,.62f,true);
                     Spawn("trail",middle.X,middle.Y+152,now.Direction,970,4,0,.86f,11);
                     Spawn("streak",middle.X,middle.Y+146,now.Direction,1150,8,now.Direction*4,.93f,10);
                     if(!now.IsRien)Voice.Sound(sounds["rush"],.51f);

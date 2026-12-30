@@ -136,8 +136,29 @@ public static class StrategyChecks
         Open();
         Press(KeyCode.E);
         Press(KeyCode.F7);
-        Check(menu.Current==StrategyMenu.Mode.Training && !menu.CanSwitch(1) && !menu.Platforms,"training and arena");
+        Check(menu.Current==StrategyMenu.Mode.Training && menu.CanSwitch(1) && menu.Dummy(1) && !menu.Platforms,"training and arena");
         Press(KeyCode.Tab);
+        foreach(var trainer in Strategies.Advanced)
+        {
+            Press(KeyCode.DownArrow);
+            Check(menu.Advanced(1) && menu.Bots[1]==trainer && menu.Roles[1]==trainer.FixedRole,"advanced selection");
+            var drill=Match.New(Role.Val,trainer.FixedRole.Value,true);
+            var pilot=trainer.Create();
+            var history=new StrategyViews();
+            bool acted=false;
+            for(int tick=0;tick<180 && !acted;tick++)
+            {
+                history.Read(drill,out _,out var view);
+                var key=pilot.Next(view);
+                acted=key!=Key.None;
+                Fight.Step(ref drill,Key.Right,key);
+            }
+            Check(acted,"trainer ignored training mode "+trainer.FixedRole);
+            Round(new StrategyPlan(Strategies.Computer,Role.Val,trainer,Role.Val));
+        }
+        Press(KeyCode.DownArrow);
+        Check(menu.Dummy(1) && !menu.Fixed(1),"return to training dummy");
+        Press(KeyCode.LeftArrow);
         Press(KeyCode.PageDown);
         Check(menu.Page[1]==1 && menu.Page[0]==0,"independent guide pages");
         Click(StrategyMenu.More(1));
@@ -147,6 +168,8 @@ public static class StrategyChecks
         Press(KeyCode.PageUp);
         Press(KeyCode.RightArrow);
         Check(menu.Roles[1]==Role.Rien && menu.Page[1]==0 && Go(),"training roster");
+        foreach(var boss in Strategies.Bosses)
+            Round(new StrategyPlan(boss,Role.Val,Strategies.Computer,Role.Verg),true);
 
         Open();
         Click(StrategyMenu.Tab(2));

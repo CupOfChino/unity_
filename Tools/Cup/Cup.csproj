@@ -15,6 +15,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Duel/Core/*.cs" />
+    <Compile Include="../../Assets/Duel/Core/Training/*.cs" />
+    <Compile Include="../../Assets/Duel/Core/LocalOperators/Boss/Lineup.cs;../../Assets/Duel/Core/LocalOperators/Boss/DotBossVal.cs;../../Assets/Duel/Core/LocalOperators/Boss/DotBossVerg.cs;../../Assets/Duel/Core/LocalOperators/Boss/DotBossRien.cs"
+             Condition="'$(Zone)'=='参赛区' And Exists('../../Assets/Duel/Core/LocalOperators/Boss/Lineup.cs')" />
     <Compile Include="$(SourceDir)/*.cs" />
     <EmbeddedResource Include="Report.html" LogicalName="Report" />
     <AssemblyMetadata Include="CupFolder" Value="$([System.IO.Path]::GetFullPath('$(CupFolder)'))" />

@@ -194,7 +194,7 @@ namespace Duel.Core
         static Roster()
         {
             Register(new FighterKit(Role.Val,"瓦伦希娜",0,"val",
-                "L → L → L  解鹿     ·     L → K+L → L → L  解象     ·     K → J+K → K  子弹贯穿     ·     碎影后 J → J  解兔",
+                "L → L → L  解鹿     ·     L → K+L → L → L  解象     ·     K → J+K → K  子弹贯穿     ·     闪避成功后 J → J  解兔",
                 Skill.Cut,Skill.Point,Skill.Sweep,new[] {
                     new Technique(Route.Elephant,"解象",Key.L,new[]{Skill.Sweep,Skill.Thrust,Skill.Volley,Skill.Elephant},chord:Key.K|Key.L),
                     new Technique(Route.Bullet,"子弹贯穿",Key.K,new[]{Skill.Point,Skill.Twin,Skill.Bullet},chord:Key.J|Key.K),

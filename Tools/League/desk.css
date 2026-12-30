@@ -131,6 +131,11 @@ summary{cursor:pointer;margin:12px 0;color:var(--mint)}
 .filters{margin:18px 0 4px}
 .filters select{max-width:155px}
 .report-head{margin-bottom:12px}
+.guardScores{overflow-x:auto;margin:16px 0 20px}
+.guardScores table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+.guardScores :is(th,td){padding:7px 10px;text-align:right;border-bottom:1px solid #ffffff14}
+.guardScores th:first-child{text-align:left}
+.guardScores thead{color:var(--mint);background:#ffffff08}
 #binding{border:1px solid #40463b;background:#c9f55c06;border-radius:10px;padding:12px 14px}
 #binding .bare,.boundName{color:var(--mint)}
 #binding small{display:block}

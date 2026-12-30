@@ -181,8 +181,9 @@ namespace Duel.View
             Label(bot.x+18,bot.center.y,bot.width-36,who,Fit(who,21,bot.width-38),paper,bold:true);
             if(m.Fixed(i))
             {
-                bool boss=m.Bots[i].Portrait!=null && m.Bots[i]!=Strategies.Dragon;
-                Label(bot.x,bot.yMax+10,bot.width,boss?"B O S S":"专属角色",16,tone,bold:true,serif:boss);
+                bool advanced=m.Advanced(i);
+                bool boss=!advanced && m.Bots[i].Portrait!=null && m.Bots[i]!=Strategies.Dragon;
+                Label(bot.x,bot.yMax+10,bot.width,boss?"B O S S":advanced?"高级陪练":"专属角色",16,tone,bold:true,serif:boss);
             }
 
             float left=i==0?48:1036;

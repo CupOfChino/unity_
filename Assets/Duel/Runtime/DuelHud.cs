@@ -395,7 +395,7 @@ namespace Duel.View
                 case StatusKind.Weak: return "鞭子命中时施加。每层使造成的直接伤害 −5%，最多 10 层，持续 5 秒。";
                 case StatusKind.Fragile: return "大剑命中时施加。每层使受到的直接伤害 +5%，最多 10 层，持续 5 秒。";
                 case StatusKind.Heart: return f.Role==Role.Val?"速度 +3%，防御等级 +6。":"速度 +2%，直接伤害 +10%。";
-                case StatusKind.Eye: return "闪避成功消耗 6 层，受击消耗 2 层（冷却 1 秒）。每 5 秒恢复 6 层。";
+                case StatusKind.Eye: return "完美闪避消耗 6 层，受击消耗 2 层（冷却 1 秒）。每 5 秒恢复 6 层。";
                 case StatusKind.EyeHot: return "暂时失去预知眼的闪避加成。每 5 秒恢复 10 层，回满 30 层解除过热。";
                 case StatusKind.Future: return "拼刀 +1 层，每层速度 +1%。3 / 5 层减少普通起手 1 / 2 帧，每 5 秒减 1 层。";
                 case StatusKind.Ammo: return Layout.Hint($"W + 攻击耗 1 发，倍率加 10 或 30 个百分点。长按 W {ReloadSeconds} 秒装满 5 发。");
@@ -875,7 +875,7 @@ namespace Duel.View
                 bool badge1=!m.Over && OperatorBadge(stage,m.P1,m.P2,plan?.Left,true,first.Rows.Count>0 || clear1);
                 bool badge2=!m.Over && OperatorBadge(stage,m.P2,m.P1,plan?.Right,false,second.Rows.Count>0 || clear2);
                 Panel(m.P1,true,trail1,Controller(plan?.Left,"P 1"),details,showHelp,m.Training);
-                Panel(m.P2,false,trail2,m.Training?"木 桩":Controller(plan?.Right,"C P U"),details);
+                Panel(m.P2,false,trail2,Controller(plan?.Right,m.Training?"木 桩":"C P U"),details);
                 Gem(800,68,87,brass); Gem(800,68,84,coal); Gem(800,68,76,brass); Gem(800,68,73,Hex(0x21191b));
                 Label(736,65,128,m.Training?"∞":((m.Remaining+59)/60).ToString("D2"),44,ivory,bold:true,serif:true);
                 Gem(800,104,6,gold);
@@ -911,7 +911,7 @@ namespace Duel.View
                 Box(546,715,150,1.5f,brass); Box(904,715,150,1.5f,brass);
                 Gem(534,715,7,gold); Gem(1066,715,7,gold);
                 Label(540,714,520,m.Training?"自由练习":"移动或出招开始",21,ivory,bold:true);
-                string hint=m.Training?Button(DuelAction.Dummy)+" 让木桩出刀    ·    "+Button(DuelAction.Charge)+" 满豆重开":
+                string hint=m.Training?(plan==null?Button(DuelAction.Dummy)+" 让木桩出刀":"移动或出招开始陪练")+"    ·    "+Button(DuelAction.Charge)+" 满豆重开":
                     "长按前进跑    ·    前方向 + "+Button(DuelAction.Dodge)+" 绕背";
                 hint+="    ·    "+Button(DuelAction.Arena)+(m.Platforms?" 切到平地":" 切到双平台");
                 hint+=plan!=null?"    ·    Esc 更换阵容":
@@ -961,7 +961,7 @@ namespace Duel.View
                 var branch=m.P1.Kit.Branch(m.P1.Skill);
                 var dodge=m.P1.Kit.Evasion;
                 string hint=m.P2.Protected && m.P2.Hp>0?"对手保护中    ·    拉开距离，准备下一轮交锋":
-                    m.P1.RabbitTime>0 && dodge!=null?"碎影追击    ·    "+RouteHint(dodge):
+                    m.P1.RabbitTime>0 && dodge!=null?"闪避追击    ·    "+RouteHint(dodge):
                     branch!=null && m.P1.Confirm && m.P2.CanBeChained && m.P1.ManualStep==0 &&
                         m.P1.Age<=m.P1.LinkEnd && m.P1.Stamina>=branch.Cost?
                         RouteHint(branch):

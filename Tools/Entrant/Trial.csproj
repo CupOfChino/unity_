@@ -14,6 +14,9 @@
     <Compile Include="Core/*.cs" />
     <Compile Include="样例区/Sparring.cs" />
     <Compile Include="样例区/WhiteDragon.cs" />
+    <Compile Include="样例区/CatTrainerVal.cs" />
+    <Compile Include="样例区/FishTrainerVerg.cs" />
+    <Compile Include="样例区/CatTrainerRien.cs" />
     <Compile Include="参赛区/*.cs" />
   </ItemGroup>
 </Project>

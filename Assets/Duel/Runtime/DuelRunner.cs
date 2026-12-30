@@ -114,7 +114,7 @@ namespace Duel.View
                 if(match.P1.IsRien) match.P1.R.Mask=511;
             }
             leftBot=rightBot=null;
-            if(!fromTape && !training)
+            if(!fromTape && (!training || plan!=null))
             {
                 if(plan?.Left!=null) leftBot=plan.Left.Create();
                 rightBot=(plan?.Right ?? Strategies.Computer).Create();
@@ -242,8 +242,8 @@ namespace Duel.View
                     strategies.StepRole(1);
                     return;
                 }
-                if(training && WasPressed(layout[DuelAction.Charge])) { stock=true; Begin(false); }
             }
+            if(training && WasPressed(layout[DuelAction.Charge])) { stock=true; Begin(false); }
             if(WasPressed(layout[DuelAction.Training]))
             {
                 strategies.Leave();
@@ -260,8 +260,8 @@ namespace Duel.View
             pending|=down;
             var dummy=layout[DuelAction.Dummy];
             waitForDummy=waitForDummy && IsHeld(dummy) && !WasPressed(dummy);
-            guideHeld=training && !waitForDummy && IsHeld(dummy);
-            if(training && WasPressed(dummy)) dummyAttack=true;
+            guideHeld=training && rightBot==null && !waitForDummy && IsHeld(dummy);
+            if(training && rightBot==null && WasPressed(dummy)) dummyAttack=true;
             if((held|pending)!=0 || dummyAttack) started=true;
         }
 
@@ -288,7 +288,7 @@ namespace Duel.View
             }
             else
             {
-                if(training) cpu=DummyKey();
+                if(training && rightBot==null) cpu=DummyKey();
                 else
                 {
                     views.Read(match,out var left,out var right);
@@ -397,6 +397,23 @@ namespace Duel.View
                 if(started || leftBot!=null || rightBot==null || strategies.Active==null)
                     { Debug.LogError("Local challenge lost"); Application.Quit(78); yield break; }
                 for(int n=0;n<180;n++)Advance(Key.Right);
+                OpenPicker();
+                strategies.Handle(KeyCode.E,Vector2.zero,false);
+                strategies.Handle(KeyCode.Tab,Vector2.zero,false);
+                strategies.Handle(KeyCode.DownArrow,Vector2.zero,false);
+                yield return Capture(directory,"advancedTraining");
+                if(!StartDraft()) { Debug.LogError("Trainer confirmation"); Application.Quit(79); yield break; }
+                CommitPicker();
+                stock=true; Begin(false);
+                if(!training || leftBot!=null || rightBot==null || strategies.Active?.Right!=Strategies.Advanced[0] ||
+                    match.P1.EnergyUnits!=Fight.EnergyCapacity)
+                    { Debug.LogError("Trainer lost"); Application.Quit(79); yield break; }
+                for(int n=0;n<180;n++)Advance(Key.Right);
+                var trained=match;
+                Begin(true);
+                for(int n=0;n<180;n++)Advance(0);
+                if(!match.Equals(trained)) { Debug.LogError("Trainer tape"); Application.Quit(79); yield break; }
+                stock=training=false;
                 Debug.Log("[Duel] Local operators passed: watch and challenge");
             }
             strategies.Leave();

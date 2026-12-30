@@ -133,12 +133,12 @@ public static class BindingChecks
             var keys=DuelInput.Read(reader,false);
             Check(keys.One==Key.J && keys.Two==Key.Special,"legacy input");
         }
-        foreach(byte version in new byte[]{(byte)'2',(byte)'3',(byte)'4',(byte)'5',(byte)'6',(byte)'7',(byte)'8',(byte)'9',(byte)'A'})
+        foreach(byte version in new byte[]{(byte)'2',(byte)'3',(byte)'4',(byte)'5',(byte)'6',(byte)'7',(byte)'8',(byte)'9',(byte)'A',(byte)'B'})
         {
             using var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,version,129,1,8,6}));
             Check(DuelInput.ReadWideHeader(reader,out bool legacy,out bool legacyBlood,out bool legacyScythe,
-                out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded) &&
-                seeded==(version=='A') && legacy==(version=='2') && legacyBlood==(version=='2' || version=='3') &&
+                out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,out bool legacyRabbit) &&
+                seeded==(version>='A') && legacyRabbit==(version<'B') && legacy==(version=='2') && legacyBlood==(version=='2' || version=='3') &&
                 legacyScythe==(version<'5') && legacyWeapons==(version<'6') && legacyFurioso==(version<'7') &&
                 legacyWound==(version<'8') && legacyFinales==(version<'9') && reader.BaseStream.Position==4,"DUL"+(char)version+" rules and header");
             var keys=DuelInput.Read(reader,true);
@@ -163,6 +163,6 @@ public static class BindingChecks
         var point=BindingMenu.Pointer(new Rect(100,50,1280,720),
             new Vector2(100+rect.center.x*.8f,770-rect.center.y*.8f));
         Check(rect.Contains(point),"letterboxed hit test");
-        return "21 bindings, v1/v2/v3 migration, menu, swap, rollback, reload, prompts, W hit, vertical keys, headerless/DUL2/DUL3/DUL4/DUL5/DUL6/DUL7/DUL8/DUL9/DULA and unknown tape rejection";
+        return "21 bindings, v1/v2/v3 migration, menu, swap, rollback, reload, prompts, W hit, vertical keys, headerless/DUL2/DUL3/DUL4/DUL5/DUL6/DUL7/DUL8/DUL9/DULA/DULB and unknown tape rejection";
     }
 }

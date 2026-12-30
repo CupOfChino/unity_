@@ -33,10 +33,24 @@ function Invoke-CupFixture([string]$path,[int]$count,[string[]]$options=@(),[swi
     }
     if($code) {throw "$output"}
     $header=Get-Content -LiteralPath (Join-Path $result 'inputs.bin') -AsByteStream -TotalCount 4
-    if([Text.Encoding]::ASCII.GetString([byte[]]$header) -cne 'DULA'){throw "Expected a DULA tape at $path"}
+    if([Text.Encoding]::ASCII.GetString([byte[]]$header) -cne 'DULB'){throw "Expected a DULB tape at $path"}
     $rows=@(Import-Csv -Encoding utf8 -LiteralPath (Join-Path $result 'rounds.csv'))
     $names=@(Get-Content -LiteralPath (Join-Path $result 'lineups.tsv') -Encoding utf8)
     $page=Get-Content -LiteralPath (Join-Path $result 'index.html') -Raw -Encoding utf8
+    $boss=Join-Path $result 'Boss'
+    if (!$Sample -and (Test-Path -LiteralPath "$root\Assets\Duel\Core\LocalOperators\Boss\Lineup.cs")) {
+        $guests=@(Get-ChildItem -LiteralPath "$path\参赛区" -Filter '*.cs')
+        $extra=@(Import-Csv -LiteralPath "$boss\rounds.csv")
+        $lineups=@(Get-Content -LiteralPath "$boss\lineups.tsv")
+        if($extra.Count -ne $guests.Count*24 -or $lineups.Count -ne $extra.Count -or !$page.Contains('Boss/index.html')){throw 'Missing Boss report'}
+        foreach ($guest in $guests.BaseName) {
+            foreach ($guard in 'BossDotVal','BossDotVerg','BossDotRien') {
+                $series=@($extra|Where-Object {($_.P1 -eq $guest -and $_.P2 -eq $guard) -or ($_.P2 -eq $guest -and $_.P1 -eq $guard)})
+                if($series.Count -ne 8 -or @($series|Group-Object 场地,间距,P1).Count -ne 8){throw "Wrong Boss fixture $guest / $guard"}
+            }
+        }
+        if($extra|Where-Object {$_.赛区 -ne 'Boss挑战' -or $_.抽签种子 -ne $rows[0].抽签种子 -or $_.对手信息延迟帧 -ne 12}){throw 'Boss rules or draw mismatch'}
+    } elseif(Test-Path -LiteralPath "$boss\rounds.csv"){throw 'Unexpected Boss report'}
     $step=if($options -contains '--record-both'){1}else{2}
     if($rows.Count -ne $count -or $names.Count*$step -ne $count -or $page.Contains('/*RESULTS*/')) {throw "Wrong output $path"}
     if($rows | Where-Object { $_.赛区 -ne $zone -or $_.对手信息延迟帧 -ne '12' }){throw "Wrong rules $path"}
@@ -128,6 +142,6 @@ $rows=Invoke-CupFixture $seeded 12 @('--seeds','0,4294967295')
 if($rows[0].抽签种子 -ne '0' -or $rows[-1].抽签种子 -ne '4294967295'){throw 'Seed boundary'}
 $practice=New-CupFixture 'sample' @()
 [IO.File]::WriteAllText("$practice\参赛区\Broken.cs",'#error No contestant code in sample runs')
-$rows=Invoke-CupFixture $practice 24 -Sample -Matrix
-if((Test-Path -LiteralPath "$practice\Results") -or ($rows|Where-Object { $_.P1 -notin '白龙娘Val','普通电脑Val','普通电脑Verg','普通电脑Rien' })){throw 'Sample isolation or matchup changed'}
+$rows=Invoke-CupFixture $practice 136 -Sample -Matrix
+if((Test-Path -LiteralPath "$practice\Results") -or ($rows|Where-Object { $_.P1 -notin '白龙娘Val','普通电脑Val','普通电脑Verg','普通电脑Rien','CatTrainerVal','FishTrainerVerg','CatTrainerRien' })){throw 'Sample isolation or matchup changed'}
 Write-Output "OK: separate zones, seeded repeat, 12-frame sight, rejection, 96 + 216 fixtures, four arenas, swaps, timeout and rematch. Test data in $work"

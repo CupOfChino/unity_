@@ -12,20 +12,21 @@ namespace Octagon
     {
         const int Edge=Fight.Right-Fight.Left;
         readonly int gap;
-        readonly bool platforms,sample,matrix,recordBoth;
+        readonly bool platforms,sample,matrix,recordBoth,boss;
         readonly List<Round> rounds=new();
         readonly MemoryStream tape=new();
         readonly StringBuilder seats=new();
         readonly BinaryWriter film;
-        public Report(int gap,bool platforms,bool sample,bool matrix,bool recordBoth)
+        public Report(int gap,bool platforms,bool sample,bool matrix,bool recordBoth,bool boss=false)
         {
             this.gap=gap;
             this.platforms=platforms;
             this.sample=sample;
+            this.boss=boss;
             this.matrix=matrix;this.recordBoth=recordBoth;
             if(matrix && gap>=Edge) throw new ArgumentException("两种开局的间距必须不同。");
             film=new BinaryWriter(tape);
-            film.Write(0x414C5544); // DULA adds Start.RienSeed to each scene header.
+            film.Write(0x424C5544); // DULB keeps DULA's seed header and enables Rabbit on a live pass.
         }
 
         public void Add(Entry a,Entry b,int d,bool swap,bool arena,uint seed)
@@ -59,7 +60,7 @@ namespace Octagon
                 string winner=r.Winner==0?"平局":r.Winner>0?"P1":"P2";
                 csv.AppendLine(string.Join(",",++i,Opening(r.Gap),r.Gap,m.Platforms?"双平台":"平地",
                     r.Left.Id,r.Right.Id,winner,m.Knockout?"KO":"超时",m.P1.Hp,m.P2.Hp,m.P1.Shield,m.P2.Shield,
-                    m.Frame,r.Clashes,Values(r.One),Values(r.Two),sample?"样例区":"参赛区",StrategyViews.DelayFrames,r.Start.RienSeed,
+                    m.Frame,r.Clashes,Values(r.One),Values(r.Two),boss?"Boss挑战":sample?"样例区":"参赛区",StrategyViews.DelayFrames,r.Start.RienSeed,
                     recordBoth ? i : r.Swapped ? 0 : (i+1)/2));
             }
             return csv.ToString();
@@ -67,21 +68,24 @@ namespace Octagon
 
         static object Side(Entry who,Stats s,int hp,int shield)
             => new {id=who.Id,author=who.Label,role=who.Fighter,hp,shield,stats=s};
-        string Page()
+        string Page(bool withBoss)
         {
             using var stream=typeof(Report).Assembly.GetManifestResourceStream("Report");
             using var html=new StreamReader(stream);
-            var data=new { gap,matrix,recordBoth,edge=Edge,delay=StrategyViews.DelayFrames,rounds=rounds.Select(r=>new {
+            var data=new { gap,matrix,recordBoth,boss,edge=Edge,delay=StrategyViews.DelayFrames,rounds=rounds.Select(r=>new {
                 seed=r.Start.RienSeed,d=r.Gap,p=r.End.Platforms,t=r.End.Frame,k=r.End.Knockout,w=r.Winner,s=r.Swapped,c=r.Clashes,
                 a=Side(r.Left,r.One,r.End.P1.Hp,r.End.P1.Shield),
                 b=Side(r.Right,r.Two,r.End.P2.Hp,r.End.P2.Shield)
             })};
-            return html.ReadToEnd().Replace("八角笼 · 赛后战报",sample?"样例试跑 · 不计成绩":"八角笼 · 正式战报")
+            string nav=boss?"<a href=\"../index.html\">返回正赛</a>":
+                withBoss?"<a href=\"Boss/index.html\">Boss 挑战 · 单独计分</a>":"";
+            return html.ReadToEnd().Replace("八角笼 · 赛后战报",boss?"Boss 挑战 · 不计入正赛":sample?"样例试跑 · 不计成绩":"八角笼 · 正式战报")
+                .Replace("<!--CHALLENGE-->",nav)
                 .Replace("/*RESULTS*/",JsonSerializer.Serialize(data,
                 new JsonSerializerOptions{IncludeFields=true}));
         }
 
-        // The four files are one result. Keep the prior bytes in memory only
+        // Publish the main and optional side event as one result. Keep the prior bytes in memory only
         // during publication so a locked CSV cannot leave a new tape with old scores.
         static void Publish(string dir,Dictionary<string,byte[]> files)
         {
@@ -94,12 +98,13 @@ namespace Octagon
                 {
                     string dest=Path.Combine(dir,item.Key);
                     if(File.Exists(dest)) originals[dest]=File.ReadAllBytes(dest);
-                    File.WriteAllBytes(dest+".pending",item.Value);
+                    if(item.Value!=null) File.WriteAllBytes(dest+".pending",item.Value);
                 }
                 foreach(string name in files.Keys)
                 {
                     string dest=Path.Combine(dir,name);
-                    File.Move(dest+".pending",dest,true);
+                    if(files[name]==null) File.Delete(dest);
+                    else File.Move(dest+".pending",dest,true);
                     changed.Push(dest);
                 }
             }
@@ -122,15 +127,31 @@ namespace Octagon
             }
         }
 
-        public void Save(string dir,bool blind)
+        Dictionary<string,byte[]> Files(bool withBoss=false)
         {
             film.Flush();
-            string page=Page();
-            var csv=Encoding.UTF8.GetBytes("\ufeff"+Table());
-            Publish(dir,new Dictionary<string,byte[]> {
-                ["rounds.csv"]=csv, ["index.html"]=Encoding.UTF8.GetBytes(page),
+            return new Dictionary<string,byte[]> {
+                ["rounds.csv"]=Encoding.UTF8.GetBytes("\ufeff"+Table()), ["index.html"]=Encoding.UTF8.GetBytes(Page(withBoss)),
                 ["inputs.bin"]=tape.ToArray(), ["lineups.tsv"]=Encoding.UTF8.GetBytes(seats.ToString())
-            });
+            };
+        }
+
+        public void Save(string dir,bool blind,Report challenge=null)
+        {
+            var files=Files(challenge!=null);
+            string sub=Path.Combine(dir,"Boss");
+            if(challenge!=null)
+            {
+                Directory.CreateDirectory(sub);
+                foreach(var item in challenge.Files()) files.Add(Path.Combine("Boss",item.Key),item.Value);
+            }
+            else if(Directory.Exists(sub))
+            {
+                // A later --pair must not display the previous cup's opponents.
+                foreach(var key in files.Keys.ToArray()) files.Add(Path.Combine("Boss",key),null);
+            }
+            Publish(dir,files);
+            if(challenge!=null)Console.WriteLine($"Boss 挑战 {challenge.rounds.Count} 局，单独统计，全部录像已核对。战报在 {sub}");
             Console.WriteLine($"{rounds.Count} 场按键回放终态已核对。战报在 {dir}");
             if(blind) return;
             void Scores(string title,IEnumerable<Round> group)

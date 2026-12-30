@@ -74,6 +74,7 @@ namespace Duel.Core
         // DUL2/3 replays use the old flat fee and permanent energy bonus.
         internal bool LegacyBlood;
         internal bool LegacyFinales;
+        internal bool LegacyRabbit;
         internal int BloomAge;
         public int BloomBoostRemaining => BloodBloom && !LegacyBlood ? Fight.BloomBoostDuration - BloomAge : 0;
         public int EnergyGainMultiplier => BloodBloom && (LegacyBlood || BloomBoostRemaining > 0) ? Kit.EnergyGainMultiplier : 1;
@@ -172,7 +173,7 @@ namespace Duel.Core
             New(swap ? Role.Verg : Role.Val, swap ? Role.Val : Role.Verg, training);
         public static Match New(Role one, Role two, bool training = false, bool legacyRules = false, bool legacyBlood = false, uint seed = 0,
             bool legacyScythe = false, bool legacyWeapons = false, bool legacyFurioso = false, bool legacyWound = false,
-            bool legacyFinales = false)
+            bool legacyFinales = false, bool legacyRabbit = false)
         {
             var match = new Match {
                 P1 = Fighter.New(one, Fight.Width/2 - (training ? 330 : 640), 1, legacyRules || legacyBlood),
@@ -184,6 +185,7 @@ namespace Duel.Core
             match.P1.R.LegacyFurioso=match.P2.R.LegacyFurioso=match.P1.R.LegacyWeapons || legacyFurioso;
             match.P1.R.LegacyWound=match.P2.R.LegacyWound=match.P1.R.LegacyFurioso || legacyWound;
             match.P1.LegacyFinales=match.P2.LegacyFinales=legacyFinales || match.P1.R.LegacyWound || legacyRules || legacyBlood;
+            match.P1.LegacyRabbit=match.P2.LegacyRabbit=legacyRabbit || match.P1.LegacyFinales;
             return match;
         }
     }
@@ -917,6 +919,10 @@ namespace Duel.Core
             if (!f.Attacking && !f.CancelledAttack && other.Attacking && !other.Spent && other.Age < other.Move.Wind + other.Move.Active)
             {
                 f.Riposte = 25 - f.Age;
+                // An early read earns the route only. A later blade/echo contact
+                // still goes through NarrowEscape once, on the original clock.
+                if (!f.LegacyRabbit && f.Role == Role.Val && f.Foresaw && !f.Perfect)
+                    f.RabbitTime = EvasionWindow - f.Age;
                 f.Style.Earn(36);
             }
             return true;

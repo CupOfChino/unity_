@@ -40,7 +40,7 @@ namespace Duel.View
             }
             public void Reset() { view.enabled=false; split=false; }
 
-            public void Capture(Fighter f,Sprite sprite,bool flip)
+            public void Capture(Fighter f,Sprite sprite,bool flip,Color tint)
             {
                 if(sprite==null) { Reset(); return; }
                 X=f.X; Y=f.Y;
@@ -51,7 +51,7 @@ namespace Duel.View
                 var pivot=sprite.pivot;
                 float unit=BodyScale/sprite.pixelsPerUnit;
                 float texWidth=sprite.texture.width,texHeight=sprite.texture.height;
-                material.SetColor("_Tint",f.Kit.Rig==0?new Color(1,.14f,.37f):new Color(1,.44f,.08f));
+                material.SetColor("_Tint",tint);
                 var rng=new System.Random(457);
                 float Next()=>(float)rng.NextDouble();
                 for(int x=0;x<=Columns;x++)
@@ -141,7 +141,7 @@ namespace Duel.View
             if(escape || f.Mode==Motion.Evade && prior.Mode!=Motion.Evade)
             {
                 var pose=snapshots[side];
-                echo.Capture(prior,pose.sprite??ResolvePose(f,"idle"),pose.sprite==null?Mirrored(prior):pose.flip);
+                echo.Capture(prior,pose.sprite??ResolvePose(f,"idle"),pose.sprite==null?Mirrored(prior):pose.flip,TraceTint(side,prior));
             }
             echo.Tick(perfect || escape);
             if(!perfect)return;

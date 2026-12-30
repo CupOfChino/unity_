@@ -43,6 +43,10 @@ new Strategy("示范", Role.Verg, () => new ExampleStrategy()),
 
 ### 本机挑战席
 
+联赛的三位守擂者和公开高级陪练在 [Benchmarks.cs](../Assets/Duel/Core/Training/Benchmarks.cs) 分开注册。公开训练稿保存在同目录，发题工具逐个列出文件。公开稿来自第三届 Boss 挑战赛的猫猫瓦、猫猫里恩和大肥鱼维导，沿用 DUL9 条件和决策。维导陪练版去掉了自由训练中直接松键的限制。原始封稿不动。
+
+在有本机封稿的机器上运行 `pwsh -File Tools/Install-BossRoster.ps1`。默认取本机 `Octagon/归档/第三届Boss挑战赛/封稿`，也可以用 `-Archive` 指定含封稿目录的赛事根目录。工具校验三份小 Dot 稿件指纹，只调整命名空间和 DUL9 文件编译开关。守擂稿与注册表存于 Git 忽略的 `Assets/Duel/Core/LocalOperators/Boss/`。裁判重新编译即生效，游戏须重新构建。未部署私稿时，公共版本保留高级陪练，比赛仅打正赛。更新阵容应同步裁判编译清单、发题白名单、回放头像、联赛校验和说明。
+
 [选角菜单](../Assets/Duel/Runtime/StrategyMenu.cs)先复制公共策略列表，再通过可选的 `AddLocal` 注册本机挑战席。此处只编译已审核的可信脚本。把本机确定启用的策略放在 `Assets/Duel/Core/LocalOperators/`，将注册代码放在 `Assets/Duel/Runtime/LocalOperators/`。这两个目录及其 Unity 元数据不入库。没有私有文件时，Unity 仍可直接编译公共名单。
 
 ```csharp
@@ -59,7 +63,7 @@ namespace Duel.View
 }
 ```
 
-同一脚本只注册一次。选定角色、创建实例、观察延迟均沿用普通策略流程。本机名单只影响选角，比赛与发题工具不读取这两个目录。回放仍按输入重演。若投稿使用条件编译，确认编译标记与实战版本一致，并校验本机策略与赛区副本的哈希。
+同一脚本只注册一次。选定角色、创建实例、观察延迟均沿用普通策略流程。`AddLocal` 只影响选角，裁判只额外编译 Boss 子目录里列明的四个文件，发题工具不读取任何私稿。回放仍按输入重演。若投稿使用条件编译，确认编译标记与实战版本一致，并校验本机策略与赛区副本的哈希。
 
 把透明正方形 PNG 放入 `Assets/Duel/Resources/Duel/Operators/`，文件名与参数一致。导入器只对这个目录开启像素读取，便于菜单和战斗共用缓存的圆形头像。普通图片居中取正方形。小 Dot 的四格图按[操作者头像](../Assets/Duel/Runtime/DuelHudOperators.cs)指定第一格的脸部范围。若换成不同排布的图集，同步更新取样范围和资源清单。
 
@@ -95,7 +99,7 @@ if (self.Free && self.Kit.Weapon == Weapon.Palermo && self.Ammo > 0 &&
 ```
 
 - **判断换弹机会**　对手满足 `m.Opponent.NeedsAmmo && m.Opponent.ResupplyTicks > 0` 时，用 `PlatformEffects.ReloadTime - m.Opponent.ResupplyTicks` 估算剩余有效帧。把接近和出刀时间都算进去，最后一帧命中仍能打断。对方也能松手防御。
-- **瓦伦希娜**　每次按 W 最多强化一段。想强化下一拍，先松开 W 和攻击键，再把 W 与这拍输入一起提交。读 `Boosted` 确认结果。解象第二、三刀各加 30 个倍率百分点，终斩加 10 个百分点并在正常命中时延长 3 帧硬直。可用 `self.Ammo` 决定是否留弹给收尾。解兔检查 `RabbitTime`。未来层数能缩短普通起手的前摇，拼刀值不变。
+- **瓦伦希娜**　每次按 W 最多强化一段。想强化下一拍，先松开 W 和攻击键，再把 W 与这拍输入一起提交。读 `Boosted` 确认结果。解象第二、三刀各加 30 个倍率百分点，终斩加 10 个百分点并在正常命中时延长 3 帧硬直。可用 `self.Ammo` 决定是否留弹给收尾。解兔检查 `RabbitTime > 0`，迎招前闪绕背成功时即使 `Perfect` 为假也可派生。仍在闪避动作中时等 `EarlyCounter` 再按 J。未来层数能缩短普通起手的前摇，拼刀值不变。
 - **血泪**　维吉里乌斯两种形态按起手前生命判断，`self.Hp * 4 > self.MaxHp * 3` 时付最大生命 2%，否则 1.5%，优先扣盾。支付后，`self.BloodTearLock` 设为 `PlatformEffects.BloodTearLockDuration`（15 帧）。每个有效帧先减计时再处理出招，读到 1 时下一个有效帧独立起手就要付费。免费起手不会刷新计时。两种形态的吸血比例都在 `self.Hp * 2 < self.MaxHp` 时由 10% 升至 15%，护盾另看 `self.Shield`。
 - **维吉里乌斯**　用 `self.Charged` 和 `self.Kit.Ultimate` 判断当前能发动什么。常态不足 3 颗时，后 + J 是我将开拓道路，攒满后同指令优先发动血之洗礼。`Transforming` 表示正在绽放，`Transformed` 表示已切换形态。绽放完成后保留 1.5 颗，前 600 个有效帧积攒速度翻倍。`self.BloomBoostRemaining` 是剩余帧数，`self.EnergyGainMultiplier` 是当前倍率。再次攒满 3 颗且体力至少 20 时，后 + J 发动葬礼，首击突击，命中、被挡或拼刀后逐拍再按四次 J。
 - **选择分支**　手动路线中检查 `Confirm`、`FullRoute`、`RouteKey` 和对方的 `CanBeChained`。若首拍属于 `Starter`，可通过 `self.Kit.Branch(self.Skill)` 查询分叉。例如绽放后首拍 J 命中，续 J 可完成内出血，改按 K 再点 K 走溺死于血中。望血斩第二段 `Skill.BloodBurst` 可以按住 L 蓄力，最多 16 帧。松开后要再点一次 L 才能接末段。蓄满给了对方恢复防御的时间，建议结合对方的体力判断是否蓄力。

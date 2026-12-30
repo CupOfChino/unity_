@@ -22,10 +22,10 @@ const mock={
   return roles.map(k=>`<<<${k}>>>\n${files[k]}<<<END>>>`).join('\r\n')
  }
 }
-async function playerCheck(league,s){
+async function playerCheck(league,s,boss=false){
  const file=join(league.dir(s),'player.log')
- await run(player,['-batchmode','-nographics','-duelWatchCheck',league.results(s),'-logFile',file],{timeout:90000})
- const log=read(file),replays=s.result.rows.filter(r=>r.replay)
+ await run(player,['-batchmode','-nographics','-duelWatchCheck',boss?join(league.results(s),'Boss'):league.results(s),'-logFile',file],{timeout:90000})
+ const log=read(file),replays=(boss?s.result.boss:s.result).rows.filter(r=>r.replay)
  assert(log.includes('[Cup] verified '+replays.length))
  for(const r of replays)assert(log.includes(`[Cup] ${r.replay} P1=${r.hp[0]} P2=${r.hp[1]} frames=${r.frames}`))
  console.log('Unity: HP + frames OK for '+replays.length+' replays')
@@ -97,10 +97,17 @@ async function core(l){
  assert.throws(()=>cmd('test',{code:'Dot',trust:'old'}))
  cmd('test',{code:'Dot',trust:tag(one)});await l.finish()
  assert(one.test?.includes('胜'),one.problem)
+ assert.equal(one.test.match(/\d+胜 \d+负 \d+平/g).length,21)
  assert.throws(()=>cmd('fight',{trust:{}}))
  cmd('fight',{trust:{Cat:tag(two),Dot:tag(one)}})
  await l.finish()
  assert.equal(t.result?.rows.length,18,t.messages.at(-1).text)
+ if(arena.hasBoss()){
+  assert.equal(t.result.boss.rows.length,144)
+  assert(t.result.boss.table.every(a=>a.w+a.d+a.l===72))
+  assert(t.result.boss.fighters.every(a=>a.w+a.d+a.l===24))
+  assert.equal(t.result.table.length,2)
+ }
  assert(!t.result.both&&t.result.rows[0].seed>0)
  const paired=join(l.base,'dual')
  const csv=read(join(l.results(t),'rounds.csv')).trim().split(/\r?\n/)
@@ -197,6 +204,10 @@ async function core(l){
  await l.finish()
  assert.equal(season.result?.rows.length,576,season.messages.at(-1).text)
  assert.equal(new Set(season.result.rows.map(r=>r.seed)).size,8)
+ if(arena.hasBoss()){
+  assert.equal(season.result.boss.rows.length,144)
+  assert(season.result.boss.rows.every(r=>r.seed===season.result.rows[0].seed&&r.replay))
+ }
  console.log('8 draws: 576 matches with shared swap seeds, both replay formats OK')
  if(args.includes('--player'))await playerCheck(l,season)
  assert(read(join(home,'生涯.md')).includes(season.id))
@@ -208,11 +219,15 @@ async function core(l){
  assert.equal(read(notes),'留给下一届的提醒')
  assert(!read(join(l.dir(other),'inbox-Dot','来信.md')).includes(season.id))
  console.log('Dot handoff: stable address, concurrent rooms, reload, notes, results and on-time receipt grace OK')
- console.log('Private messaging, one compile repair, manual upload, clock, approval, 96 trials, quick cup, roundtable, cancellation and reload OK')
+ console.log('Private messaging, one compile repair, manual upload, clock, approval, 168 trials, quick cup, roundtable, cancellation and reload OK')
  const demo=await l.create({demo:true,title:'sample'})
  l.command({op:'start',id:demo.id});await l.finish()
  l.command({op:'fight',id:demo.id,trust:Object.fromEntries(demo.seats.map(a=>[a.code,tag(a)]))});await l.finish()
  assert.equal(demo.result?.rows.length,216,demo.messages.at(-1).text)
+ if(arena.hasBoss()){
+  assert.equal(demo.result.boss.rows.length,216)
+  if(args.includes('--player'))await playerCheck(l,demo,true)
+ }
  assert.equal(l.invitees(demo,'*','@pair','#11').length,2)
  console.log('Sample 216 games OK')
  if(args.includes('--player'))await playerCheck(l,demo)
@@ -308,6 +323,18 @@ async function ui(base){
   await page.fill('#filter','')
   await click('reveal')
   assert.equal(await page.locator('.board>.rank').count(),3)
+  if(arena.hasBoss()){
+   await click('boss','dialog')
+   assert.equal(await page.locator('[data-act=watchBoss]').count(),216)
+   assert.equal(await page.locator('.guardScores').count(),0)
+   await click('reveal','dialog')
+   assert.equal(await page.locator('.guardScores tbody tr').count(),9)
+   assert.equal(await page.locator('.board>.rank').count(),3)
+   await page.fill('#filter','BossDotVerg')
+   assert.equal(await page.locator('.bout').count(),72)
+   await snap('boss')
+   await click('report','dialog')
+  }
   await page.fill('#filter','CatVal')
   assert.equal(await page.locator('.bout').count(),24)
   await click('discuss','dialog')

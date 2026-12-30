@@ -13,7 +13,15 @@ namespace Octagon
     // Compiled only by the tournament project. Nothing writes to the Unity tree.
     record Entry(string Id, string Author, Role Role, Strategy Strategy)
     {
-        public string Label => Author switch { "Dot"=>"小 Dot", "Cat"=>"猫猫", "Fish"=>"大肥鱼", _=>Author };
+        public string Label => Author switch { "Dot"=>"小 Dot", "Cat"=>"猫猫", "Fish"=>"大肥鱼",
+            "BossDot"=>"小 Dot · BOSS", "CatTrainer"=>"猫猫 · 高级陪练", "FishTrainer"=>"大肥鱼 · 高级陪练", _=>Author };
+        public static Entry Benchmark(Strategy pilot,bool boss)
+        {
+            var role=pilot.FixedRole.Value;
+            string author=boss?"Boss"+pilot.Portrait:pilot.Portrait+"Trainer";
+            string id=author+role;
+            return new Entry(id,author,role,new Strategy(id,role,pilot.Create,pilot.Portrait));
+        }
         public string Fighter => Roster.Get(Role).Name;
         public static Entry Load(string id)
         {
@@ -53,12 +61,15 @@ namespace Octagon
                 throw new ArgumentException("请沿用 Dot、Cat、Fish 的大小写。");
             if(entrants.Overlaps(new[]{"猫猫","大肥鱼","白龙娘","普通电脑"}))
                 throw new ArgumentException("请使用约定的作者前缀，勿占用显示名或样例名。");
+            if(entrants.Any(x=>new[]{"BossDot","CatTrainer","FishTrainer"}.Contains(x,StringComparer.OrdinalIgnoreCase)))
+                throw new ArgumentException("该代号为固定陪练或 Boss 保留，请换一个作者名。");
             if(Sample)
             {
                 guest.Add(new Entry("白龙娘Val","白龙娘",Role.Val,Strategies.Dragon));
                 guest.Add(new Entry("普通电脑Val","普通电脑",Role.Val,Strategies.Computer));
                 guest.Add(new Entry("普通电脑Verg","普通电脑",Role.Verg,Strategies.Computer));
                 guest.Add(new Entry("普通电脑Rien","普通电脑",Role.Rien,Strategies.Computer));
+                guest.AddRange(Strategies.Advanced.Select(s=>Entry.Benchmark(s,false)));
             }
             return guest;
         }
@@ -145,9 +156,8 @@ namespace Octagon
                 }
                 if(pairs.Count==0)
                     throw new ArgumentException(Zone+"需要至少两位操作者，请检查投稿和阵容。");
-                var scenes=matrix
-                    ? new[]{(true,Fight.Right-Fight.Left),(true,DefaultGap),(false,Fight.Right-Fight.Left),(false,DefaultGap)}
-                    : new[]{(!flat,gap)};
+                var standard=new[]{(true,Fight.Right-Fight.Left),(true,DefaultGap),(false,Fight.Right-Fight.Left),(false,DefaultGap)};
+                var scenes=matrix ? standard : new[]{(!flat,gap)};
                 var seeds=Draws(draws??1,list);
                 Console.WriteLine($"八角笼  ·  {seeds.Length} 组抽签  ·  {Zone}  ·  {pairs.Count} 组对阵  ·  {scenes.Length} 种场景，逐组换边");
                 var report=new Report(gap,!flat,Sample,matrix,recordBoth);
@@ -161,7 +171,29 @@ namespace Octagon
                         report.Add(pair.A,pair.B,d,true,platforms,seed);
                     }
                 }
-                report.Save(Path.Combine(Sample?Folder:Root,"Results"),blind);
+                // One common draw for the entire side event, even in a multi-draw cup.
+                // Targeted pairs and practice runs remain isolated.
+                Report bosses=null;
+                if(!Sample && a==null)
+                {
+                    var guards=Strategies.Bosses.Select(s=>Entry.Benchmark(s,true)).ToArray();
+                    if(guards.Length==0)
+                        Console.WriteLine("本机没有安装冻结的 Boss 阵容，仅运行正赛。");
+                    else
+                    {
+                        if(guards.Length!=3 || guards.Select(g=>g.Role).Distinct().Count()!=3)
+                            throw new InvalidOperationException("Boss 阵容需要三位不同角色。");
+                        bosses=new Report(DefaultGap,true,false,true,true,boss:true);
+                        foreach(var guest in players)
+                        foreach(var guard in guards)
+                        foreach(var (platforms,d) in standard)
+                        {
+                            bosses.Add(guest,guard,d,false,platforms,seeds[0]);
+                            bosses.Add(guest,guard,d,true,platforms,seeds[0]);
+                        }
+                    }
+                }
+                report.Save(Path.Combine(Sample?Folder:Root,"Results"),blind,bosses);
                 return 0;
             }
             catch(Exception ex)

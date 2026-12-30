@@ -46,7 +46,8 @@ namespace Duel.View
                 if(!char.IsLetterOrDigit(name[i]) && name[i]!='_')
                     throw new InvalidDataException("Invalid replay name");
             var author=name.Substring(0,length);
-            string portrait=author=="Dot" || author=="Cat" || author=="Fish" ? author : null;
+            string portrait=author=="BossDot"?"Dot":author=="CatTrainer"?"Cat":author=="FishTrainer"?"Fish":
+                author=="Dot" || author=="Cat" || author=="Fish" ? author : null;
             return new Strategy(name,role,()=>throw new InvalidOperationException("Replay-only seat"),portrait);
         }
 
@@ -61,9 +62,9 @@ namespace Duel.View
             try
             {
                 wide=DuelInput.ReadWideHeader(reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
-                    out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded);
+                    out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,out bool legacyRabbit);
                 if(cup && (!wide || names==null))
-                    throw new InvalidDataException("Cup requires a DUL2 through DULA tape and lineups.tsv");
+                    throw new InvalidDataException("Cup requires a DUL2 through DULB tape and lineups.tsv");
                 var file=reader.BaseStream;
                 while(file.Position<file.Length)
                 {
@@ -88,7 +89,8 @@ namespace Duel.View
                         plan=new StrategyPlan(Seat(pair[0],a),a,Seat(pair[1],b),b);
                     }
                     var m=Match.New(a,b,seed:seed,legacyRules:legacyRules,legacyBlood:legacyBlood,legacyScythe:legacyScythe,
-                        legacyWeapons:legacyWeapons,legacyFurioso:legacyFurioso,legacyWound:legacyWound,legacyFinales:legacyFinales);
+                        legacyWeapons:legacyWeapons,legacyFurioso:legacyFurioso,legacyWound:legacyWound,legacyFinales:legacyFinales,
+                        legacyRabbit:legacyRabbit);
                     m.P1.X=x; m.P2.X=y;
                     m.P1.Power=p; m.P2.Power=q;
                     m.Platforms=arena==1;

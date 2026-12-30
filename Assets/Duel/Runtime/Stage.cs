@@ -83,6 +83,7 @@ namespace Duel.View
             SetupMotion();
             SetupCostumes();
             SetupEgo();
+            SetupSteel();
             try { heart=new HeartLight(this); }
             catch(Exception e) { Debug.LogWarning("[Duel] Cannot open heart light: "+e.Message); }
             SetupEchoes();
@@ -123,6 +124,7 @@ namespace Duel.View
             foreach(var p in particles) { p.duration=0; p.renderer.enabled=false; }
             doubles[0].Reset(); doubles[1].Reset();
             ClearMarks();
+            ClearSteel();
             ResetImpact();
             ClearEgo();
             audio.Stop(); Voice.Reset(); ResetRienAudio();
@@ -165,6 +167,9 @@ namespace Duel.View
             else { Winding(m.P1,1); Fuse(m.P1,m.P2,last1); }
             if(m.P2.IsRien) AdvanceRien(rienViews[1],m.P2,last2,m.P1);
             else { Winding(m.P2,2); Fuse(m.P2,m.P1,last2); }
+            TickSteel(m,e);
+            if(e.Kind==Contact.Clash)
+                ClashBlades(m,e.X,e.Y>0?e.Y:176+(m.P1.Y+m.P2.Y)/2);
             bool touching=Math.Abs(m.P1.X-m.P2.X)<=Fight.Gap+2 && Math.Abs(m.P1.Y-m.P2.Y)<Height;
             bool bind=m.Stop>0 && m.P1.Mode==Motion.Recoil && m.P2.Mode==Motion.Recoil;
             BreakableEcho(0,m.P1,last1,(e.PerfectDodges&1)!=0,e.Kind==Contact.Escape && e.Source>0);
@@ -182,6 +187,9 @@ namespace Duel.View
             if(e.Pass!=0)
             {
                 Notice=e.Pass==2?"交 错":e.Pass>0?"闪身  ·  绕背":"对手  ·  绕背";
+                var passed=e.Pass>0?m.P1:m.P2;
+                if(e.Pass!=2 && passed.Role==Role.Val && passed.RabbitTime>0 && !passed.Perfect)
+                    Notice=(e.Pass>0?"":"对手  ·  ")+"闪避成功  ·  解兔可用";
                 NoticeTime=25;
                 Voice.Sound(sounds["rush"],.34f);
             }
@@ -234,8 +242,11 @@ namespace Duel.View
                 shake=hard?14:steel?11:5;
                 zoom=hard?.055f:steel?.035f:.016f;
             }
-            Spawn("spark",e.X,height,e.Direction,steel?530:300,9);
-            if (steel || hard) Spawn("flare",e.X,height,1,steel?405:210,8);
+            if(e.Kind!=Contact.Clash)
+            {
+                Spawn("spark",e.X,height,e.Direction,steel?530:300,9);
+                if (steel || hard) Spawn("flare",e.X,height,1,steel?405:210,8);
+            }
             if(e.Armored)
             {
                 Spawn("flare",e.X,height,1,270,8);
@@ -263,7 +274,7 @@ namespace Duel.View
                 Spawn("spark",e.X,height,-e.Direction,900,8,55,.83f,23);
                 if(!source.ScytheEnd)Spawn("streak",e.X,height,e.Direction,1300,9,-15,.88f,12);
             }
-            if(steel)
+            if(e.Kind==Contact.Parry)
             {
                 Spawn("streak",e.X,height,1,920,7,-12,.68f,12);
                 Spawn("streak",e.X,height,-1,605,8,58,.63f,10);
@@ -360,7 +371,7 @@ namespace Duel.View
         void DrawActor(int i,Fighter f,float t,bool bind,bool touching,bool platforms)
         {
             var r=body[i];
-            var pose=Appearance(f,bind,touching);
+            var pose=Appearance(i,f,bind,touching);
             r.sprite=pose.sprite;
             r.flipX=pose.flip;
             r.sortingOrder=f.Attacking?3:f.Stunned?0:1;

@@ -1,25 +1,32 @@
 'use strict'
 const {fs,path,root,join,id,sha,read,write,check,roles,powershell,dotnet,run}=require('./system.cjs')
 const cs='参赛区'
+const trainers=['CatTrainerVal','FishTrainerVerg','CatTrainerRien']
+const defense=join(root,'Assets/Duel/Core/LocalOperators/Boss')
+const hasBoss=()=>fs.existsSync(join(defense,'Lineup.cs'))
 const kit=(dir,a)=>join(dir,'players',a.code)
 const validCode=code=>/^\p{L}[\p{L}\p{Nd}_]{0,23}$/u.test(code)&&
- !/^(?:con|prn|aux|nul|com\d|lpt\d|大肥鱼|猫猫|白龙娘|普通电脑)$/i.test(code)&&
+ !/^(?:con|prn|aux|nul|com\d|lpt\d|大肥鱼|猫猫|白龙娘|普通电脑|BossDot|CatTrainer|FishTrainer)$/i.test(code)&&
  !['Dot','Cat','Fish'].some(k=>k.toLowerCase()===code.toLowerCase()&&k!==code)
 function cleanLog(output,dir){
  return output.replaceAll(dir,'本届').replaceAll(root,'工程').split(/\r?\n/).filter(x=>x.trim()).slice(-20).join('\n').slice(-1800)
 }
 function verifyFiles(folder){
  const allowed=new Set(['赛前须知.md','操作说明.md','InterruptLevels.md','Trial.cs','Trial.csproj','Test.cmd','参赛区/交稿.md','样例区/Sparring.cs','样例区/WhiteDragon.cs',
+  ...trainers.map(n=>'样例区/'+n+'.cs'),
   ...'AirCombat BladeGeometry CombatRules Fight FighterStats MoveBook Passives PlatformEffects Rien RienData Roster WeaponEffects Strategies'.split(' ').map(x=>'Core/'+x+'.cs')])
  for(const raw of fs.readdirSync(folder,{recursive:true})){
   const file=raw.replaceAll('\\','/'),stat=fs.lstatSync(join(folder,raw))
   check(stat.isDirectory()?['参赛区','样例区','Core'].includes(file):stat.isFile()&&allowed.delete(file),'发题包出现未列入白名单的文件 '+file)
  }
  check(!allowed.size,'发题包缺少文件')
+ for(const id of trainers)check(read(join(folder,'样例区',id+'.cs'))===read(join(root,'Assets/Duel/Core/Training',id+'.cs')),'高级陪练版本不符')
 }
 function fingerprint(){
  const base=join(root,'Assets/Duel/Core')
- return sha(fs.readdirSync(base).filter(f=>f.endsWith('.cs')).sort().map(f=>f+sha(read(join(base,f)))).join('|'))
+ const files=fs.readdirSync(base).filter(f=>f.endsWith('.cs')).concat(fs.readdirSync(join(base,'Training')).filter(f=>f.endsWith('.cs')).map(f=>'Training/'+f))
+ if(hasBoss())for(const name of ['Lineup',...roles.map(r=>'DotBoss'+r)])files.push('LocalOperators/Boss/'+name+'.cs')
+ return sha(files.sort().map(f=>f+sha(read(join(base,f)))).join('|'))
 }
 async function prepare(dir,seats,signal){
  check(seats.every(a=>validCode(a.code)),'无效选手代号')
@@ -87,12 +94,12 @@ async function compile(dir,a,signal,test=false){
   await run(dotnet,['build','Trial.csproj',...build],{cwd,signal})
   if(test){
    const text=await run(dotnet,['run','--project','Trial.csproj','-c','Release','--no-build'],{cwd,signal,timeout:90000})
-   check((text.match(/\d+胜 \d+负 \d+平/g)||[]).length===12,'自测报告不完整')
+   check((text.match(/\d+胜 \d+负 \d+平/g)||[]).length===21,'自测报告不完整')
    return text.trim()
   }
  }catch(e){throw Error(cleanLog(e.message,dir))}
 }
-function score(folder,expected){
+function score(folder,expected,boss=false){
  const csv=read(join(folder,'rounds.csv')).trim().split(/\r?\n/),cols=csv.shift().split(',')
  const lines=read(join(folder,'lineups.tsv')).trim().split(/\r?\n/)
  const both=csv.length===lines.length, numbered=cols.includes('回放号'), seeded=cols.includes('抽签种子')
@@ -100,7 +107,7 @@ function score(folder,expected){
  const players={},fighters={},rows=[]
  const entry=s=>{
   const m=s.match(/^(\p{L}[\p{L}\p{Nd}_]{0,23})(Val|Verg|Rien)$/u)
-  check(m&&validCode(m[1]),'无法识别的参赛文件名')
+  check(m&&(validCode(m[1])||boss&&m[1]==='BossDot'),'无法识别的参赛文件名')
   return m[1]
  }
  const total=(table,k,win)=>{
@@ -121,12 +128,30 @@ function score(folder,expected){
    check(first.a===b&&first.b===a&&first.stage===v('场地')&&first.start===v('赛程')&&first.seed===seed,'换边双方、场景或抽签种子不匹配')
   }
   const k=win==='P1'?1:win==='P2'?-1:0
-  total(players,one,k);total(players,two,-k);total(fighters,a,k);total(fighters,b,-k)
+  if(boss)check(v('赛区')==='Boss挑战'&&(i%2?one:two)==='BossDot','Boss 挑战席位不符')
+  if(one!=='BossDot'){total(players,one,k);total(fighters,a,k)}
+  if(two!=='BossDot'){total(players,two,-k);total(fighters,b,-k)}
   const metrics=Object.fromEntries(['命中含破防','完美格挡','普通格挡','完美闪避','主动解控','最高连击','首次命中帧'].filter(key=>cols.includes('P1'+key)&&cols.includes('P2'+key)).map(key=>[key,[+v('P1'+key),+v('P2'+key)]]))
   rows.push({a,b,win,stage:v('场地'),start:v('赛程'),hp:[+v('P1生命'),+v('P2生命')],reason:v('结果'),frames:+v('帧数'),replay,...(seeded?{seed}:{}),metrics})
  }
  const rank=t=>Object.values(t).sort((a,b)=>b.w-a.w||b.d-a.d||a.code.localeCompare(b.code))
  return {table:rank(players),fighters:rank(fighters),rows,both}
+}
+function result(folder,expected){
+ const data=score(folder,expected)
+ const sub=join(folder,'Boss')
+ if(!fs.existsSync(join(sub,'rounds.csv')))return data
+ const extra=score(sub,data.fighters.length*24,true)
+ check(extra.both,'Boss 挑战需要完整双向录像')
+ const coverage=new Set()
+ for(const [i,r] of extra.rows.entries()){
+  check(r.seed===data.rows[0].seed,'Boss 挑战需要和正赛首签一致')
+  if(i%2===0)coverage.add([r.a,r.b,r.stage,r.start].join('/'))
+ }
+ for(const f of data.fighters)for(const role of roles)for(const stage of ['双平台','平地'])for(const start of ['两端','四分位'])
+  check(coverage.has([f.code,'BossDot'+role,stage,start].join('/')),'Boss 挑战缺少场景或稿件')
+ data.boss=extra
+ return data
 }
 async function compete(dir,seats,stamp,quick,signal,draws=1){
  check(fingerprint()===stamp,'战斗核心已经改变，请用新题包重新开赛')
@@ -141,9 +166,10 @@ async function compete(dir,seats,stamp,quick,signal,draws=1){
   check(fingerprint()===stamp,'裁判编译时检测到战斗核心变化')
   await run(dotnet,[join(bin,'Cup.dll'),'--blind','--draws',String(draws),...(quick?['--quick']:[])],{signal,timeout:240000*draws})
   const folder=join(event,'Results')
-  const data=score(folder,seats.length*(seats.length-1)/2*9*(quick?2:8)*draws)
+  const data=result(folder,seats.length*(seats.length-1)/2*9*(quick?2:8)*draws)
+  check(!!data.boss===hasBoss(),'Boss 挑战结果与本机名单不符')
   check(data.table.length===seats.length&&seats.every(a=>data.table.some(x=>x.code===a.code)),'上场名单不符')
   return {key:path.basename(event),data}
  }catch(e){throw Error(cleanLog(e.message,dir))}
 }
-module.exports={kit,validCode,prepare,handout,parse,cleanFiles,sample,put,audit,compile,score,compete}
+module.exports={kit,validCode,prepare,handout,parse,cleanFiles,sample,put,audit,compile,score,result,hasBoss,compete}

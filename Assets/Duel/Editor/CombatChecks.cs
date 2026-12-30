@@ -557,8 +557,58 @@ public static partial class CombatChecks
         }
     }
 
+    static void RabbitOnPass()
+    {
+        // At this distance the thrust moves beyond the old body position.
+        // A side swap alone must open the route without granting a perfect dodge.
+        foreach(bool swap in new[]{false,true})
+        {
+            var m=Close(swap);
+            Key evade=Key.Dodge|(swap?Key.Left:Key.Right);
+            var fx=Fight.Step(ref m,swap?Key.K:evade,swap?evade:Key.K);
+            var f=swap?m.P2:m.P1;
+            Check(fx.Pass==(swap?-1:1) && fx.PerfectDodges==0 && m.Stop==0 && !f.Perfect &&
+                f.RabbitTime==48 && f.Eye==30 && f.Stamina==85 && f.Power==0,"early pass primes Rabbit only");
+            Ticks(ref m,10);
+            f=swap?m.P2:m.P1;
+            Check(!f.EarlyCounter && f.RabbitTime==38,"pass respects dodge recovery");
+            Fight.Step(ref m,swap?0:Key.J,swap?Key.J:0);
+            f=swap?m.P2:m.P1;
+            Check(f.Skill==Skill.Hare && f.Manual==Route.Rabbit && f.RabbitTime==0 &&
+                f.Eye==30 && f.Stamina==80 && f.Power==0,"frame 11 Rabbit without shatter");
+            Check(UntilContact(ref m,0,0).Kind==Contact.Hit,"early pass ring slash");
+            Fight.Step(ref m,0,0);
+            var last=UntilContact(ref m,swap?0:Key.J,swap?Key.J:0);
+            f=swap?m.P2:m.P1;
+            Check(last.Kind==Contact.Hit && f.FullRoute && f.Skill==Skill.Rabbit,"early pass second tap");
+        }
+        var old=Match.New(Role.Val,Role.Verg,legacyRabbit:true);
+        old.P1.X=680; old.P2.X=900;
+        Fight.Step(ref old,Key.Right|Key.Dodge,Key.K);
+        Ticks(ref old,10);
+        Fight.Step(ref old,Key.J,0);
+        Check(old.P1.Skill==Skill.Cut,"DULA and older tapes keep ordinary J");
+        var free=Close();
+        Fight.Step(ref free,Key.Right|Key.Dodge,0);
+        Check(free.P1.Crossed && free.P1.RabbitTime==0,"empty pass cannot prime Rabbit");
+        var cancel=Close();
+        Ticks(ref cancel,3,Key.K);
+        Fight.Step(ref cancel,Key.Right|Key.Dodge,Key.K);
+        Check(cancel.P1.CancelledAttack && cancel.P1.Crossed && cancel.P1.RabbitTime==0,"cancel needs a perfect dodge");
+        var hot=Close();
+        hot.P1.EyeHot=true;hot.P1.Eye=10;hot.P1.EyeTime=200;
+        Ticks(ref hot,2,Key.Right|Key.Dodge,Key.K);
+        Check(hot.P1.Crossed && hot.P1.RabbitTime==0,"overheated pass");
+        var echo=Close();
+        Fight.Step(ref echo,Key.Right|Key.Dodge,Key.J);
+        Ticks(ref echo,6);
+        Check(echo.P1.Perfect && echo.P1.Eye==24 && echo.P1.Stamina==93 && echo.P1.Power==3 &&
+            echo.P1.RabbitTime==42,"later shatter pays once and does not restart Rabbit");
+    }
+
     static void Extensions()
     {
+        RabbitOnPass();
         var m = Match.New();
         m.P1.Stamina = 0;
         m.P1.RegenDelay = Fight.RestDelay;

@@ -61,8 +61,8 @@ Shader "Duel/SplitEcho"
                 half rim = (1-smoothstep(0,0.063,edge))*saturate(_Burst*38);
                 half glow = saturate(_Burst*15)*(1-_Burst);
                 half3 body = lerp(pose.rgb, _Tint.rgb, 0.53+0.25*glow);
-                body += glow*half3(.42,.18,.06);
-                body = lerp(body,half3(1,.91,.66),rim);
+                body += glow*(_Tint.rgb*.35+.07);
+                body = lerp(body,lerp(_Tint.rgb,half3(1,1,1),.72),rim);
                 return half4(body,pose.a*_Fade);
             }
             ENDHLSL

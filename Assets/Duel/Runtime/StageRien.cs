@@ -93,7 +93,7 @@ namespace Duel.View
             readonly List<SpriteRenderer> parts=new List<SpriteRenderer>();
             int n;
             public int glowAge,idleAge,cutTail;
-            public RienTrail trail;
+            public RienTrail trail,steel;
             public Vector2 cutCenter;
             public readonly List<Unlock> unlocks=new List<Unlock>();
             public void Clear()
@@ -102,7 +102,7 @@ namespace Duel.View
             }
             public void Reset()
             {
-                Clear(); unlocks.Clear(); glowAge=idleAge=cutTail=0; trail=default;
+                Clear(); unlocks.Clear(); glowAge=idleAge=cutTail=0; trail=steel=default;
             }
             public SpriteRenderer Place(Stage stage,Sprite sprite,int depth,float x,float y,bool flip,
                 float sx,float sy,float degrees,Color tint)
@@ -163,21 +163,21 @@ namespace Duel.View
             }
         }
 
-        void DrawRienTrail(RienView view)
+        void DrawRienTrail(RienView view,RienTrail trail,bool steel=false)
         {
-            var trail=view.trail;
             if(trail.clip==null)return;
             var book=RienArt.Book;
             foreach(var layer in trail.clip.layers)
             {
-                if(!RienTrail.Includes(trail.clip,layer))continue;
+                if(!RienTrail.Includes(trail.clip,layer) || steel && layer.hit)continue;
                 var sequence=book.fx[layer.index].seq;
                 int n=trail.Sample(layer,sequence.Length,out float alpha);
                 if(n<0 || sequence[n]<0)continue;
                 var info=book.files[sequence[n]];
                 float scale=RienUnit*layer.scale/150;
+                if(steel) { scale*=SteelScale; alpha*=.84f; }
                 var origin=layer.hit?trail.contact:trail.from;
-                view.Place(this,RienArt.Art(sequence[n],true),6,origin.x+trail.face*info.x*scale,
+                view.Place(this,RienArt.Art(sequence[n],true),steel?SteelLayer:6,origin.x+trail.face*info.x*scale,
                     origin.y+info.y*scale,trail.face<0,scale,scale,0,new Color(1,1,1,alpha));
             }
         }
@@ -225,6 +225,7 @@ namespace Duel.View
         {
             if(!f.IsRien)return;
             view.trail.Tick(f,prior,other);
+            if(view.steel.clip!=null && ++view.steel.age>=view.steel.duration)view.steel=default;
             // Follow the launch, then leave the slash where the defender recovered.
             // Sampling in Tick keeps this anchor identical on a skipped draw and F3.
             view.cutTail=f.ScytheEnd && f.Confirm && other.Hp==0 ? view.cutTail+1 : 0;
@@ -301,16 +302,18 @@ namespace Duel.View
                 return;
             }
             DrawUnlock(view);
-            DrawRienTrail(view);
+            DrawRienTrail(view,view.trail);
+            DrawRienTrail(view,view.steel,true);
             if(f.R.Ready && f.Hp>0 && f.Mode==Motion.Idle)DrawInk(seat,f,view.glowAge,f.R.Grin);
-            if(!f.Attacking)return;
+            bool contact=HeldAtSteel(seat,f);
+            if(!f.Attacking && !contact)return;
             if(f.IsSuper && f.Age<f.R.Lead)
             {
                 float fade=1-Mathf.Sin(f.Age*Mathf.PI/f.R.Lead);
                 actor.color=new Color(1,1,1,fade);
                 return;
             }
-            var clip=RienSample(f,out float time);
+            var clip=RienSample(contact?WeaponAtSteel(seat,f):f,out float time);
             if(clip==null)return;
             float poseTime=time+.000001f;
             bool cut=f.ScytheEnd && clip.rift>0;
@@ -331,6 +334,7 @@ namespace Duel.View
                     f.X-f.Face*layer.x*scale,f.Y+layer.y*scale,f.Face>0,
                     BodyScale,BodyScale,0,actor.color);
             }
+            if(contact)return;
             foreach(var layer in clip.layers)
             {
                 if(RienTrail.Owns(f) && RienTrail.Includes(clip,layer))continue;

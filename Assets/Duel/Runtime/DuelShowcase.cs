@@ -37,11 +37,15 @@ namespace Duel.View
             => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,out legacyWound,out legacyFinales,out _);
         // DULA uses the DUL9 rules and stores a UInt32 draw seed after each arena flag.
         public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,out legacyWound,out legacyFinales,out seeded,out _);
+        // DULB keeps the seed layout and permits a proactive pass to unlock Rabbit.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,out bool legacyRabbit)
         {
             uint header=reader.ReadUInt32();
             bool wide=(header&0x00FFFFFF)==0x004C5544;
             uint version=wide ? header>>24 : 0u;
-            seeded=version=='A';
+            seeded=version=='A' || version=='B';
+            legacyRabbit=version<'B';
             if(wide && !seeded && (version<'2' || version>'9'))
                 throw new InvalidDataException("Unsupported DUL tape version byte "+version);
             if(!wide) reader.BaseStream.Position-=4;

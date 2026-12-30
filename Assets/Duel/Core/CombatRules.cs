@@ -197,6 +197,8 @@ namespace Duel.Core
             f.RegenFraction %= Rate;
         }
 
+        const int EvasionWindow = 48;
+
         // Test the live blade before a side swap moves the dodger behind the source.
         // One refund per dodge, including when the blade remains active for several ticks.
         static bool NarrowEscape(ref Fighter f, Fighter other, int facing)
@@ -214,7 +216,7 @@ namespace Duel.Core
             f.Stamina = Math.Min(100, f.Stamina + 8);
             f.Style.Earn(f.CancelledAttack ? 90 : 32);
             f.Riposte = 34 - f.Age;
-            if (f.Kit.Evasion != null && (f.Role != Role.Val || f.Foresaw)) f.RabbitTime = 48 - f.Age;
+            if (f.Kit.Evasion != null && (f.Role != Role.Val || f.Foresaw)) f.RabbitTime = EvasionWindow - f.Age;
             if (f.Foresaw) PlatformEffects.SpendEye(ref f, 6);
             return true;
         }

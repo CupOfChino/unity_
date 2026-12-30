@@ -12,9 +12,19 @@ namespace Duel.View
         // discover scripts from a submission directory or a replay at runtime.
         static partial void AddLocal(List<Strategy> list);
         public static readonly IReadOnlyList<Strategy> Operators=Catalogue();
+        static readonly List<Strategy> TrainingPilots=Trainers();
+        static List<Strategy> Trainers()
+        {
+            // Computer is the existing freely selectable dummy slot in training.
+            var list=new List<Strategy>{Strategies.Computer};
+            list.AddRange(Strategies.Advanced);
+            return list;
+        }
         static IReadOnlyList<Strategy> Catalogue()
         {
             var list=new List<Strategy>(Strategies.All);
+            list.AddRange(Strategies.Bosses);
+            list.AddRange(Strategies.Advanced);
             AddLocal(list);
             return list.AsReadOnly();
         }
@@ -52,8 +62,10 @@ namespace Duel.View
         int lastLocked;
         Vector2 exitPointer;
         public bool Ready=>Locked[0] && Locked[1];
-        public bool CanSwitch(int i)=>!Locked[i] && (Current==Mode.Watch || i==1 && Current==Mode.Duel);
-        public bool Fixed(int i)=>Current!=Mode.Training && Bots[i]?.FixedRole!=null;
+        public bool CanSwitch(int i)=>!Locked[i] && (Current==Mode.Watch || i==1);
+        public bool Fixed(int i)=>Bots[i]?.FixedRole!=null;
+        public bool Dummy(int i)=>Current==Mode.Training && i==1 && Bots[i]==Strategies.Computer;
+        public bool Advanced(int i)=>Fixed(i) && TrainingPilots.Contains(Bots[i]);
         public int StartIndex=>Mathf.Clamp(roster.IndexOf(Roles[Seat])-1,0,Mathf.Max(0,roster.Count-3));
         public int Count=>Mathf.Min(3,roster.Count);
         public Role Tile(int n)=>roster[StartIndex+n];
@@ -78,7 +90,7 @@ namespace Duel.View
 
         public string Operator(int i)
         {
-            if(Current==Mode.Training && i==1)return "训练木桩";
+            if(Dummy(i))return "训练木桩";
             return Bots[i]?.Name??"玩家";
         }
 
@@ -96,7 +108,7 @@ namespace Duel.View
         {
             if(!CanSwitch(seat))return;
             Seat=seat;
-            var list=Operators;
+            IReadOnlyList<Strategy> list=Current==Mode.Training?TrainingPilots:Operators;
             int i=0;
             while(i<list.Count && list[i]!=Bots[seat])i++;
             var bot=Bots[seat]=list[(i+list.Count+step)%list.Count];
@@ -173,7 +185,7 @@ namespace Duel.View
             if(confirm || click && Start.Contains(pointer))
             {
                 if(!Ready){ Toggle(Seat); return false; }
-                var bot=Current==Mode.Watch || Current==Mode.Duel && Bots[1]!=Strategies.Computer;
+                var bot=Current==Mode.Watch || Bots[1]!=Strategies.Computer;
                 Active=bot?new StrategyPlan(Bots[0],Roles[0],Bots[1],Roles[1]):null;
                 Visible=false;
                 return true;

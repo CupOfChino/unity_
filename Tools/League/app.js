@@ -253,6 +253,7 @@ function paint(){
  const count=s.seats.filter(a=>a.ok).length
  const n=s.result?.rows.length||games(s.seats.length,s.quick,s.draws)
  $('#tasks').innerHTML=`${s.pending?button('moderate','审核发言 · '+esc(find(s.pending.code).name),'cta wide cut',!!busy('@round')):''}<div class="stat"><small>${review?'已完赛':s.stage==='ready'?'等待开场':busy('@cup')?'裁判对战中':'编译通过 '+count+' / '+s.seats.length}</small><div><b>${n}</b> 局</div></div>
+ ${s.hasBoss?`<small>另有 Boss 挑战 ${s.seats.length*72} 局 · 单列成绩</small>`:''}
  ${review?button('report','查看战报与录像　→','cta wide'):writing?button('fight',s.demo?'运行样例赛':'审核并开赛','cta wide',!!s.busy.length||count!==s.seats.length):button('start',s.demo?'开始演练':'一键发题','cta wide',!!s.busy.length)}
  <p class="hint">${review?'讨论时会发送比分统计，私聊可附带本人稿件。':writing?'每人三稿。私聊提出建议后，点「重交」让选手改稿。':'发题后各席同步开始。'+(s.demo?'本次使用本地示例。':'将调用所选客户端，消耗相应额度。')}</p>
  ${s.busy.map(j=>`<div class="running"><span>${esc(j.label)}　<time data-up data-time="${j.at}"></time></span>${button('stop','停止','bare warn',false,j.key)}</div>`).join('')}
@@ -280,11 +281,13 @@ function sourceTab(role){
  $('#sourceText').textContent=preview.files[role]
  dlg.querySelectorAll('[data-act=tab]').forEach(el=>el.classList.toggle('active',el.dataset.code===role))
 }
-function report(){
- const data=room.result,unlocked=reveal.has(room.id)
+function report(boss=false){
+ const data=boss?room.result.boss:room.result,unlocked=reveal.has(room.id+(boss?'-boss':''))
  const standings=arr=>arr.map((v,i)=>`<div class="rank"><small>${String(i+1).padStart(2,'0')}</small>${find(v.code)?face(find(v.code)):''}<strong class="grow cut">${esc(find(v.code)?.name||v.code)}</strong><span><b>${v.w}</b> 胜　${v.d} 平　${v.l} 负</span></div>`).join('')
- modal('赛事战报',`<div class="row report-head"><span class="grow">${data.rows.length} 局　·　${data.rows.filter(r=>r.replay).length} 段录像</span>${button('reveal',unlocked?'隐藏比分':'揭晓比分',unlocked?'':'cta')}</div>
+ modal(boss?'Boss 挑战 · 不计入正赛':'赛事战报',`<div class="row report-head"><span class="grow">${data.rows.length} 局　·　${data.rows.filter(r=>r.replay).length} 段录像</span>${room.result.boss?button(boss?'report':'boss',boss?'返回正赛':'Boss 挑战'):''}${button('reveal',unlocked?'隐藏比分':'揭晓比分',unlocked?'':'cta',false,boss?'boss':'')}</div>
+ ${boss?'<p>守擂方为小 Dot 的瓦伦希娜、维吉里乌斯和里恩。每份新稿对每位 Boss 打四种场景，左右各一次。统一使用正赛首签。</p>':''}
  ${unlocked?`<div class="board">${standings(data.table)}<details><summary>分角色战绩</summary>${standings(data.fighters)}</details></div>`:''}
+ ${boss&&unlocked?bossScores(data.rows):''}
  <div class="row filters"><input id="filter" placeholder="搜索脚本、种子或 #录像号"><select id="stage">${options([['','全部场地'],...Array.from(new Set(data.rows.map(r=>r.stage)),x=>[x,x])])}</select></div>
  <small>${data.both?'首局与换边分别录像，复盘时自动配对。':'每条对应两局换边，只保留第一局录像。'}${cfg.player?'':'本机没有 Windows 播放器。'}</small>
  <div id="bouts"></div>`,'large')
@@ -298,10 +301,22 @@ function report(){
    return `<div class="bout"><small>#${String(r.replay).padStart(3,'0')}</small>
     <div class="grow"><b>${esc(r.a)}</b>　<em>VS</em>　<b>${esc(r.b)}</b><small>${esc(r.stage)} · ${esc(r.start)}${data.both?' · '+label:''}${r.seed==null?'':' · 种子 '+esc(r.seed)}</small>
     ${unlocked?`<small>${label}　${summary(r)}</small>`:''}${unlocked&&!data.both?`<small>换边　${summary(data.rows[i+1])}</small>`:''}</div>
-    ${button('discuss','复盘','',false,r.replay)}${button('watch','▷ 回放','',!cfg.player,r.replay)}</div>`
+    ${boss?'':button('discuss','复盘','',false,r.replay)}${button(boss?'watchBoss':'watch','▷ 回放','',!cfg.player,r.replay)}</div>`
   }).join('')||'<p>没有匹配的录像</p>'
  }
  $('#filter').oninput=rows;$('#stage').onchange=rows;rows()
+}
+function bossScores(rows){
+ const pairs=new Map()
+ for(const r of rows){
+  const reverse=r.a.startsWith('BossDot')&&roles.includes(r.a.slice(7))
+  const [pilot,guard]=reverse?[r.b,r.a]:[r.a,r.b]
+  if(!pairs.has(pilot))pairs.set(pilot,{})
+  const score=pairs.get(pilot)[guard]??=[0,0,0]
+  score[r.win==='平局'?1:r.win===(reverse?'P2':'P1')?0:2]++
+ }
+ return '<div class="guardScores"><table><thead><tr><th>新稿 · 胜 / 平 / 负</th><th>瓦伦希娜</th><th>维吉里乌斯</th><th>里恩</th></tr></thead><tbody>'+
+   [...pairs].map(([id,v])=>'<tr><th>'+esc(id)+'</th>'+roles.map(role=>'<td>'+v['BossDot'+role].join(' / ')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 }
 async function history(){
  cfg=await api('init')
@@ -400,7 +415,8 @@ async function act(el){
    break
   }
   case 'stop':await update(key,{task:code});break
-  case 'watch':await cmd(key,{round:Number(code)});break
+  case 'watchBoss':
+  case 'watch':await cmd('watch',{round:Number(code),boss:key==='watchBoss'});break
   case 'discuss':{
    dlg.close();channel='*';paint()
    if($('#who'))$('#who').value='@pair'
@@ -409,9 +425,12 @@ async function act(el){
    chat.oninput();chat.focus();break
   }
   case 'report':report();break
-  case 'reveal':
-   if(reveal.has(room.id))reveal.delete(room.id);else reveal.add(room.id)
-   report();break
+  case 'boss':report(true);break
+  case 'reveal':{
+   const id=room.id+(code==='boss'?'-boss':'')
+   if(reveal.has(id))reveal.delete(id);else reveal.add(id)
+   report(code==='boss');break
+  }
   case 'problem':modal(a.name+' · 反馈','<pre>'+esc(a.problem)+'</pre>');break
   case 'retry':await update(key,{hash:a.hash});break
   case 'upload':
@@ -435,8 +454,8 @@ async function act(el){
    preview={...files,approval:dlg.open&&!!$('#approval')}
    modal(a.name+' · 交稿',`<p><small>发题 ${clock(a.start)}　收稿 ${clock(a.sent)}　用时 ${elapsed(a.sent-a.start)}　版本 ${files.hash.slice(0,10)}</small></p>
     <div class="tools">${roles.map(r=>button('tab',esc(code+r)+'.cs','',false,r)).join('')}</div>
-    <pre id="sourceText"></pre>${a.test?`<details><summary>96 局自测明细</summary><pre>${esc(a.test)}</pre></details>`:''}
-    ${preview.approval?button('fight','← 返回核对','cta'):a.ok&&room.stage==='writing'?caution+button('test','信任这三稿并自测 96 局','cta',!!room.busy.length,code):''}`,'large')
+    <pre id="sourceText"></pre>${a.test?`<details><summary>自测明细</summary><pre>${esc(a.test)}</pre></details>`:''}
+    ${preview.approval?button('fight','← 返回核对','cta'):a.ok&&room.stage==='writing'?caution+button('test','信任这三稿并自测 168 局','cta',!!room.busy.length,code):''}`,'large')
    sourceTab(roles[0]);break
   }
   case 'tab':sourceTab(code);break

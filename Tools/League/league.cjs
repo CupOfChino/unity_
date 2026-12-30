@@ -59,6 +59,7 @@ function chatPrompt(s,a,pub){
  }
  if(s.result){
   context.官方数据={胜平负:s.result.table,各稿统计:s.result.fighters,总局数:s.result.rows.length}
+  if(s.result.boss)context.Boss挑战单列不计入正赛=s.result.boss.fighters.filter(x=>roles.some(r=>x.code===a.code+r))
   context.本人分场景统计=breakdown(s.result,a.code)
   const recent=s.messages.findLast(m=>m.from==='@me'&&m.channel===(pub?group:a.code))
   const pair=fixture(s,recent?.text)
@@ -164,7 +165,7 @@ class League{
   const imported=o.import===true
   const original=join(root,'Octagon','Results')
   if(imported)check(fs.existsSync(join(original,'rounds.csv')),'原参赛区还没有战报')
-  const result=imported?arena.score(original):null
+  const result=imported?arena.result(original):null
   const seats=imported?standard(result.table.map(x=>x.code)):o.demo?standard():(o.seats||[]).map(seat)
   check(seats.length>=2&&seats.length<=8,'每场可邀请 2～8 位选手')
   distinct(seats)
@@ -172,15 +173,18 @@ class League{
   const draws=o.draws??1
   check(draws===1||draws===8&&!o.quick&&!imported&&!o.demo,'赛制与抽签组数不符')
   const s={id:id(),draws,title:clean(o.title,44),seats,timed:!imported&&!o.demo&&o.timed!==false,demo:!imported&&!!o.demo,quick:!!o.quick,autoTalk:!!o.autoTalk&&!imported,imported,stage:imported?'review':'ready',result,messages:[],rev:0,updated:Date.now()}
+  s.hasBoss=imported?!!result.boss:arena.hasBoss()
   for(const a of seats)a.status=imported?'可复盘':'待发题'
   const dir=this.dir(s)
   fs.mkdirSync(dir)
   try{
    if(imported){
     const folder=join(dir,'snapshot')
-    fs.mkdirSync(folder)
-    for(const k of ['rounds.csv','index.html','inputs.bin','lineups.tsv'])fs.copyFileSync(join(original,k),join(folder,k))
-    check(JSON.stringify(arena.score(folder))===JSON.stringify(result),'读取期间战报变化，请重试')
+    for(const sub of result.boss?['','Boss']:['']){
+     fs.mkdirSync(join(folder,sub))
+     for(const k of ['rounds.csv','index.html','inputs.bin','lineups.tsv'])fs.copyFileSync(join(original,sub,k),join(folder,sub,k))
+    }
+    check(JSON.stringify(arena.result(folder))===JSON.stringify(result),'读取期间战报变化，请重试')
    }else s.stamp=await arena.prepare(dir,seats)
    this.info(s,imported?`已读取本机战报，共 ${result.rows.length} 局。可以点名选手，或邀请大家复盘。`:s.demo?'这是离线演练，三位选手使用包内样例，发言为本地示范。':'已备好独立题包。发题前可以单独交代思路，也可以给全员发布通知。')
    const dot=seats.find(mail.permanent)
@@ -423,7 +427,7 @@ class League{
      a.status='自测中';this.save(s)
      a.test=await arena.compile(this.dir(s),a,sig,true)
      a.status='已交稿';a.problem=''
-     this.info(s,'96 局自测完成。点击「查看稿件」查看对局明细。',a.code)
+     this.info(s,'168 局自测完成，含 72 局高级陪练。点击「查看稿件」查看对局明细。',a.code)
     })
     break
    }
@@ -434,7 +438,7 @@ class League{
      const {key,data}=await arena.compete(this.dir(s),s.seats,s.stamp,s.quick,sig,s.draws)
      if(sig.aborted)return
      s.result={key,...data};s.stage='review'
-     this.info(s,`${data.rows.length} 局已打完。可观看录像或揭晓成绩。`)
+     this.info(s,`正赛 ${data.rows.length} 局已打完。`+(data.boss?`另有 ${data.boss.rows.length} 局 Boss 挑战，单独统计。`:'')+'可观看录像或揭晓成绩。')
      if(s.seats.some(mail.permanent)){
       try{mail.career(this.base,this.list().map(x=>this.load(x.id)))}
       catch{this.info(s,'战报已保存，小 Dot 的生涯文件更新失败。请检查信箱目录。','Dot')}

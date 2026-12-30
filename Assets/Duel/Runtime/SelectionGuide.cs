@@ -34,14 +34,14 @@ namespace Duel.View
             {
                 case Role.Val:
                     Icons=new[]{"eye","ammo"};
-                    Traits=new[]{"预知眼","完美闪避后可接解兔","加速弹","W + 攻击可加速增伤"};
+                    Traits=new[]{"预知眼","未过热时闪避成功可接解兔","加速弹","W + 攻击可加速增伤"};
                     Add("解鹿","L L L","基础三连");
                     Add("解象","L K+L L L","双键变招");
                     Add("子弹贯穿","K J+K K","双键变招");
                     Add("处置","后+J J J J J","3 豆 · 20 体力");
                     Add("拔刀","J J J","落刃收尾");
                     Add("尖端打击","K K","突刺起手");
-                    Add("解兔","J J","未过热时完美闪避后");
+                    Add("解兔","J J","完美闪避或迎招前闪绕背");
                     Add("装填加速弹","W","长按 0.7 秒补满 5 发");
                     break;
                 case Role.Verg:
