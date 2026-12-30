@@ -1,0 +1,981 @@
+{
+  "rift": [
+    {
+      "pose": {
+        "f": 0,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Rift000"
+      },
+      "meta": {
+        "file": "Rift000.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 4,
+        "tilt": -9,
+        "chestX": -4,
+        "chestY": -41,
+        "items": [
+          {
+            "type": "carry",
+            "x": -28,
+            "y": -18,
+            "angle": -9,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": 9.2358504404367,
+            "y": -23.897579332016704,
+            "angle": -9,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift004"
+      },
+      "meta": {
+        "file": "Rift004.png",
+        "width": 904,
+        "height": 529,
+        "anchorTopLeftPx": [
+          648,
+          500
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 8,
+        "tilt": -6,
+        "chestX": -3,
+        "chestY": -43,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -26,
+            "angle": -3,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": 5.648333460247436,
+            "y": -27.97306555035898,
+            "angle": -3,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift008"
+      },
+      "meta": {
+        "file": "Rift008.png",
+        "width": 928,
+        "height": 521,
+        "anchorTopLeftPx": [
+          676,
+          508
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 13,
+        "tilt": 17,
+        "chestX": 5,
+        "chestY": -37,
+        "items": [
+          {
+            "type": "carry",
+            "x": -33,
+            "y": -21,
+            "angle": 5,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": 4.5565401180588125,
+            "y": -17.714228498413288,
+            "angle": 5,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift013"
+      },
+      "meta": {
+        "file": "Rift013.png",
+        "width": 945,
+        "height": 587,
+        "anchorTopLeftPx": [
+          679,
+          510
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 7
+    },
+    {
+      "pose": {
+        "f": 20,
+        "tilt": 36,
+        "chestX": 12,
+        "chestY": -31,
+        "items": [
+          {
+            "type": "carry",
+            "x": -36,
+            "y": -13,
+            "angle": 11,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": 1.0073448159769356,
+            "y": -5.806500874304261,
+            "angle": 11,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift020"
+      },
+      "meta": {
+        "file": "Rift020.png",
+        "width": 1032,
+        "height": 638,
+        "anchorTopLeftPx": [
+          689,
+          489
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 25,
+        "tilt": 45,
+        "chestX": 16,
+        "chestY": -28,
+        "items": [
+          {
+            "type": "carry",
+            "x": -37,
+            "y": -10,
+            "angle": 13,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": -0.2662485575966258,
+            "y": -1.5193452512362882,
+            "angle": 13,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift025"
+      },
+      "meta": {
+        "file": "Rift025.png",
+        "width": 1067,
+        "height": 670,
+        "anchorTopLeftPx": [
+          691,
+          498
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 29,
+        "tilt": 48,
+        "chestX": 17,
+        "chestY": -27,
+        "items": [
+          {
+            "type": "carry",
+            "x": -38,
+            "y": -9,
+            "angle": 14,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": -1.4198511193949273,
+            "y": 0.12045546410747399,
+            "angle": 14,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift029"
+      },
+      "meta": {
+        "file": "Rift029.png",
+        "width": 1079,
+        "height": 655,
+        "anchorTopLeftPx": [
+          695,
+          477
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 32,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -8,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "id": "Rift032"
+      },
+      "meta": {
+        "file": "Rift032.png",
+        "width": 938,
+        "height": 513,
+        "anchorTopLeftPx": [
+          690,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 43
+    },
+    {
+      "pose": {
+        "f": 75,
+        "tilt": -25,
+        "chestX": -14,
+        "chestY": -47,
+        "items": [
+          {
+            "type": "carry",
+            "x": 22,
+            "y": -63,
+            "angle": -36,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": 52.49994068793552,
+            "y": -85.15950401142624,
+            "angle": -36,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift075"
+      },
+      "meta": {
+        "file": "Rift075.png",
+        "width": 824,
+        "height": 673,
+        "anchorTopLeftPx": [
+          382,
+          636
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 77,
+        "tilt": -14,
+        "chestX": -7,
+        "chestY": -45,
+        "items": [
+          {
+            "type": "carry",
+            "x": 13,
+            "y": -91,
+            "angle": -63,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": 30.115441840180917,
+            "y": -124.59094596190147,
+            "angle": -63,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift077"
+      },
+      "meta": {
+        "file": "Rift077.png",
+        "width": 626,
+        "height": 894,
+        "anchorTopLeftPx": [
+          332,
+          873
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 79,
+        "tilt": -8,
+        "chestX": -4,
+        "chestY": -42,
+        "items": [
+          {
+            "type": "carry",
+            "x": 6,
+            "y": -111,
+            "angle": -78,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": 13.838270743829533,
+            "y": -147.87616454766447,
+            "angle": -78,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift079"
+      },
+      "meta": {
+        "file": "Rift079.png",
+        "width": 534,
+        "height": 1036,
+        "anchorTopLeftPx": [
+          281,
+          1016
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 81,
+        "tilt": -4,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": 0,
+            "y": -122,
+            "angle": -90,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": 2.308459216392761e-15,
+            "y": -159.7,
+            "angle": -90,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift081"
+      },
+      "meta": {
+        "file": "Rift081.png",
+        "width": 522,
+        "height": 1116,
+        "anchorTopLeftPx": [
+          259,
+          1087
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 85,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": 0,
+            "y": -115,
+            "angle": -90,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": 2.308459216392761e-15,
+            "y": -152.7,
+            "angle": -90,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift085"
+      },
+      "meta": {
+        "file": "Rift085.png",
+        "width": 497,
+        "height": 1059,
+        "anchorTopLeftPx": [
+          249,
+          1045
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 90,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": 0,
+            "y": -93,
+            "angle": -90,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": 2.308459216392761e-15,
+            "y": -130.7,
+            "angle": -90,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift090"
+      },
+      "meta": {
+        "file": "Rift090.png",
+        "width": 497,
+        "height": 927,
+        "anchorTopLeftPx": [
+          249,
+          913
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 94,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": 0,
+            "y": -68,
+            "angle": -90,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.5928571428571429
+          },
+          {
+            "type": "grip",
+            "x": 2.308459216392761e-15,
+            "y": -105.7,
+            "angle": -90,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift094"
+      },
+      "meta": {
+        "file": "Rift094.png",
+        "width": 497,
+        "height": 777,
+        "anchorTopLeftPx": [
+          249,
+          763
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 98,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": 0,
+            "y": -49,
+            "angle": -90,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.45714285714285713
+          },
+          {
+            "type": "grip",
+            "x": 2.308459216392761e-15,
+            "y": -86.7,
+            "angle": -90,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift098"
+      },
+      "meta": {
+        "file": "Rift098.png",
+        "width": 497,
+        "height": 663,
+        "anchorTopLeftPx": [
+          249,
+          649
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 103,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": 0,
+            "y": -36,
+            "angle": -90,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.36428571428571427
+          },
+          {
+            "type": "grip",
+            "x": 2.308459216392761e-15,
+            "y": -73.7,
+            "angle": -90,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift103"
+      },
+      "meta": {
+        "file": "Rift103.png",
+        "width": 497,
+        "height": 585,
+        "anchorTopLeftPx": [
+          249,
+          571
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 107,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": 0,
+            "y": -29,
+            "angle": -90,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.3142857142857143
+          },
+          {
+            "type": "grip",
+            "x": 2.308459216392761e-15,
+            "y": -66.7,
+            "angle": -90,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift107"
+      },
+      "meta": {
+        "file": "Rift107.png",
+        "width": 497,
+        "height": 543,
+        "anchorTopLeftPx": [
+          249,
+          529
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 111,
+        "tilt": 3,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": 0,
+            "y": -12,
+            "angle": -90,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.19285714285714287
+          },
+          {
+            "type": "grip",
+            "x": 2.308459216392761e-15,
+            "y": -49.7,
+            "angle": -90,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift111"
+      },
+      "meta": {
+        "file": "Rift111.png",
+        "width": 497,
+        "height": 507,
+        "anchorTopLeftPx": [
+          261,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 117,
+        "tilt": -5,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": 21,
+            "y": -11,
+            "angle": -90,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.18571428571428572
+          },
+          {
+            "type": "grip",
+            "x": 21.000000000000004,
+            "y": -48.7,
+            "angle": -90,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift117"
+      },
+      "meta": {
+        "file": "Rift117.png",
+        "width": 513,
+        "height": 517,
+        "anchorTopLeftPx": [
+          246,
+          475
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 17
+    },
+    {
+      "pose": {
+        "f": 134,
+        "tilt": -7,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": 23,
+            "y": -10,
+            "angle": -90,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.17857142857142858
+          },
+          {
+            "type": "grip",
+            "x": 23.000000000000004,
+            "y": -47.7,
+            "angle": -90,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Rift134"
+      },
+      "meta": {
+        "file": "Rift134.png",
+        "width": 518,
+        "height": 525,
+        "anchorTopLeftPx": [
+          244,
+          477
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 13
+    },
+    {
+      "pose": {
+        "f": 147,
+        "tilt": -6,
+        "chestX": -3,
+        "chestY": -39,
+        "items": [
+          {
+            "type": "carry",
+            "x": -11,
+            "y": -11,
+            "angle": -67,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.24
+          }
+        ],
+        "id": "Rift147"
+      },
+      "meta": {
+        "file": "Rift147.png",
+        "width": 536,
+        "height": 542,
+        "anchorTopLeftPx": [
+          284,
+          484
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 152,
+        "tilt": 6,
+        "chestX": 3,
+        "chestY": -39,
+        "items": [
+          {
+            "type": "carry",
+            "x": -20,
+            "y": -12,
+            "angle": -39,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.34
+          }
+        ],
+        "id": "Rift152"
+      },
+      "meta": {
+        "file": "Rift152.png",
+        "width": 541,
+        "height": 535,
+        "anchorTopLeftPx": [
+          284,
+          479
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 158,
+        "tilt": 8,
+        "chestX": 4,
+        "chestY": -36,
+        "items": [
+          {
+            "type": "carry",
+            "x": -30,
+            "y": -9,
+            "angle": -16,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "id": "Rift158"
+      },
+      "meta": {
+        "file": "Rift158.png",
+        "width": 932,
+        "height": 578,
+        "anchorTopLeftPx": [
+          665,
+          476
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 7
+    },
+    {
+      "pose": {
+        "f": 165,
+        "tilt": -4,
+        "chestX": -2,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -31,
+            "y": -8,
+            "angle": -12,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "id": "Rift165"
+      },
+      "meta": {
+        "file": "Rift165.png",
+        "width": 930,
+        "height": 546,
+        "anchorTopLeftPx": [
+          679,
+          470
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 9
+    },
+    {
+      "pose": {
+        "f": 174,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Rift174"
+      },
+      "meta": {
+        "file": "Rift174.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 18
+    }
+  ]
+}

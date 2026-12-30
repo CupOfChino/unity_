@@ -12,6 +12,14 @@ const label = '小银贴刀忍';
 const clips = { Idle:'idle', Guard:'guard', Draw:'attack', Lift:'strike', Drop:'cast',
   Close:'sp_idle', Fists:'windup', Point:'shoot', Win:'battle_idle' };
 const root = process.env.RENGEJIETI_ROOT || path.resolve(__dirname, '../../../../rengejieti');
+const nano = process.argv.includes('--nano');
+const chain = process.argv.includes('--chain');
+const motion = process.argv.includes('--motion');
+const follow = process.argv.includes('--follow');
+const finale = process.argv.includes('--finale');
+const five = process.argv.includes('--five');
+const sever = process.argv.includes('--sever');
+const nine = process.argv.includes('--full');
 const entry = path.resolve(root,'tools/vfx-editor/server.mjs');
 
 function anchors(pose,meta) {
@@ -23,13 +31,14 @@ function anchors(pose,meta) {
       throw Error('请核对挂点与 PNG 的对应关系 '+meta.file);
     return point;
   }
-  const marks={x,y,eye:local(0,-38,pose.tilt,-7.7,-11.1)};
+  const marks={x,y,eye:local(pose.chestX??0,pose.chestY??-38,pose.tilt,-7.7,-11.1)};
   for(const h of pose.items) {
-    const offset=(u,v=0)=>local(h.x,h.y,h.angle,h.flip?-u:u,v);
+    const s=h.size??1;
+    const offset=(u,v=0)=>local(h.x,h.y,h.angle,(h.flip?-u:u)*s,v*s);
     if(['saya','carry'].includes(h.type))marks.sheath=offset(-17.7);
     if(h.type==='sheathed')marks.sheath=offset(20);
     // 借用编辑器已有的铳剑口槽位。未露刃的姿势不挂刀尖光。
-    if(['blade','inward'].includes(h.type))marks.gun=offset(146.5,-4.1);
+    if(['blade','inward'].includes(h.type))marks.gun=offset(146.5*(h.reach??1),-4.1);
     if(h.type==='point')marks.gun=offset(21.6,-4.9);
   }
   return marks;
@@ -70,6 +79,97 @@ function prepare(dir) {
       y:240-zoom*(369+(meta.height/2-ay)*px)}];
     write(previews[id],still);
   }
+  const nanoDir=path.join(__dirname,'Nano');
+  if(fs.existsSync(path.join(nanoDir,'Nano.vfx.json'))){
+    skills[97110]='纳米影刀';
+    previews[97110]='Nano.vfx.json';
+    const copy=(src,dst)=>fs.copyFileSync(path.join(nanoDir,src),path.join(dir,dst),fs.constants.COPYFILE_EXCL);
+    copy('Nano.vfx.json',previews[97110]);
+    const keys=require('./Nano/Clips/keys.json');
+    const SpriteDatas=keys.map(({pose,meta,hold})=>{
+      copy('Clips/'+meta.file,model+'/'+meta.file);
+      table[meta.file]=anchors(pose,meta);
+      return {ShowCount:hold,AnimSprite:{Key:pose.id}};
+    });
+    animationList.push({Key:'nano',IntervalTime:1/60,IsLoop:false,SpriteDatas});
+    const audio=path.join(nanoDir,'Audio');
+    if(fs.existsSync(audio)){
+      fs.mkdirSync(path.join(dir,'resource/sound'),{recursive:true});
+      for(const wav of fs.readdirSync(audio).filter(name=>name.endsWith('.wav')))
+        copy('Audio/'+wav,'resource/sound/'+wav);
+    }
+  }else if(nano)throw Error('找不到 Nano/Nano.vfx.json。请同步整个 Nano 目录。');
+  const tail=path.join(__dirname,'Chain');
+  if(fs.existsSync(path.join(tail,'Follow.vfx.json')) && fs.existsSync(path.join(nanoDir,'Nano.vfx.json'))){
+    const {compose}=require('./Chain/compose.cjs');
+    const project=require('./Chain/Follow.vfx.json');
+    const keys=require('./Chain/Clips/keys.json');
+    for(const [action,frames] of Object.entries(keys)){
+      const SpriteDatas=frames.map(({pose,meta,hold})=>{
+        fs.copyFileSync(path.join(tail,'Clips',meta.file),path.join(dir,model,meta.file),fs.constants.COPYFILE_EXCL);
+        table[meta.file]=anchors(pose,meta);
+        return {ShowCount:hold,AnimSprite:{Key:pose.id}};
+      });
+      animationList.push({Key:action,IntervalTime:1/60,IsLoop:false,SpriteDatas});
+    }
+    for(const name of fs.readdirSync(path.join(tail,'Audio')).filter(n=>n.endsWith('.wav')))
+      fs.copyFileSync(path.join(tail,'Audio',name),path.join(dir,'resource/sound',name),fs.constants.COPYFILE_EXCL);
+    skills[97111]='五招连演 · 纳米影刀至十字斩';
+    previews[97111]='Chain.vfx.json';
+    write(previews[97111],compose(require('./Nano/Nano.vfx.json'),project));
+    skills[97112]='后四招 · 回字斩至十字斩';
+    previews[97112]='Follow.vfx.json';
+    fs.copyFileSync(path.join(tail,previews[97112]),path.join(dir,previews[97112]),fs.constants.COPYFILE_EXCL);
+    // 八招工程按各招的命中帧剪辑。动作复用已有 PNG，原单招与五招的时间轴保留。
+    const last=path.join(__dirname,'Finale');
+    if(fs.existsSync(path.join(last,'Finale.vfx.json'))){
+      const {animations,remix,motionOnly}=require('./Finale/edit.cjs');
+      const more=require('./Finale/Clips/keys.json');
+      const fast=animations(require('./Nano/Clips/keys.json'),keys);
+      for(const [action,frames] of Object.entries({...fast,...more})){
+        const SpriteDatas=frames.map(({pose,meta,hold})=>{
+          // 各段按自己的帧号命名，注册时隔离后段，避免同帧号指向不同手势。
+          if(action.startsWith('fast_'))return {ShowCount:hold,AnimSprite:{Key:pose.id}};
+          const key='Final'+pose.id;
+          fs.copyFileSync(path.join(last,'Clips',meta.file),path.join(dir,model,key+'.png'),fs.constants.COPYFILE_EXCL);
+          table[key+'.png']=anchors(pose,meta);
+          return {ShowCount:hold,AnimSprite:{Key:key}};
+        });
+        animationList.push({Key:action,IntervalTime:1/60,IsLoop:false,SpriteDatas});
+      }
+      for(const name of fs.readdirSync(path.join(last,'Audio')).filter(n=>n.endsWith('.wav')))
+        fs.copyFileSync(path.join(last,'Audio',name),path.join(dir,'resource/sound',name),fs.constants.COPYFILE_EXCL);
+      skills[97113]='科目一 · 八招连演';
+      previews[97113]='SubjectOne.vfx.json';
+      const full=remix(require('./Nano/Nano.vfx.json'),project,require('./Finale/Finale.vfx.json'));
+      write(previews[97113],full);
+      skills[97114]='后三招 · 岚刀至暗影魔刀';
+      previews[97114]='Finale.vfx.json';
+      fs.copyFileSync(path.join(last,previews[97114]),path.join(dir,previews[97114]),fs.constants.COPYFILE_EXCL);
+      skills[97115]='科目一 · 只看动作';
+      previews[97115]='Motion.vfx.json';
+      write(previews[97115],motionOnly(full));
+      const endDir=path.join(__dirname,'Sever');
+      if(fs.existsSync(path.join(endDir,'Sever.vfx.json'))){
+        const ending=require('./Sever/Sever.vfx.json');
+        const {rift}=require('./Sever/Clips/keys.json');
+        const SpriteDatas=rift.map(({pose,meta,hold})=>{
+          fs.copyFileSync(path.join(endDir,'Clips',meta.file),path.join(dir,model,meta.file),fs.constants.COPYFILE_EXCL);
+          table[meta.file]=anchors(pose,meta);
+          return {ShowCount:hold,AnimSprite:{Key:pose.id}};
+        });
+        animationList.push({Key:'rift',IntervalTime:1/60,IsLoop:false,SpriteDatas});
+        for(const name of fs.readdirSync(path.join(endDir,'Audio')).filter(n=>n.endsWith('.wav')))
+          fs.copyFileSync(path.join(endDir,'Audio',name),path.join(dir,'resource/sound',name),fs.constants.COPYFILE_EXCL);
+        skills[97116]='十亿响刀落 · 全屏斩断空间';
+        previews[97116]='Sever.vfx.json';
+        fs.copyFileSync(path.join(endDir,previews[97116]),path.join(dir,previews[97116]),fs.constants.COPYFILE_EXCL);
+        skills[97117]='科目一 · 九招连演';
+        previews[97117]='Nine.vfx.json';
+        write(previews[97117],require('./Sever/connect.cjs').connect(full,ending));
+      }else if(sever||nine)throw Error('请同步 Sever 目录后再运行。');
+    }else if(chain||motion||finale||sever||nine)throw Error('请同步 Finale 目录后再运行。');
+  }else if(chain||motion||follow||five||finale||sever||nine)throw Error('请同步 Nano 与 Chain 两个目录后再运行。');
   write(model+'/pose-pivots.json',table);
   write('Assets/Resources/Config/Game/RoleModel/BladeNinja.txt',
     {Data:{value:{Speaker:label,AnimationList:animationList}}});
@@ -115,9 +215,10 @@ function start(){
   if(headless)process.stdin.on('data',d=>{if(String(d).trim()==='stop'){stop();process.stdin.pause()}});
   createInterface({input:child.stdout}).on('line',line=>{
     if(!/^http:\/\/127\.0\.0\.1:\d+\/$/.test(line)){console.log(line);return}
-    const url=line+'?skill=97100';
+    const url=line+'?skill='+(nine?'97117':sever?'97116':motion?'97115':chain?'97113':finale?'97114':five?'97111':follow?'97112':nano?'97110':'97100');
     console.log(url);
     console.log('如果弹出「工程设置」，点「取消」即可继续制作视觉分镜。');
+    if(nano||chain||motion||follow||five||finale||sever||nine)console.log('请关闭「挂点」，首次点「保存检查图」预加载动作和刀光，等出现「打开分镜」后播放。');
     console.log('保持此窗口运行。「保存工程」下载 .vfx.json。退出时按 Ctrl+C。');
     if(!headless && process.platform==='win32'){
       spawn('rundll32.exe',['url.dll,FileProtocolHandler',url],{windowsHide:true,stdio:'ignore'})

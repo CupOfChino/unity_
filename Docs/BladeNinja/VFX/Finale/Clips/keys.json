@@ -1,0 +1,2452 @@
+{
+  "tempest": [
+    {
+      "pose": {
+        "f": 220,
+        "tilt": 58,
+        "chestX": 25,
+        "chestY": -35,
+        "items": [
+          {
+            "type": "saya",
+            "x": -46.75,
+            "y": -35.3,
+            "angle": 16.82,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 81,
+            "y": -19,
+            "angle": 6,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link220"
+      },
+      "meta": {
+        "file": "Link220.png",
+        "width": 2013,
+        "height": 632,
+        "anchorTopLeftPx": [
+          632,
+          510
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 223,
+        "tilt": 23,
+        "chestX": 9,
+        "chestY": -39,
+        "items": [
+          {
+            "type": "saya",
+            "x": -40.51,
+            "y": -23.049999999999997,
+            "angle": 6.67,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 54,
+            "y": -31,
+            "angle": -17,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link223"
+      },
+      "meta": {
+        "file": "Link223.png",
+        "width": 1783,
+        "height": 617,
+        "anchorTopLeftPx": [
+          607,
+          537
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 228,
+        "tilt": -43,
+        "chestX": -19,
+        "chestY": -46,
+        "items": [
+          {
+            "type": "saya",
+            "x": -44.41,
+            "y": -15,
+            "angle": -12.469999999999999,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 21,
+            "y": -94,
+            "angle": -53,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.76
+          }
+        ],
+        "id": "Link228"
+      },
+      "meta": {
+        "file": "Link228.png",
+        "width": 1157,
+        "height": 1194,
+        "anchorTopLeftPx": [
+          629,
+          1129
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 231,
+        "tilt": -17,
+        "chestX": -8,
+        "chestY": -43,
+        "items": [
+          {
+            "type": "saya",
+            "x": -40.12,
+            "y": -15,
+            "angle": -4.93,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 46,
+            "y": -75,
+            "angle": -36,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link231"
+      },
+      "meta": {
+        "file": "Link231.png",
+        "width": 1599,
+        "height": 1046,
+        "anchorTopLeftPx": [
+          609,
+          1004
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 1
+    },
+    {
+      "pose": {
+        "f": 232,
+        "tilt": 53,
+        "chestX": 22,
+        "chestY": -39,
+        "items": [
+          {
+            "type": "saya",
+            "x": -45.58,
+            "y": -33.55,
+            "angle": 15.37,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 79,
+            "y": -49,
+            "angle": -3,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link232"
+      },
+      "meta": {
+        "file": "Link232.png",
+        "width": 1996,
+        "height": 643,
+        "anchorTopLeftPx": [
+          627,
+          540
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 235,
+        "tilt": 34,
+        "chestX": 14,
+        "chestY": -36,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42.46,
+            "y": -26.9,
+            "angle": 9.86,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 64,
+            "y": -15,
+            "angle": -5,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.76
+          }
+        ],
+        "id": "Link235"
+      },
+      "meta": {
+        "file": "Link235.png",
+        "width": 1680,
+        "height": 640,
+        "anchorTopLeftPx": [
+          616,
+          523
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 239,
+        "tilt": -38,
+        "chestX": -14,
+        "chestY": -45,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42.46,
+            "y": -15,
+            "angle": -11.02,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 35,
+            "y": -87,
+            "angle": -42,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.9
+          }
+        ],
+        "id": "Link239"
+      },
+      "meta": {
+        "file": "Link239.png",
+        "width": 1418,
+        "height": 1155,
+        "anchorTopLeftPx": [
+          619,
+          1087
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 242,
+        "tilt": -15,
+        "chestX": -5,
+        "chestY": -49,
+        "items": [
+          {
+            "type": "saya",
+            "x": -38.95,
+            "y": -15,
+            "angle": -4.35,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 59,
+            "y": -83,
+            "angle": -24,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.98
+          }
+        ],
+        "id": "Link242"
+      },
+      "meta": {
+        "file": "Link242.png",
+        "width": 1749,
+        "height": 901,
+        "anchorTopLeftPx": [
+          601,
+          888
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 245,
+        "tilt": 57,
+        "chestX": 24,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "saya",
+            "x": -46.36,
+            "y": -34.95,
+            "angle": 16.529999999999998,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 81,
+            "y": -45,
+            "angle": 0,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link245"
+      },
+      "meta": {
+        "file": "Link245.png",
+        "width": 2013,
+        "height": 644,
+        "anchorTopLeftPx": [
+          630,
+          538
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 248,
+        "tilt": 34,
+        "chestX": 14,
+        "chestY": -36,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42.46,
+            "y": -26.9,
+            "angle": 9.86,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 64,
+            "y": -15,
+            "angle": -5,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.76
+          }
+        ],
+        "id": "Link248"
+      },
+      "meta": {
+        "file": "Link248.png",
+        "width": 1680,
+        "height": 640,
+        "anchorTopLeftPx": [
+          616,
+          523
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 251,
+        "tilt": -41,
+        "chestX": -15,
+        "chestY": -45,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42.85,
+            "y": -15,
+            "angle": -11.889999999999999,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 32,
+            "y": -90,
+            "angle": -45,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.839
+          }
+        ],
+        "id": "Link251"
+      },
+      "meta": {
+        "file": "Link251.png",
+        "width": 1336,
+        "height": 1166,
+        "anchorTopLeftPx": [
+          621,
+          1096
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 254,
+        "tilt": -15,
+        "chestX": -5,
+        "chestY": -49,
+        "items": [
+          {
+            "type": "saya",
+            "x": -38.95,
+            "y": -15,
+            "angle": -4.35,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 59,
+            "y": -81,
+            "angle": -24,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.98
+          }
+        ],
+        "id": "Link254"
+      },
+      "meta": {
+        "file": "Link254.png",
+        "width": 1749,
+        "height": 889,
+        "anchorTopLeftPx": [
+          601,
+          876
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 257,
+        "tilt": 61,
+        "chestX": 26,
+        "chestY": -37,
+        "items": [
+          {
+            "type": "saya",
+            "x": -47.14,
+            "y": -36.349999999999994,
+            "angle": 17.689999999999998,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 83,
+            "y": -41,
+            "angle": 3,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link257"
+      },
+      "meta": {
+        "file": "Link257.png",
+        "width": 2028,
+        "height": 649,
+        "anchorTopLeftPx": [
+          632,
+          543
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 260,
+        "tilt": 34,
+        "chestX": 14,
+        "chestY": -36,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42.46,
+            "y": -26.9,
+            "angle": 9.86,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 64,
+            "y": -15,
+            "angle": -5,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.76
+          }
+        ],
+        "id": "Link260"
+      },
+      "meta": {
+        "file": "Link260.png",
+        "width": 1680,
+        "height": 640,
+        "anchorTopLeftPx": [
+          616,
+          523
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 262,
+        "tilt": -44,
+        "chestX": -16,
+        "chestY": -45,
+        "items": [
+          {
+            "type": "saya",
+            "x": -43.24,
+            "y": -15,
+            "angle": -12.76,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 29,
+            "y": -93,
+            "angle": -48,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.778
+          }
+        ],
+        "id": "Link262"
+      },
+      "meta": {
+        "file": "Link262.png",
+        "width": 1254,
+        "height": 1171,
+        "anchorTopLeftPx": [
+          622,
+          1100
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 265,
+        "tilt": -15,
+        "chestX": -5,
+        "chestY": -49,
+        "items": [
+          {
+            "type": "saya",
+            "x": -38.95,
+            "y": -15,
+            "angle": -4.35,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 59,
+            "y": -79,
+            "angle": -24,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.98
+          }
+        ],
+        "id": "Link265"
+      },
+      "meta": {
+        "file": "Link265.png",
+        "width": 1749,
+        "height": 877,
+        "anchorTopLeftPx": [
+          601,
+          864
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 267,
+        "tilt": 65,
+        "chestX": 28,
+        "chestY": -36,
+        "items": [
+          {
+            "type": "saya",
+            "x": -47.92,
+            "y": -37.75,
+            "angle": 18.849999999999998,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 85,
+            "y": -37,
+            "angle": 6,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link267"
+      },
+      "meta": {
+        "file": "Link267.png",
+        "width": 2040,
+        "height": 620,
+        "anchorTopLeftPx": [
+          635,
+          514
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 270,
+        "tilt": 34,
+        "chestX": 14,
+        "chestY": -36,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42.46,
+            "y": -26.9,
+            "angle": 9.86,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 64,
+            "y": -15,
+            "angle": -5,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.76
+          }
+        ],
+        "id": "Link270"
+      },
+      "meta": {
+        "file": "Link270.png",
+        "width": 1680,
+        "height": 640,
+        "anchorTopLeftPx": [
+          616,
+          523
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 272,
+        "tilt": -47,
+        "chestX": -17,
+        "chestY": -45,
+        "items": [
+          {
+            "type": "saya",
+            "x": -43.63,
+            "y": -15,
+            "angle": -13.629999999999999,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 26,
+            "y": -96,
+            "angle": -51,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.7170000000000001
+          }
+        ],
+        "id": "Link272"
+      },
+      "meta": {
+        "file": "Link272.png",
+        "width": 1175,
+        "height": 1169,
+        "anchorTopLeftPx": [
+          623,
+          1098
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 275,
+        "tilt": -15,
+        "chestX": -5,
+        "chestY": -49,
+        "items": [
+          {
+            "type": "saya",
+            "x": -38.95,
+            "y": -15,
+            "angle": -4.35,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 59,
+            "y": -77,
+            "angle": -24,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.98
+          }
+        ],
+        "id": "Link275"
+      },
+      "meta": {
+        "file": "Link275.png",
+        "width": 1749,
+        "height": 865,
+        "anchorTopLeftPx": [
+          601,
+          852
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 277,
+        "tilt": 69,
+        "chestX": 30,
+        "chestY": -35,
+        "items": [
+          {
+            "type": "saya",
+            "x": -48.7,
+            "y": -39.15,
+            "angle": 20.009999999999998,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 87,
+            "y": -33,
+            "angle": 9,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link277"
+      },
+      "meta": {
+        "file": "Link277.png",
+        "width": 2049,
+        "height": 620,
+        "anchorTopLeftPx": [
+          637,
+          517
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 280,
+        "tilt": 34,
+        "chestX": 14,
+        "chestY": -36,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42.46,
+            "y": -26.9,
+            "angle": 9.86,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 64,
+            "y": -15,
+            "angle": -5,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.76
+          }
+        ],
+        "id": "Link280"
+      },
+      "meta": {
+        "file": "Link280.png",
+        "width": 1680,
+        "height": 640,
+        "anchorTopLeftPx": [
+          616,
+          523
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 282,
+        "tilt": -50,
+        "chestX": -18,
+        "chestY": -45,
+        "items": [
+          {
+            "type": "saya",
+            "x": -44.02,
+            "y": -15,
+            "angle": -14.499999999999998,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 23,
+            "y": -99,
+            "angle": -54,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.656
+          }
+        ],
+        "id": "Link282"
+      },
+      "meta": {
+        "file": "Link282.png",
+        "width": 1102,
+        "height": 1162,
+        "anchorTopLeftPx": [
+          625,
+          1092
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 285,
+        "tilt": -15,
+        "chestX": -5,
+        "chestY": -49,
+        "items": [
+          {
+            "type": "saya",
+            "x": -38.95,
+            "y": -15,
+            "angle": -4.35,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 59,
+            "y": -75,
+            "angle": -24,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.98
+          }
+        ],
+        "id": "Link285"
+      },
+      "meta": {
+        "file": "Link285.png",
+        "width": 1749,
+        "height": 853,
+        "anchorTopLeftPx": [
+          601,
+          840
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 287,
+        "tilt": -46,
+        "chestX": -22,
+        "chestY": -46,
+        "items": [
+          {
+            "type": "saya",
+            "x": -45.58,
+            "y": -15,
+            "angle": -13.34,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 6,
+            "y": -92,
+            "angle": -56,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.79
+          }
+        ],
+        "id": "Link287"
+      },
+      "meta": {
+        "file": "Link287.png",
+        "width": 1059,
+        "height": 1223,
+        "anchorTopLeftPx": [
+          635,
+          1158
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 291,
+        "tilt": -28,
+        "chestX": -13,
+        "chestY": -43,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42.07,
+            "y": -15,
+            "angle": -8.12,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 19,
+            "y": -68,
+            "angle": -32,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.89
+          }
+        ],
+        "id": "Link291"
+      },
+      "meta": {
+        "file": "Link291.png",
+        "width": 1401,
+        "height": 927,
+        "anchorTopLeftPx": [
+          619,
+          860
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 293,
+        "tilt": 73,
+        "chestX": 32,
+        "chestY": -32,
+        "items": [
+          {
+            "type": "saya",
+            "x": -49.480000000000004,
+            "y": -40.55,
+            "angle": 21.169999999999998,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 93,
+            "y": -43,
+            "angle": -6,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link293"
+      },
+      "meta": {
+        "file": "Link293.png",
+        "width": 2087,
+        "height": 602,
+        "anchorTopLeftPx": [
+          639,
+          490
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 298,
+        "tilt": 38,
+        "chestX": 17,
+        "chestY": -35,
+        "items": [
+          {
+            "type": "saya",
+            "x": -38,
+            "y": -13,
+            "angle": -1,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "partial",
+            "x": 55.985683344700774,
+            "y": -14.64052620510465,
+            "angle": 179,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Link298"
+      },
+      "meta": {
+        "file": "Link298.png",
+        "width": 1176,
+        "height": 649,
+        "anchorTopLeftPx": [
+          711,
+          522
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    }
+  ],
+  "ascend": [
+    {
+      "pose": {
+        "f": 301,
+        "tilt": 14,
+        "chestX": 7,
+        "chestY": -36,
+        "items": [
+          {
+            "type": "saya",
+            "x": -33,
+            "y": -10,
+            "angle": 0,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "partial",
+            "x": 14,
+            "y": -10,
+            "angle": 180,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Link301"
+      },
+      "meta": {
+        "file": "Link301.png",
+        "width": 957,
+        "height": 570,
+        "anchorTopLeftPx": [
+          681,
+          495
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 305,
+        "tilt": -13,
+        "chestX": -6,
+        "chestY": -40,
+        "items": [
+          {
+            "type": "carry",
+            "x": -37,
+            "y": -13,
+            "angle": -6,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": 44,
+            "y": -20,
+            "angle": -8,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.02
+          }
+        ],
+        "id": "Link305"
+      },
+      "meta": {
+        "file": "Link305.png",
+        "width": 990,
+        "height": 552,
+        "anchorTopLeftPx": [
+          614,
+          504
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 310,
+        "tilt": 34,
+        "chestX": 12,
+        "chestY": -31,
+        "items": [
+          {
+            "type": "carry",
+            "x": -39,
+            "y": -23,
+            "angle": 15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": 30,
+            "y": -7,
+            "angle": -33,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.13
+          }
+        ],
+        "id": "Link310"
+      },
+      "meta": {
+        "file": "Link310.png",
+        "width": 952,
+        "height": 640,
+        "anchorTopLeftPx": [
+          612,
+          493
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 316,
+        "tilt": 62,
+        "chestX": 22,
+        "chestY": -24,
+        "items": [
+          {
+            "type": "carry",
+            "x": -46,
+            "y": -41,
+            "angle": 26,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": 32,
+            "y": -6,
+            "angle": -61,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.24
+          }
+        ],
+        "id": "Link316"
+      },
+      "meta": {
+        "file": "Link316.png",
+        "width": 1042,
+        "height": 632,
+        "anchorTopLeftPx": [
+          629,
+          449
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 1
+    },
+    {
+      "pose": {
+        "f": 317,
+        "tilt": 46,
+        "chestX": 21,
+        "chestY": -31,
+        "items": [
+          {
+            "type": "carry",
+            "x": -49,
+            "y": -42,
+            "angle": 34,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": 57,
+            "y": -22,
+            "angle": -38,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.36
+          }
+        ],
+        "id": "Link317"
+      },
+      "meta": {
+        "file": "Link317.png",
+        "width": 1106,
+        "height": 652,
+        "anchorTopLeftPx": [
+          621,
+          498
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 1
+    },
+    {
+      "pose": {
+        "f": 318,
+        "tilt": -31,
+        "chestX": -11,
+        "chestY": -46,
+        "items": [
+          {
+            "type": "carry",
+            "x": -44,
+            "y": -13,
+            "angle": 28,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": 70,
+            "y": -56,
+            "angle": -13,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.74
+          }
+        ],
+        "id": "Link318"
+      },
+      "meta": {
+        "file": "Link318.png",
+        "width": 1215,
+        "height": 686,
+        "anchorTopLeftPx": [
+          611,
+          558
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 324,
+        "tilt": -43,
+        "chestX": -16,
+        "chestY": -47,
+        "items": [
+          {
+            "type": "carry",
+            "x": -41,
+            "y": -4,
+            "angle": 16,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": 59,
+            "y": -101,
+            "angle": -14,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.61
+          }
+        ],
+        "id": "Link324"
+      },
+      "meta": {
+        "file": "Link324.png",
+        "width": 1148,
+        "height": 878,
+        "anchorTopLeftPx": [
+          622,
+          755
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 327,
+        "tilt": -49,
+        "chestX": -21,
+        "chestY": -50,
+        "items": [
+          {
+            "type": "carry",
+            "x": -35,
+            "y": 5,
+            "angle": 5,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": 51,
+            "y": -128,
+            "angle": -7,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.46
+          }
+        ],
+        "id": "Link327"
+      },
+      "meta": {
+        "file": "Link327.png",
+        "width": 1061,
+        "height": 1025,
+        "anchorTopLeftPx": [
+          600,
+          906
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 331,
+        "tilt": -6,
+        "chestX": -3,
+        "chestY": -50,
+        "items": [
+          {
+            "type": "carry",
+            "x": -45,
+            "y": -16,
+            "angle": 6,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": 60,
+            "y": -118,
+            "angle": 11,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.26
+          }
+        ],
+        "id": "Link331"
+      },
+      "meta": {
+        "file": "Link331.png",
+        "width": 1156,
+        "height": 845,
+        "anchorTopLeftPx": [
+          659,
+          832
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 334,
+        "tilt": 50,
+        "chestX": 13,
+        "chestY": -50,
+        "items": [
+          {
+            "type": "carry",
+            "x": -30,
+            "y": -47,
+            "angle": 57,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": 75,
+            "y": -64,
+            "angle": 53,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.11
+          }
+        ],
+        "id": "Link334"
+      },
+      "meta": {
+        "file": "Link334.png",
+        "width": 965,
+        "height": 669,
+        "anchorTopLeftPx": [
+          404,
+          630
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 337,
+        "tilt": 117,
+        "chestX": 18,
+        "chestY": -47,
+        "items": [
+          {
+            "type": "carry",
+            "x": 7,
+            "y": -96,
+            "angle": 111,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.36
+          },
+          {
+            "type": "punch",
+            "x": 46,
+            "y": -1,
+            "angle": 104,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.09
+          }
+        ],
+        "id": "Link337"
+      },
+      "meta": {
+        "file": "Link337.png",
+        "width": 620,
+        "height": 880,
+        "anchorTopLeftPx": [
+          214,
+          766
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 340,
+        "tilt": 189,
+        "chestX": 2,
+        "chestY": -42,
+        "items": [
+          {
+            "type": "carry",
+            "x": 53,
+            "y": -68,
+            "angle": 186,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": -43,
+            "y": -3,
+            "angle": 179,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.02
+          }
+        ],
+        "id": "Link340"
+      },
+      "meta": {
+        "file": "Link340.png",
+        "width": 1076,
+        "height": 609,
+        "anchorTopLeftPx": [
+          369,
+          527
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 342,
+        "tilt": 245,
+        "chestX": -9,
+        "chestY": -44,
+        "items": [
+          {
+            "type": "carry",
+            "x": 33,
+            "y": -24,
+            "angle": 249,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.59
+          },
+          {
+            "type": "punch",
+            "x": -61,
+            "y": -65,
+            "angle": 233,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Link342"
+      },
+      "meta": {
+        "file": "Link342.png",
+        "width": 822,
+        "height": 816,
+        "anchorTopLeftPx": [
+          467,
+          586
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    }
+  ],
+  "eclipse": [
+    {
+      "pose": {
+        "f": 344,
+        "tilt": 287,
+        "chestX": -20,
+        "chestY": -49,
+        "items": [
+          {
+            "type": "saya",
+            "x": -32,
+            "y": -22,
+            "angle": -47,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "partial",
+            "x": 7.555904883624912,
+            "y": -64.41851469391189,
+            "angle": 133,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Link344"
+      },
+      "meta": {
+        "file": "Link344.png",
+        "width": 721,
+        "height": 756,
+        "anchorTopLeftPx": [
+          542,
+          530
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 348,
+        "tilt": -51,
+        "chestX": -19,
+        "chestY": -48,
+        "items": [
+          {
+            "type": "saya",
+            "x": -44.41,
+            "y": -15,
+            "angle": -14.79,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 32,
+            "y": -69,
+            "angle": -12,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.85
+          }
+        ],
+        "id": "Link348"
+      },
+      "meta": {
+        "file": "Link348.png",
+        "width": 1562,
+        "height": 662,
+        "anchorTopLeftPx": [
+          627,
+          610
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 352,
+        "tilt": -42,
+        "chestX": -17,
+        "chestY": -51,
+        "items": [
+          {
+            "type": "saya",
+            "x": -43.63,
+            "y": -15,
+            "angle": -12.18,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 25,
+            "y": -89,
+            "angle": -41,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.67
+          }
+        ],
+        "id": "Link352"
+      },
+      "meta": {
+        "file": "Link352.png",
+        "width": 1221,
+        "height": 989,
+        "anchorTopLeftPx": [
+          624,
+          955
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 355,
+        "tilt": -55,
+        "chestX": -23,
+        "chestY": -53,
+        "items": [
+          {
+            "type": "saya",
+            "x": -45.97,
+            "y": -15,
+            "angle": -15.95,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 3,
+            "y": -94,
+            "angle": -88,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.35
+          }
+        ],
+        "id": "Link355"
+      },
+      "meta": {
+        "file": "Link355.png",
+        "width": 831,
+        "height": 916,
+        "anchorTopLeftPx": [
+          635,
+          886
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 357,
+        "tilt": -69,
+        "chestX": -28,
+        "chestY": -54,
+        "items": [
+          {
+            "type": "saya",
+            "x": -47.92,
+            "y": -15,
+            "angle": -20.009999999999998,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": -28,
+            "y": -95,
+            "angle": -139,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.56
+          }
+        ],
+        "id": "Link357"
+      },
+      "meta": {
+        "file": "Link357.png",
+        "width": 782,
+        "height": 947,
+        "anchorTopLeftPx": [
+          640,
+          894
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 363,
+        "tilt": -74,
+        "chestX": -30,
+        "chestY": -53,
+        "items": [
+          {
+            "type": "saya",
+            "x": -48.7,
+            "y": -15,
+            "angle": -21.459999999999997,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": -36,
+            "y": -90,
+            "angle": -147,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.68
+          }
+        ],
+        "id": "Link363"
+      },
+      "meta": {
+        "file": "Link363.png",
+        "width": 864,
+        "height": 927,
+        "anchorTopLeftPx": [
+          747,
+          866
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 1
+    },
+    {
+      "pose": {
+        "f": 364,
+        "tilt": -42,
+        "chestX": -20,
+        "chestY": -52,
+        "items": [
+          {
+            "type": "saya",
+            "x": -44.8,
+            "y": -15,
+            "angle": -12.18,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 13,
+            "y": -91,
+            "angle": -91,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.35
+          }
+        ],
+        "id": "Link364"
+      },
+      "meta": {
+        "file": "Link364.png",
+        "width": 852,
+        "height": 895,
+        "anchorTopLeftPx": [
+          632,
+          867
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 1
+    },
+    {
+      "pose": {
+        "f": 365,
+        "tilt": 2,
+        "chestX": 2,
+        "chestY": -48,
+        "items": [
+          {
+            "type": "saya",
+            "x": -37.78,
+            "y": -15.7,
+            "angle": 0.58,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 57,
+            "y": -76,
+            "angle": -43,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.69
+          }
+        ],
+        "id": "Link365"
+      },
+      "meta": {
+        "file": "Link365.png",
+        "width": 1381,
+        "height": 917,
+        "anchorTopLeftPx": [
+          594,
+          904
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 1
+    },
+    {
+      "pose": {
+        "f": 366,
+        "tilt": 59,
+        "chestX": 26,
+        "chestY": -39,
+        "items": [
+          {
+            "type": "saya",
+            "x": -47.14,
+            "y": -35.65,
+            "angle": 17.11,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 89,
+            "y": -49,
+            "angle": -3,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link366"
+      },
+      "meta": {
+        "file": "Link366.png",
+        "width": 2062,
+        "height": 654,
+        "anchorTopLeftPx": [
+          633,
+          557
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 371,
+        "tilt": 75,
+        "chestX": 33,
+        "chestY": -35,
+        "items": [
+          {
+            "type": "saya",
+            "x": -49.870000000000005,
+            "y": -41.25,
+            "angle": 21.75,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 91,
+            "y": -32,
+            "angle": 17,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link371"
+      },
+      "meta": {
+        "file": "Link371.png",
+        "width": 2052,
+        "height": 592,
+        "anchorTopLeftPx": [
+          640,
+          503
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 374,
+        "tilt": 89,
+        "chestX": 36,
+        "chestY": -32,
+        "items": [
+          {
+            "type": "saya",
+            "x": -51.04,
+            "y": -46.15,
+            "angle": 25.81,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 79,
+            "y": 2,
+            "angle": 25,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.92
+          }
+        ],
+        "id": "Link374"
+      },
+      "meta": {
+        "file": "Link374.png",
+        "width": 1872,
+        "height": 822,
+        "anchorTopLeftPx": [
+          637,
+          469
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 377,
+        "tilt": 78,
+        "chestX": 34,
+        "chestY": -27,
+        "items": [
+          {
+            "type": "saya",
+            "x": -50.26,
+            "y": -42.3,
+            "angle": 22.619999999999997,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 87,
+            "y": -13,
+            "angle": 5,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link377"
+      },
+      "meta": {
+        "file": "Link377.png",
+        "width": 2059,
+        "height": 575,
+        "anchorTopLeftPx": [
+          641,
+          447
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 8
+    },
+    {
+      "pose": {
+        "f": 385,
+        "tilt": 68,
+        "chestX": 27,
+        "chestY": -31,
+        "items": [
+          {
+            "type": "saya",
+            "x": -47.53,
+            "y": -38.8,
+            "angle": 19.72,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 81,
+            "y": -9,
+            "angle": 3,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link385"
+      },
+      "meta": {
+        "file": "Link385.png",
+        "width": 2015,
+        "height": 625,
+        "anchorTopLeftPx": [
+          631,
+          495
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 389,
+        "tilt": 43,
+        "chestX": 19,
+        "chestY": -41,
+        "items": [
+          {
+            "type": "saya",
+            "x": -44.41,
+            "y": -30.049999999999997,
+            "angle": 12.469999999999999,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 64,
+            "y": -23,
+            "angle": -9,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link389"
+      },
+      "meta": {
+        "file": "Link389.png",
+        "width": 1890,
+        "height": 669,
+        "anchorTopLeftPx": [
+          624,
+          576
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 395,
+        "tilt": 14,
+        "chestX": 7,
+        "chestY": -43,
+        "items": [
+          {
+            "type": "saya",
+            "x": -39.73,
+            "y": -19.9,
+            "angle": 4.06,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.56
+          },
+          {
+            "type": "inward",
+            "x": 51,
+            "y": -33,
+            "angle": -20,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Link395"
+      },
+      "meta": {
+        "file": "Link395.png",
+        "width": 1747,
+        "height": 571,
+        "anchorTopLeftPx": [
+          605,
+          538
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 400,
+        "tilt": -11,
+        "chestX": -4,
+        "chestY": -41,
+        "items": [
+          {
+            "type": "saya",
+            "x": -39,
+            "y": -13,
+            "angle": -3,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "partial",
+            "x": 49.87802859315707,
+            "y": -17.657900105622,
+            "angle": 177,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Link400"
+      },
+      "meta": {
+        "file": "Link400.png",
+        "width": 1146,
+        "height": 543,
+        "anchorTopLeftPx": [
+          718,
+          507
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 406,
+        "tilt": -22,
+        "chestX": -10,
+        "chestY": -42,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42,
+            "y": -17,
+            "angle": -5,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "partial",
+            "x": 21.756460677871715,
+            "y": -22.57796753585012,
+            "angle": 175,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Link406"
+      },
+      "meta": {
+        "file": "Link406.png",
+        "width": 995,
+        "height": 587,
+        "anchorTopLeftPx": [
+          735,
+          527
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 411,
+        "tilt": 10,
+        "chestX": 5,
+        "chestY": -37,
+        "items": [
+          {
+            "type": "saya",
+            "x": -33,
+            "y": -10,
+            "angle": -4,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "partial",
+            "x": 5.904997960133144,
+            "y": -12.720502476020886,
+            "angle": 176,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Link411"
+      },
+      "meta": {
+        "file": "Link411.png",
+        "width": 942,
+        "height": 545,
+        "anchorTopLeftPx": [
+          681,
+          489
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 414,
+        "tilt": 5,
+        "chestX": 2,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -33,
+            "y": -9,
+            "angle": -9,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "id": "Link414"
+      },
+      "meta": {
+        "file": "Link414.png",
+        "width": 936,
+        "height": 526,
+        "anchorTopLeftPx": [
+          694,
+          477
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 7
+    }
+  ]
+}

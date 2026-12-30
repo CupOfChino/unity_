@@ -60,8 +60,14 @@ const BladeKit = (() => {
       ctx.translate(x,y);
       ctx.rotate(angle*Math.PI/180);
       if(flip)ctx.scale(-1,1);
+      if(item.size)ctx.scale(item.size,item.size);
       if(weapons && front!==behind){
-        if(type==='blade'||type==='inward'||type==='bladeOnly')stamp('blade');
+        if(type==='blade'||type==='inward'||type==='bladeOnly'){
+          ctx.save();
+          ctx.scale(item.reach??1,1);
+          stamp('blade');
+          ctx.restore();
+        }
         // Foreshorten only the sheath. Its mouth remains against the guard.
         if(type==='sheathed')stamp('hilt');
         if(type==='carry')stamp('hilt',-37.7);
@@ -93,7 +99,7 @@ const BladeKit = (() => {
     state.items.forEach(i=>group(i,false));
     if(body){
       ctx.save();
-      ctx.translate(0,-38);
+      ctx.translate(state.chestX??0,state.chestY??-38);
       ctx.rotate(state.tilt*Math.PI/180);
       ctx.translate(0,38);
       stamp('body');

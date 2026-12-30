@@ -1,0 +1,930 @@
+[
+  {
+    "pose": {
+      "f": 11,
+      "tilt": -5,
+      "chestX": -2,
+      "chestY": -38,
+      "items": [
+        {
+          "type": "carry",
+          "x": -33,
+          "y": -8,
+          "angle": -12,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.72
+        }
+      ],
+      "id": "Nano011"
+    },
+    "meta": {
+      "file": "Nano011.png",
+      "width": 946,
+      "height": 551,
+      "anchorTopLeftPx": [
+        691,
+        475
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 4
+  },
+  {
+    "pose": {
+      "f": 15,
+      "tilt": -19,
+      "chestX": -9,
+      "chestY": -41,
+      "items": [
+        {
+          "type": "carry",
+          "x": -37,
+          "y": -15,
+          "angle": -16,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.72
+        }
+      ],
+      "id": "Nano015"
+    },
+    "meta": {
+      "file": "Nano015.png",
+      "width": 962,
+      "height": 583,
+      "anchorTopLeftPx": [
+        707,
+        517
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 4
+  },
+  {
+    "pose": {
+      "f": 19,
+      "tilt": -32,
+      "chestX": -14,
+      "chestY": -44,
+      "items": [
+        {
+          "type": "carry",
+          "x": -42,
+          "y": -26,
+          "angle": -14,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.72
+        }
+      ],
+      "id": "Nano019"
+    },
+    "meta": {
+      "file": "Nano019.png",
+      "width": 989,
+      "height": 614,
+      "anchorTopLeftPx": [
+        741,
+        547
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 4
+  },
+  {
+    "pose": {
+      "f": 23,
+      "tilt": -42,
+      "chestX": -17,
+      "chestY": -45,
+      "items": [
+        {
+          "type": "saya",
+          "x": -48,
+          "y": -26,
+          "angle": -11,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "partial",
+          "x": -2.8451495614074602,
+          "y": -34.77721378732106,
+          "angle": 169,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1
+        }
+      ],
+      "id": "Nano023"
+    },
+    "meta": {
+      "file": "Nano023.png",
+      "width": 1003,
+      "height": 622,
+      "anchorTopLeftPx": [
+        765,
+        552
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 4
+  },
+  {
+    "pose": {
+      "f": 27,
+      "tilt": -47,
+      "chestX": -19,
+      "chestY": -45,
+      "items": [
+        {
+          "type": "saya",
+          "x": -52,
+          "y": -25,
+          "angle": -8,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "partial",
+          "x": 10.386888330718932,
+          "y": -33.76790536048412,
+          "angle": 172,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1
+        }
+      ],
+      "id": "Nano027"
+    },
+    "meta": {
+      "file": "Nano027.png",
+      "width": 1018,
+      "height": 621,
+      "anchorTopLeftPx": [
+        793,
+        550
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 3
+  },
+  {
+    "pose": {
+      "f": 30,
+      "tilt": -48,
+      "chestX": -20,
+      "chestY": -46,
+      "items": [
+        {
+          "type": "saya",
+          "x": -53,
+          "y": -24,
+          "angle": -7,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "partial",
+          "x": 18.46332291817518,
+          "y": -32.77459272517062,
+          "angle": 173,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1
+        }
+      ],
+      "id": "Nano030"
+    },
+    "meta": {
+      "file": "Nano030.png",
+      "width": 1040,
+      "height": 619,
+      "anchorTopLeftPx": [
+        800,
+        554
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 2
+  },
+  {
+    "pose": {
+      "f": 32,
+      "tilt": -29,
+      "chestX": -10,
+      "chestY": -41,
+      "items": [
+        {
+          "type": "saya",
+          "x": -45,
+          "y": -15,
+          "angle": -4,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "inward",
+          "x": 36,
+          "y": -15,
+          "angle": 104,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1,
+          "reach": 0.57
+        }
+      ],
+      "id": "Nano032"
+    },
+    "meta": {
+      "file": "Nano032.png",
+      "width": 1070,
+      "height": 946,
+      "anchorTopLeftPx": [
+        753,
+        528
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 1
+  },
+  {
+    "pose": {
+      "f": 33,
+      "tilt": -4,
+      "chestX": 2,
+      "chestY": -32,
+      "items": [
+        {
+          "type": "saya",
+          "x": -43,
+          "y": -11,
+          "angle": 3,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "inward",
+          "x": 46,
+          "y": -2,
+          "angle": 66,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1,
+          "reach": 0.58
+        }
+      ],
+      "id": "Nano033"
+    },
+    "meta": {
+      "file": "Nano033.png",
+      "width": 1262,
+      "height": 894,
+      "anchorTopLeftPx": [
+        740,
+        434
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 1
+  },
+  {
+    "pose": {
+      "f": 34,
+      "tilt": 17,
+      "chestX": 11,
+      "chestY": -30,
+      "items": [
+        {
+          "type": "saya",
+          "x": -44,
+          "y": -14,
+          "angle": 15,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "inward",
+          "x": 63,
+          "y": 4,
+          "angle": 34,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1,
+          "reach": 0.78
+        }
+      ],
+      "id": "Nano034"
+    },
+    "meta": {
+      "file": "Nano034.png",
+      "width": 1706,
+      "height": 876,
+      "anchorTopLeftPx": [
+        729,
+        468
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 1
+  },
+  {
+    "pose": {
+      "f": 35,
+      "tilt": 45,
+      "chestX": 21,
+      "chestY": -33,
+      "items": [
+        {
+          "type": "saya",
+          "x": -47,
+          "y": -28,
+          "angle": 20,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "inward",
+          "x": 78,
+          "y": -9,
+          "angle": 12,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1,
+          "reach": 0.88
+        }
+      ],
+      "id": "Nano035"
+    },
+    "meta": {
+      "file": "Nano035.png",
+      "width": 1982,
+      "height": 670,
+      "anchorTopLeftPx": [
+        735,
+        528
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 1
+  },
+  {
+    "pose": {
+      "f": 36,
+      "tilt": 64,
+      "chestX": 29,
+      "chestY": -37,
+      "items": [
+        {
+          "type": "saya",
+          "x": -49,
+          "y": -37,
+          "angle": 23,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "inward",
+          "x": 76,
+          "y": -26,
+          "angle": -5,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1,
+          "reach": 0.84
+        }
+      ],
+      "id": "Nano036"
+    },
+    "meta": {
+      "file": "Nano036.png",
+      "width": 1945,
+      "height": 639,
+      "anchorTopLeftPx": [
+        738,
+        538
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 2
+  },
+  {
+    "pose": {
+      "f": 38,
+      "tilt": 61,
+      "chestX": 27,
+      "chestY": -40,
+      "items": [
+        {
+          "type": "saya",
+          "x": -49,
+          "y": -33,
+          "angle": 16,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "inward",
+          "x": 82,
+          "y": -46,
+          "angle": -14,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1,
+          "reach": 0.9
+        }
+      ],
+      "id": "Nano038"
+    },
+    "meta": {
+      "file": "Nano038.png",
+      "width": 2028,
+      "height": 649,
+      "anchorTopLeftPx": [
+        757,
+        561
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 2
+  },
+  {
+    "pose": {
+      "f": 40,
+      "tilt": 44,
+      "chestX": 20,
+      "chestY": -43,
+      "items": [
+        {
+          "type": "saya",
+          "x": -44,
+          "y": -28,
+          "angle": 9,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "inward",
+          "x": 83,
+          "y": -58,
+          "angle": -24,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1,
+          "reach": 0.98
+        }
+      ],
+      "id": "Nano040"
+    },
+    "meta": {
+      "file": "Nano040.png",
+      "width": 2032,
+      "height": 820,
+      "anchorTopLeftPx": [
+        740,
+        738
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 2
+  },
+  {
+    "pose": {
+      "f": 42,
+      "tilt": 25,
+      "chestX": 11,
+      "chestY": -44,
+      "items": [
+        {
+          "type": "saya",
+          "x": -40,
+          "y": -18,
+          "angle": 1,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "inward",
+          "x": 65,
+          "y": -76,
+          "angle": -32,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1,
+          "reach": 0.77
+        }
+      ],
+      "id": "Nano042"
+    },
+    "meta": {
+      "file": "Nano042.png",
+      "width": 1691,
+      "height": 905,
+      "anchorTopLeftPx": [
+        723,
+        851
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 2
+  },
+  {
+    "pose": {
+      "f": 44,
+      "tilt": 4,
+      "chestX": 1,
+      "chestY": -43,
+      "items": [
+        {
+          "type": "saya",
+          "x": -41,
+          "y": -12,
+          "angle": -5,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "inward",
+          "x": 43,
+          "y": -83,
+          "angle": -51,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1,
+          "reach": 0.49
+        }
+      ],
+      "id": "Nano044"
+    },
+    "meta": {
+      "file": "Nano044.png",
+      "width": 1259,
+      "height": 879,
+      "anchorTopLeftPx": [
+        729,
+        863
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 2
+  },
+  {
+    "pose": {
+      "f": 46,
+      "tilt": -14,
+      "chestX": -6,
+      "chestY": -39,
+      "items": [
+        {
+          "type": "saya",
+          "x": -41,
+          "y": -14,
+          "angle": -4,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "partial",
+          "x": 51.773456674163654,
+          "y": -20.487352058203655,
+          "angle": 176,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1
+        }
+      ],
+      "id": "Nano046"
+    },
+    "meta": {
+      "file": "Nano046.png",
+      "width": 1169,
+      "height": 554,
+      "anchorTopLeftPx": [
+        729,
+        497
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 3
+  },
+  {
+    "pose": {
+      "f": 49,
+      "tilt": -25,
+      "chestX": -11,
+      "chestY": -40,
+      "items": [
+        {
+          "type": "saya",
+          "x": -44,
+          "y": -16,
+          "angle": -5,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "partial",
+          "x": 29.718407658789175,
+          "y": -22.449524963326702,
+          "angle": 175,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1
+        }
+      ],
+      "id": "Nano049"
+    },
+    "meta": {
+      "file": "Nano049.png",
+      "width": 1054,
+      "height": 597,
+      "anchorTopLeftPx": [
+        747,
+        518
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 3
+  },
+  {
+    "pose": {
+      "f": 52,
+      "tilt": -28,
+      "chestX": -13,
+      "chestY": -40,
+      "items": [
+        {
+          "type": "saya",
+          "x": -45,
+          "y": -17,
+          "angle": -6,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "partial",
+          "x": 13.676791826728127,
+          "y": -23.167179332791555,
+          "angle": 174,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1
+        }
+      ],
+      "id": "Nano052"
+    },
+    "meta": {
+      "file": "Nano052.png",
+      "width": 1001,
+      "height": 606,
+      "anchorTopLeftPx": [
+        752,
+        521
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 3
+  },
+  {
+    "pose": {
+      "f": 55,
+      "tilt": -31,
+      "chestX": -14,
+      "chestY": -41,
+      "items": [
+        {
+          "type": "saya",
+          "x": -46,
+          "y": -18,
+          "angle": -7,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.7
+        },
+        {
+          "type": "partial",
+          "x": 5.612399885348744,
+          "y": -24.33720585706767,
+          "angle": 173,
+          "flip": false,
+          "behind": false,
+          "sayaScale": 1
+        }
+      ],
+      "id": "Nano055"
+    },
+    "meta": {
+      "file": "Nano055.png",
+      "width": 1005,
+      "height": 612,
+      "anchorTopLeftPx": [
+        758,
+        528
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 3
+  },
+  {
+    "pose": {
+      "f": 58,
+      "tilt": 18,
+      "chestX": 8,
+      "chestY": -36,
+      "items": [
+        {
+          "type": "carry",
+          "x": -31,
+          "y": -10,
+          "angle": -15,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.72
+        }
+      ],
+      "id": "Nano058"
+    },
+    "meta": {
+      "file": "Nano058.png",
+      "width": 957,
+      "height": 595,
+      "anchorTopLeftPx": [
+        673,
+        507
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 20
+  },
+  {
+    "pose": {
+      "f": 78,
+      "tilt": 11,
+      "chestX": 6,
+      "chestY": -38,
+      "items": [
+        {
+          "type": "carry",
+          "x": -33,
+          "y": -11,
+          "angle": -10,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.65
+        }
+      ],
+      "id": "Nano078"
+    },
+    "meta": {
+      "file": "Nano078.png",
+      "width": 906,
+      "height": 551,
+      "anchorTopLeftPx": [
+        636,
+        498
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 9
+  },
+  {
+    "pose": {
+      "f": 87,
+      "tilt": -9,
+      "chestX": -4,
+      "chestY": -39,
+      "items": [
+        {
+          "type": "carry",
+          "x": -38,
+          "y": -13,
+          "angle": -3,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.72
+        }
+      ],
+      "id": "Nano087"
+    },
+    "meta": {
+      "file": "Nano087.png",
+      "width": 983,
+      "height": 529,
+      "anchorTopLeftPx": [
+        727,
+        488
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 9
+  },
+  {
+    "pose": {
+      "f": 96,
+      "tilt": -7,
+      "chestX": -3,
+      "chestY": -39,
+      "items": [
+        {
+          "type": "carry",
+          "x": -36,
+          "y": -12,
+          "angle": -6,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.72
+        }
+      ],
+      "id": "Nano096"
+    },
+    "meta": {
+      "file": "Nano096.png",
+      "width": 970,
+      "height": 517,
+      "anchorTopLeftPx": [
+        714,
+        483
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 8
+  },
+  {
+    "pose": {
+      "f": 104,
+      "tilt": -4,
+      "chestX": -2,
+      "chestY": -38,
+      "items": [
+        {
+          "type": "carry",
+          "x": -34,
+          "y": -10,
+          "angle": -9,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.72
+        }
+      ],
+      "id": "Nano104"
+    },
+    "meta": {
+      "file": "Nano104.png",
+      "width": 951,
+      "height": 513,
+      "anchorTopLeftPx": [
+        700,
+        470
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 7
+  },
+  {
+    "pose": {
+      "f": 111,
+      "tilt": 0,
+      "chestX": 0,
+      "chestY": -38,
+      "items": [
+        {
+          "type": "carry",
+          "x": -32,
+          "y": -7,
+          "angle": -15,
+          "flip": true,
+          "behind": true,
+          "sayaScale": 0.72
+        }
+      ],
+      "id": "Nano111"
+    },
+    "meta": {
+      "file": "Nano111.png",
+      "width": 927,
+      "height": 577,
+      "anchorTopLeftPx": [
+        679,
+        471
+      ],
+      "pixelsPerStagePixel": 6
+    },
+    "hold": 5
+  }
+]
