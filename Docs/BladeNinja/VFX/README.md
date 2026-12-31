@@ -1,8 +1,58 @@
 # 刀忍 · 人解特效编辑器
 
-本目录只用于个人跨设备迭代，制作完成后删除。默认使用[小银贴、无背刀的九个姿势](../Parts/Silver/Poses.png)。手、刀和鞘已随姿势合成。九式里的青光和金光用来检查挂点。以下入口提供连演和独立分镜。
+这里存放刀忍的可编辑分镜和游戏打包依赖。保留源脚本、姿势与音轨，定期清理临时作者工程和重复导出。默认使用[小银贴、无背刀的九个姿势](../Parts/Silver/Poses.png)。手、刀和鞘已随姿势合成。九式里的青光和金光用来检查挂点。以下入口提供连演和独立分镜。
+
+## 地面四连、重劈与岚刀五拍
+
+双击 [OpenJab.cmd](OpenJab.cmd) 打开「刀忍 · 地面四连斩、重劈与岚刀五拍」。先看鞘击、拔刀、横切和燃烧刀，停 18 帧后单独看重劈，再停 18 帧后看岚刀五拍。实战要从[岚刀第五拍接 K](../Combos.md#岚刀第五拍接重劈)，地面四连在燃烧刀结束。此分镜使用静止木人，不含音轨。
+
+1. 按下方首次启动说明准备人解编辑器和 Node.js 20 或更新版本，确保 Node 能加载 `@napi-rs/canvas`。从本目录运行 `node start.cjs --jab` 也能启动。分镜编号为 97121。
+2. [姿势与刀尖轨迹](Encore/jab.cjs)和[蓝白刀弧](Encore/jab-fx.cjs)供编辑器与游戏共用。四刀和重劈直接沿武器轨迹绘制，每组 10 帧。四刀命中时各停 4 帧，重劈停 7 帧，刀光继续展开和淡出。游戏中挥空不顿帧，重劈被普通格挡只停 4 帧，另按对应动作速度烘焙。[岚刀](Encore/storm.cjs)五拍各有 8 张姿势，按下时取预备姿势，下一帧命中，之后 6 张完成挥刀、反转和再起手。每拍按角色身后和身前拆两层，各 7 帧，首帧跟随真身命中停 1 帧。编辑器播放单人五拍。实战中幻影延后 3 个战斗帧，按第 3、4、1、2、5 组姿势回斩。两侧共用[刃口笔触](Encore/edge-light.cjs)，分别设置刀尖路径、背光和回卷弧。快接跨拍时继续播完上一刀，慢接时已消散的弧光不应重现。
+3. 修改脚本后按 Ctrl+C 关闭当前预览，重新启动 OpenJab.cmd。[预览脚本](Encore/jab-preview.cjs)每次把角色帧和 Jab.vfx.json 重新烘焙到临时作者目录。编辑器另存的工程只用于对照，想保留改动需同步到对应源脚本。
+4. 更新游戏时回到仓库根目录，运行 `node Tools/Pack-BladeNinja.cjs`。[打包脚本](../../../Tools/Pack-BladeNinja.cjs)会更新 BladeNinja.bytes 和头像。用 git hash-object 核对并更新 [资源清单](../../Sources.tsv)，运行 Tools/Verify-Resources.ps1。进训练后左右换边，核对四刀、岚刀及重劈的脚点、方向和命中边界。
+
+## 新分镜 · 闪现留影、纳米悠悠球、十招连演
+
+| 启动人解 | 有声预览 | 建议检查的时刻 |
+|---|---|---|
+| [OpenBasics.cmd](OpenBasics.cmd) | [基础动作与 W](Encore/Basics.mp4) · [关键帧](Encore/Basics-Beats.png) | 平移、举鞘、受击叉眼、闪避、转 90° 倒地、早期地面三刀。4.30 秒按 W，4.70 秒按左，4.83 秒按 J，7.30 秒幻影消失 |
+| [OpenYo.cmd](OpenYo.cmd) | [悠悠球](Encore/Yo.mp4) · [动图](Encore/Yo.gif) · [关键帧](Encore/Yo-Beats.png) | 从砸地停顿结束开始，刀忍前冲，蓝色笑脸球在第 18、30、42、54、66、78 帧托起木人。末击补豆只改变数值 |
+| [OpenTen.cmd](OpenTen.cmd) | [十招连演](Encore/Ten.mp4) · [关键帧](Encore/Ten-Beats.png) · [收尾动图](Encore/Finish.gif) | 6.28 秒砸地，6.42 秒追身，6.72 秒接球，7.72 秒末击，8.02 秒压鞘，8.18 秒空中定格，9.67 秒断屏 |
+| [OpenChain.cmd](OpenChain.cmd) | [回字斩及后续](Encore/Freeze.mp4) · [动图](Encore/Freeze.gif) · [关键帧](Encore/Freeze-Beats.png) | Follow 第 27 帧开始减速，第 36 帧停住，第 39 帧叠第二道刀痕，第 52 帧合鞘，两道刀痕一齐放出。随后[穿身接剑雨](Encore/Relay.gif) |
+
+[岚刀旧分镜按键示范](Encore/Storm.mp4) · [动图](Encore/Storm.gif) · [分拍图](Encore/Storm-Beats.png)。剑雨每把剑的下落时间从 9 缩到 5 个原分镜帧，三次受击时点保留。十字斩接岚刀，五次 J 各管一对刀。金色格子表示第五下按住。短片去掉喊招，按刀光示意按键次序。练习窗口按实际输入帧判定。
+
+[W 按键动图](Encore/Blink.gif) 中幻影在起点自动朝向木人，等待出招。真身过身后需要方向键转身。W 自身不造成伤害。按键、时间和补豆判定可在 Unity 的「Duel → 刀忍按键练习」里试，见[逐拍输入](../README.md)。十招视频保留全长动作，实操另按有效帧计算。
+
+- [build.cjs](Encore/build.cjs) 生成两份独立工程、透明动作帧和合成音效。[scenes.cjs](Encore/scenes.cjs) 在启动时合并十招。十招版替换第 385 帧起的原低弹与收刀，保留地裂和扬尘。这里的旧演出预览 yo_finish 将接球后的压鞘缩至 10 帧，首刀以后按原速播放。正式对战从 DULL 起，两种 F 都压鞘 30 帧，见[实战时序](../Combos.md#竖收与空间碎裂)。空中终结用 [Air.json](Encore/Air.json) 覆盖与靶心坐标有关的图层，其余与独立大招共用。
+- 在本目录依次运行 `node Chain/build.cjs`、`node Encore/build.cjs`、`node Sever/build.cjs --air`，再运行 `node Encore/check.cjs` 和 `node Sever/check.cjs`。十招工程 96 层、25 条声音，格式化另存约 76.86 MiB。新增图层要先腾出空间。
+- 有声导出依赖 Node.js、@napi-rs/canvas、人解编辑器和 ffmpeg。用 `RENGEJIETI_ROOT` 指定人解目录，`FFMPEG` 指向可执行文件。运行 `node Encore/render.cjs Basics`，其余可用 Yo、Follow、Eight、Motion、Nine、Ten、Storm。脚本调用人解绘制并解码核对帧数。
+
+## 刀声与重建
+
+[十招纯音效 WAV](Steel/BladeNinja.wav) · [MP3](Steel/BladeNinja.mp3) · [带喊招的成片](Encore/Ten.mp4)
+
+[科目一实机追击](../LiveCourse.mp4) · [原速和分段慢放](../CourseCompare.mp4) · [按键表](../Combos.md#空中追击路线)。对照[第一次升空](../Reference/N1471.png)与[第二次旋身](../Reference/N2481.png)。第一次影刀停在空中，地面幻影合斩才展开大十字。第二次追击用独立的 14 张旋身动作与 20 张刀弧，真身和刀尖同步翻转。过人后手动回头下砸，目标触地后弹起，蓝球追到反弹点。下方分镜保留早期编排，实战时点看上方录像。
+
+[岚刀实机对比](../StormCompare.mp4)和[科目一斩杀](../LiveStorm.mp4)使用同一组连斩输入。实战由[短刀声](../../../Tools/BladeStormAudio.cjs)为真身和幻影逐次配音，分镜的整段混音仍可在编辑器中播放。[空中两刀和升龙](../../../Tools/BladeAir.cjs)以攻击者脚点为原点。上挑贴着刀尖从低处兜起，下劈从高举转向身前，升龙拳外缘留气流。空挥时跳过命中停顿。其余追击与命中亮光见[连段特效](../../../Tools/BladeFollow.cjs)。
+
+[轻点 K、穿身、影十字和次元斩](../../../Tools/BladeBurst.cjs)分别按拳面、穿身距离和锁定点定位。完美次元斩命中后，前 4 帧停顿计入显示时间，第 5 帧起扬刀，第 7 帧斜斩展开，夹击时形成十字。用[参考片 18～21 秒](https://www.bilibili.com/video/BV1wV7SzzEEg/?t=18)和[原片定格](../Reference/N1998.png)核对岚刀的前后层次、中心亮度及收招前的留白。
+
+[原片 18 秒起](https://www.bilibili.com/video/BV1wV7SzzEEg/?t=18)用于对照连斩节奏。七段独立生成的刀剑拟音经[裁切](Steel/prepare.cjs)后保存在 Steel 目录。[混音脚本](Steel/mix.cjs)按分镜的命中帧安排刀风、金属碰响、低频冲击和合鞘。岚刀的真身和回刀分居左右，砸地和断屏的低音更长。没有从参考视频或游戏中提取音轨。原有七条喊招及其来源见下文。
+
+在 VFX 目录用 PowerShell 运行以下命令。现成的七段采样可直接重建所有音效，脚本保留手工编辑过的分镜。重混视频会替换已有 MP4 的音轨，保留原画面。只处理演示片可将最后一行的 `--all` 换成 `Ten Storm`。
+
+```powershell
+foreach ($part in 'Nano','Chain','Finale','Sever','Encore') {
+    node "$part/build.cjs" --audio-only
+    if ($LASTEXITCODE) { throw $part }
+}
+node Steel/remix.cjs --all
+```
 
 ## 科目一 · 十亿响刀落
+
+**待办 · 项目作者自行找音源并调整大招音效。** 现版仅占位，其他招式音效保留。普通 F 使用 [Sever/Audio](Sever/Audio/) 的 13～17 号音轨，科目一终结 F 用 [22-QuickDraw.wav](Encore/Audio/22-QuickDraw.wav) 替换第 13 号起手，后四条共用。以各自起手为第 0 帧，普通版在第 30 帧闪光，终结版在第 10 帧闪光。调整后核对两版合鞘与断屏的时点。手工替换的 WAV 会被 `build.cjs --audio-only` 覆盖，单独更新预览可运行 `node Steel/remix.cjs Sever Nine Ten`。
 
 [九招连演，10.4 秒](Sever/Nine.mp4) · [只看大招，原速与半速](Sever/Sever.mp4) · [动图](Sever/Sever.gif) · [大招八格分镜](Sever/Sever-Beats.png) · [连演分镜](Sever/Nine-Beats.png)
 
@@ -18,7 +68,7 @@
 | 111～125 | 9.05 秒起 | 鞘口闪光。主裂缝斜穿月心与木人，第 119 帧错位最大 |
 | 126～191 | 9.30 秒起 | 靶心爆光，碎片飞散。木人站位不动，身上裂光随收势淡去，第 174 帧恢复原色 |
 
-参考[原片收尾的几张截图](../index.html#12)。单招共 192 帧，只有第 30 帧一个命中标记，采用本地合成的五条音效，无新增喊招。九招连演在八招之后完整播放同一段地面 F，便于检查动作。连招可用时间、抗打断、无法选中和定格规则见[战斗设计稿](../README.md#全屏起手和打断)，尚未接入 Unity。
+参考[原片收尾的几张截图](../index.html#12)。单招共 192 帧，只有第 30 帧一个命中标记，采用本地合成的五条音效，无新增喊招。九招连演在八招之后完整播放同一段地面 F，便于检查动作。连招可用时间、抗打断、无法选中和定格规则见[战斗设计稿](../README.md#全屏起手和打断)，可在独立按键练习中验证，尚未进入正式对战。
 
 ### 调整断面和节奏
 
@@ -41,13 +91,13 @@
 | 0.00 秒 | 纳米影刀 | 后仰压鞘，猛扑拔刀，再抬手收鞘。七道蓝弧依次收拢 |
 | 1.10 秒 | 回字斩 | 双手上下拉开，竖刀落地，拧腰贴地横扫 |
 | 1.67 秒 | 闪现袭击你 | 身体横过来，从右穿到左，原地留影 |
-| 2.28 秒 | 神秘之矢 | 抬手指天，再向下扣。七列悬刃各自垂直落地。每列落点都在地板亮一次，只有穿过靶心的那一列让木人受击 |
+| 2.28 秒 | 神秘之矢 | 穿身后提前亮剑。七列各自垂直落地，中间三列在第 138、161、190 帧擦中木人，第 202 帧十字斩接住。期间木人没有落地站稳 |
 | 2.97 秒 | 影分身十字斩 | 两侧向内斩，交点短停。连演保留木人在刀前，分身留下接下一招 |
 | 3.67 秒 | 岚刀一直切 | 本体下压时分身高举，交替十刀，最后双侧同时横斩 |
 | 5.02 秒 | 升龙追击 | 先沉拳，第 318 帧命中，拳头先上，身体追上去。第 331 至 348 帧向前翻过一圈 |
 | 5.73 秒 | 暗影魔刀 | 空翻末段拔刀，向后反弓蓄力，第 366 帧斩中，第 377 帧砸地。碎石散开后低弹、合鞘 |
 
-[原片](https://www.bilibili.com/video/BV1wV7SzzEEg/?t=14) 里分散的招式按本次八招连成一段。穿身先于落矢，十字斩接岚刀，结尾按[本项目提案](../README.md)处理为下砸低弹。32 个时点用于分镜和音效对拍，未接入 Unity 的判定、伤害或取消窗口。
+[原片](https://www.bilibili.com/video/BV1wV7SzzEEg/?t=14) 里分散的招式按本次八招连成一段。穿身先于落矢，十字斩接岚刀，结尾按[本项目提案](../README.md)处理为下砸低弹。34 个时点用于分镜和音效对拍，未接入 Unity 的判定、伤害或取消窗口。
 
 ### 继续编辑
 
@@ -79,7 +129,7 @@
 
 - 跨电脑请带上整个 `Docs/BladeNinja` 目录。工程内嵌特效帧，另外依赖 `Nano/Clips` 的动作、`Nano/Audio` 的声音以及原始九式挂点。用「保存工程」另存自己的修改。
 - 喊招录音 `087.wav` 取自 [pouheng/lex-tavern 第 087 条](https://github.com/pouheng/lex-tavern/blob/3869a436715944eadd351e30f9c8ffb024984596/audio/087_纳米影刀.wav)，随附[来源仓库许可](Nano/Audio/LICENSE.txt)。该录音只用于个人临时对拍。其余五条为本地合成音效。
-- 日常打开只需要下方的编辑器和 Node.js。要重新生成这版动作或特效，另需 Node 能加载 `@napi-rs/canvas`。执行 `node Nano/build.cjs` 会覆盖基准工程、动作帧和合成音效，先另存手工修改。加 `--fx-only` 保留动作帧，加 `--audio-only` 只重建声音和音轨。
+- 日常打开只需要下方的编辑器和 Node.js。要重新生成这版动作或特效，另需 Node 能加载 `@napi-rs/canvas`。执行 `node Nano/build.cjs` 会覆盖基准工程、动作帧和合成音效，先另存手工修改。加 `--fx-only` 保留动作帧，加 `--audio-only` 只重建声音文件。
 
 ## 本地打开
 

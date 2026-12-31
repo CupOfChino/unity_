@@ -120,7 +120,8 @@ namespace Duel.Core
 
         void CheckRig(Skill skill)
         {
-            bool valid=Rig==0 ? skill>=Skill.Cut && skill<=Skill.Sever || skill>=Skill.Tusk && skill<=Skill.Execute :
+            bool valid=Id==Role.Ninja ? skill>=Skill.NJab && skill<=Skill.NCleave :
+                Rig==0 ? skill>=Skill.Cut && skill<=Skill.Sever || skill>=Skill.Tusk && skill<=Skill.Execute :
                 Rig==1 && (skill>=Skill.Scorch && skill<=Skill.Gouge || skill>=Skill.Road && skill<=Skill.Crush || (Id==Role.Verg && skill>=Skill.Baptism && skill<=Skill.FuneralEnd));
             if(!valid) throw new ArgumentException("Incompatible skill "+Name+" / "+skill);
         }
@@ -226,6 +227,9 @@ namespace Duel.Core
                         super:true,intro:222,portrait:"guard",shift:true)
                 },stats:FighterStats.Vergilius,skills:VergiliusMoves(),weapon:Weapon.Gladius,bloodShield:true,bloodTears:true,nextForm:blood));
             Register(Rien.Card());
+            Register(new FighterKit(Role.Ninja,"刀忍",0,"",
+                "轻点 K 鞘突 · 长按 K 同升 · 空中双刀接 L · 收刀按住 J 出次元斩，松开再按住续斩 · W 留影 · F 十亿响刀落",
+                Skill.NJab,Skill.NPoke,Skill.NPass,Array.Empty<Technique>(),stats:new FighterStats(3000,80,81,3)));
         }
     }
 }

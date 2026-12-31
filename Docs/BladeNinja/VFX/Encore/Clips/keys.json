@@ -1,0 +1,3006 @@
+{
+  "walk": [
+    {
+      "pose": {
+        "f": 0,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo000"
+      },
+      "meta": {
+        "file": "Dojo000.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 32
+    }
+  ],
+  "brace": [
+    {
+      "pose": {
+        "f": 32,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo032"
+      },
+      "meta": {
+        "file": "Dojo032.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 35,
+        "tilt": -7,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "saya",
+            "x": 34,
+            "y": -12,
+            "angle": 134,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.86
+          },
+          {
+            "type": "grip",
+            "x": 59.70235970698289,
+            "y": -38.6155726125301,
+            "angle": 134,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo035"
+      },
+      "meta": {
+        "file": "Dojo035.png",
+        "width": 894,
+        "height": 570,
+        "anchorTopLeftPx": [
+          244,
+          517
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 38,
+        "tilt": -6,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "saya",
+            "x": 38,
+            "y": -9,
+            "angle": 110,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.86
+          },
+          {
+            "type": "grip",
+            "x": 50.654745303049744,
+            "y": -43.76862696907861,
+            "angle": 110,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo038"
+      },
+      "meta": {
+        "file": "Dojo038.png",
+        "width": 738,
+        "height": 699,
+        "anchorTopLeftPx": [
+          266,
+          630
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 44,
+        "tilt": -19,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "saya",
+            "x": 31,
+            "y": -9,
+            "angle": 105,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.86
+          },
+          {
+            "type": "grip",
+            "x": 40.57630466879327,
+            "y": -44.73925557269553,
+            "angle": 105,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo044"
+      },
+      "meta": {
+        "file": "Dojo044.png",
+        "width": 668,
+        "height": 724,
+        "anchorTopLeftPx": [
+          286,
+          647
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 50,
+        "tilt": -7,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "saya",
+            "x": 40,
+            "y": -9,
+            "angle": 111,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.86
+          },
+          {
+            "type": "grip",
+            "x": 53.25961413317611,
+            "y": -43.542475780396465,
+            "angle": 111,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo050"
+      },
+      "meta": {
+        "file": "Dojo050.png",
+        "width": 737,
+        "height": 697,
+        "anchorTopLeftPx": [
+          244,
+          627
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 7
+    },
+    {
+      "pose": {
+        "f": 57,
+        "tilt": -5,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "saya",
+            "x": 42,
+            "y": -6,
+            "angle": 122,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.86
+          },
+          {
+            "type": "grip",
+            "x": 61.60701277662858,
+            "y": -37.37777955778776,
+            "angle": 122,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo057"
+      },
+      "meta": {
+        "file": "Dojo057.png",
+        "width": 850,
+        "height": 648,
+        "anchorTopLeftPx": [
+          246,
+          558
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 62,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo062"
+      },
+      "meta": {
+        "file": "Dojo062.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    }
+  ],
+  "hurt": [
+    {
+      "pose": {
+        "f": 64,
+        "tilt": -37,
+        "chestX": -16,
+        "chestY": -36,
+        "items": [
+          {
+            "type": "carry",
+            "x": -31,
+            "y": -8,
+            "angle": -16,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "palm",
+            "x": 25,
+            "y": -48,
+            "angle": 15,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "crossEyes": true,
+        "id": "Dojo064"
+      },
+      "meta": {
+        "file": "Dojo064.png",
+        "width": 919,
+        "height": 619,
+        "anchorTopLeftPx": [
+          671,
+          498
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 68,
+        "tilt": -47,
+        "chestX": -23,
+        "chestY": -42,
+        "items": [
+          {
+            "type": "carry",
+            "x": -34,
+            "y": -13,
+            "angle": -26,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "crossEyes": true,
+        "id": "Dojo068"
+      },
+      "meta": {
+        "file": "Dojo068.png",
+        "width": 863,
+        "height": 686,
+        "anchorTopLeftPx": [
+          662,
+          532
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 7
+    },
+    {
+      "pose": {
+        "f": 75,
+        "tilt": -23,
+        "chestX": -9,
+        "chestY": -39,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -8,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "crossEyes": true,
+        "id": "Dojo075"
+      },
+      "meta": {
+        "file": "Dojo075.png",
+        "width": 954,
+        "height": 594,
+        "anchorTopLeftPx": [
+          690,
+          513
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 8
+    },
+    {
+      "pose": {
+        "f": 83,
+        "tilt": 9,
+        "chestX": 5,
+        "chestY": -36,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -8,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "crossEyes": true,
+        "id": "Dojo083"
+      },
+      "meta": {
+        "file": "Dojo083.png",
+        "width": 965,
+        "height": 538,
+        "anchorTopLeftPx": [
+          690,
+          479
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 89,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo089"
+      },
+      "meta": {
+        "file": "Dojo089.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    }
+  ],
+  "dodge": [
+    {
+      "pose": {
+        "f": 94,
+        "tilt": 16,
+        "chestX": 8,
+        "chestY": -34,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -8,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "id": "Dojo094"
+      },
+      "meta": {
+        "file": "Dojo094.png",
+        "width": 974,
+        "height": 582,
+        "anchorTopLeftPx": [
+          690,
+          489
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 98,
+        "tilt": 64,
+        "chestX": 28,
+        "chestY": -24,
+        "items": [
+          {
+            "type": "carry",
+            "x": -43,
+            "y": -5,
+            "angle": 6,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "id": "Dojo098"
+      },
+      "meta": {
+        "file": "Dojo098.png",
+        "width": 1201,
+        "height": 639,
+        "anchorTopLeftPx": [
+          754,
+          460
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 103,
+        "tilt": 53,
+        "chestX": 23,
+        "chestY": -32,
+        "items": [
+          {
+            "type": "carry",
+            "x": -41,
+            "y": -6,
+            "angle": 3,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "id": "Dojo103"
+      },
+      "meta": {
+        "file": "Dojo103.png",
+        "width": 1165,
+        "height": 643,
+        "anchorTopLeftPx": [
+          745,
+          498
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 7
+    },
+    {
+      "pose": {
+        "f": 110,
+        "tilt": -19,
+        "chestX": -9,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -8,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "id": "Dojo110"
+      },
+      "meta": {
+        "file": "Dojo110.png",
+        "width": 945,
+        "height": 576,
+        "anchorTopLeftPx": [
+          690,
+          499
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 114,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo114"
+      },
+      "meta": {
+        "file": "Dojo114.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    }
+  ],
+  "death": [
+    {
+      "pose": {
+        "f": 116,
+        "tilt": -22,
+        "chestX": -9,
+        "chestY": -43,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -8,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "crossEyes": true,
+        "id": "Dojo116"
+      },
+      "meta": {
+        "file": "Dojo116.png",
+        "width": 952,
+        "height": 587,
+        "anchorTopLeftPx": [
+          690,
+          533
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 120,
+        "tilt": -46,
+        "chestX": -19,
+        "chestY": -51,
+        "items": [
+          {
+            "type": "carry",
+            "x": -33,
+            "y": -10,
+            "angle": -41,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "crossEyes": true,
+        "id": "Dojo120"
+      },
+      "meta": {
+        "file": "Dojo120.png",
+        "width": 818,
+        "height": 861,
+        "anchorTopLeftPx": [
+          592,
+          587
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 126,
+        "tilt": -68,
+        "chestX": -29,
+        "chestY": -48,
+        "items": [
+          {
+            "type": "carry",
+            "x": -27,
+            "y": -15,
+            "angle": -66,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "crossEyes": true,
+        "id": "Dojo126"
+      },
+      "meta": {
+        "file": "Dojo126.png",
+        "width": 613,
+        "height": 897,
+        "anchorTopLeftPx": [
+          475,
+          531
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 131,
+        "tilt": -90,
+        "chestX": -37,
+        "chestY": -34,
+        "items": [
+          {
+            "type": "carry",
+            "x": -9,
+            "y": -6,
+            "angle": 1,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "crossEyes": true,
+        "id": "Dojo131"
+      },
+      "meta": {
+        "file": "Dojo131.png",
+        "width": 855,
+        "height": 498,
+        "anchorTopLeftPx": [
+          554,
+          452
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 135,
+        "tilt": -78,
+        "chestX": -45,
+        "chestY": -42,
+        "items": [
+          {
+            "type": "carry",
+            "x": -9,
+            "y": -15,
+            "angle": 4,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "crossEyes": true,
+        "id": "Dojo135"
+      },
+      "meta": {
+        "file": "Dojo135.png",
+        "width": 853,
+        "height": 523,
+        "anchorTopLeftPx": [
+          552,
+          484
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 141,
+        "tilt": -90,
+        "chestX": -48,
+        "chestY": -32,
+        "items": [
+          {
+            "type": "carry",
+            "x": -9,
+            "y": -6,
+            "angle": 0,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "crossEyes": true,
+        "id": "Dojo141"
+      },
+      "meta": {
+        "file": "Dojo141.png",
+        "width": 855,
+        "height": 497,
+        "anchorTopLeftPx": [
+          554,
+          440
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 24
+    }
+  ],
+  "triple": [
+    {
+      "pose": {
+        "f": 165,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo165"
+      },
+      "meta": {
+        "file": "Dojo165.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 169,
+        "tilt": -26,
+        "chestX": -10,
+        "chestY": -40,
+        "items": [
+          {
+            "type": "saya",
+            "x": -41,
+            "y": -24,
+            "angle": -5,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "grip",
+            "x": -9,
+            "y": -17,
+            "angle": -5,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo169"
+      },
+      "meta": {
+        "file": "Dojo169.png",
+        "width": 992,
+        "height": 600,
+        "anchorTopLeftPx": [
+          729,
+          519
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 173,
+        "tilt": -35,
+        "chestX": -16,
+        "chestY": -42,
+        "items": [
+          {
+            "type": "saya",
+            "x": -58,
+            "y": -33,
+            "angle": -3,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "punch",
+            "x": 5,
+            "y": -34,
+            "angle": 20,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo173"
+      },
+      "meta": {
+        "file": "Dojo173.png",
+        "width": 1072,
+        "height": 618,
+        "anchorTopLeftPx": [
+          832,
+          535
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 175,
+        "tilt": 37,
+        "chestX": 16,
+        "chestY": -32,
+        "items": [
+          {
+            "type": "saya",
+            "x": 30,
+            "y": -40,
+            "angle": 178,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1
+          },
+          {
+            "type": "punch",
+            "x": 57,
+            "y": -43,
+            "angle": -25,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo175"
+      },
+      "meta": {
+        "file": "Dojo175.png",
+        "width": 1154,
+        "height": 662,
+        "anchorTopLeftPx": [
+          243,
+          518
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 178,
+        "tilt": 32,
+        "chestX": 14,
+        "chestY": -34,
+        "items": [
+          {
+            "type": "saya",
+            "x": 29,
+            "y": -38,
+            "angle": 177,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 0.91
+          },
+          {
+            "type": "punch",
+            "x": 51,
+            "y": -40,
+            "angle": -15,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo178"
+      },
+      "meta": {
+        "file": "Dojo178.png",
+        "width": 1081,
+        "height": 650,
+        "anchorTopLeftPx": [
+          250,
+          524
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 183,
+        "tilt": 3,
+        "chestX": 0,
+        "chestY": -41,
+        "items": [
+          {
+            "type": "saya",
+            "x": -28,
+            "y": -17,
+            "angle": 5,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 48,
+            "y": -32,
+            "angle": -27,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.56
+          }
+        ],
+        "id": "Dojo183"
+      },
+      "meta": {
+        "file": "Dojo183.png",
+        "width": 1380,
+        "height": 502,
+        "anchorTopLeftPx": [
+          649,
+          489
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 188,
+        "tilt": 48,
+        "chestX": 19,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "saya",
+            "x": -28,
+            "y": -10,
+            "angle": -6,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 57,
+            "y": -94,
+            "angle": -41,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.76
+          }
+        ],
+        "id": "Dojo188"
+      },
+      "meta": {
+        "file": "Dojo188.png",
+        "width": 1498,
+        "height": 1149,
+        "anchorTopLeftPx": [
+          650,
+          1037
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 192,
+        "tilt": 63,
+        "chestX": 31,
+        "chestY": -27,
+        "items": [
+          {
+            "type": "saya",
+            "x": -48,
+            "y": -44,
+            "angle": 24,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 65,
+            "y": -19,
+            "angle": 6,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.95
+          }
+        ],
+        "id": "Dojo192"
+      },
+      "meta": {
+        "file": "Dojo192.png",
+        "width": 1970,
+        "height": 655,
+        "anchorTopLeftPx": [
+          729,
+          492
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 196,
+        "tilt": 18,
+        "chestX": 11,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "saya",
+            "x": -40,
+            "y": -20,
+            "angle": 7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 32,
+            "y": -31,
+            "angle": -27,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.88
+          }
+        ],
+        "id": "Dojo196"
+      },
+      "meta": {
+        "file": "Dojo196.png",
+        "width": 1606,
+        "height": 650,
+        "anchorTopLeftPx": [
+          719,
+          576
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 201,
+        "tilt": -28,
+        "chestX": -15,
+        "chestY": -43,
+        "items": [
+          {
+            "type": "saya",
+            "x": -43,
+            "y": -5,
+            "angle": -13,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 20,
+            "y": -70,
+            "angle": -58,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.79
+          }
+        ],
+        "id": "Dojo201"
+      },
+      "meta": {
+        "file": "Dojo201.png",
+        "width": 1221,
+        "height": 1137,
+        "anchorTopLeftPx": [
+          733,
+          1039
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 206,
+        "tilt": -42,
+        "chestX": -19,
+        "chestY": -45,
+        "items": [
+          {
+            "type": "saya",
+            "x": -40,
+            "y": -6,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": -21,
+            "y": -82,
+            "angle": -125,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.7
+          }
+        ],
+        "id": "Dojo206"
+      },
+      "meta": {
+        "file": "Dojo206.png",
+        "width": 948,
+        "height": 1069,
+        "anchorTopLeftPx": [
+          722,
+          999
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 211,
+        "tilt": 54,
+        "chestX": 26,
+        "chestY": -29,
+        "items": [
+          {
+            "type": "saya",
+            "x": -40,
+            "y": -36,
+            "angle": 17,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 79,
+            "y": -25,
+            "angle": -9,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 1
+          }
+        ],
+        "id": "Dojo211"
+      },
+      "meta": {
+        "file": "Dojo211.png",
+        "width": 2057,
+        "height": 665,
+        "anchorTopLeftPx": [
+          701,
+          502
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 215,
+        "tilt": 48,
+        "chestX": 23,
+        "chestY": -32,
+        "items": [
+          {
+            "type": "saya",
+            "x": -40,
+            "y": -36,
+            "angle": 16,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 78,
+            "y": -29,
+            "angle": -13,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.96
+          }
+        ],
+        "id": "Dojo215"
+      },
+      "meta": {
+        "file": "Dojo215.png",
+        "width": 2006,
+        "height": 655,
+        "anchorTopLeftPx": [
+          703,
+          507
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 221,
+        "tilt": 23,
+        "chestX": 11,
+        "chestY": -37,
+        "items": [
+          {
+            "type": "saya",
+            "x": -34,
+            "y": -17,
+            "angle": 7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 61,
+            "y": -39,
+            "angle": -22,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.74
+          }
+        ],
+        "id": "Dojo221"
+      },
+      "meta": {
+        "file": "Dojo221.png",
+        "width": 1660,
+        "height": 617,
+        "anchorTopLeftPx": [
+          683,
+          525
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 226,
+        "tilt": -8,
+        "chestX": -4,
+        "chestY": -41,
+        "items": [
+          {
+            "type": "saya",
+            "x": -30,
+            "y": -10,
+            "angle": -11,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "partial",
+            "x": 49.511801859260785,
+            "y": -25.45552862550013,
+            "angle": 169,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Dojo226"
+      },
+      "meta": {
+        "file": "Dojo226.png",
+        "width": 1083,
+        "height": 552,
+        "anchorTopLeftPx": [
+          657,
+          497
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 230,
+        "tilt": -4,
+        "chestX": -1,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "saya",
+            "x": -31,
+            "y": -9,
+            "angle": -11,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "partial",
+            "x": 14.15485043859254,
+            "y": -17.77721378732106,
+            "angle": 169,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Dojo230"
+      },
+      "meta": {
+        "file": "Dojo230.png",
+        "width": 920,
+        "height": 531,
+        "anchorTopLeftPx": [
+          663,
+          470
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 233,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo233"
+      },
+      "meta": {
+        "file": "Dojo233.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    }
+  ],
+  "summon": [
+    {
+      "pose": {
+        "f": 237,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo237"
+      },
+      "meta": {
+        "file": "Dojo237.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 241,
+        "tilt": -23,
+        "chestX": -10,
+        "chestY": -40,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -8,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "palm",
+            "x": 28,
+            "y": -31,
+            "angle": 36,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo241"
+      },
+      "meta": {
+        "file": "Dojo241.png",
+        "width": 969,
+        "height": 594,
+        "anchorTopLeftPx": [
+          690,
+          519
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 245,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -61,
+            "angle": -73,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo245"
+      },
+      "meta": {
+        "file": "Dojo245.png",
+        "width": 1026,
+        "height": 613,
+        "anchorTopLeftPx": [
+          681,
+          515
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 10
+    },
+    {
+      "pose": {
+        "f": 255,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -57,
+            "angle": -70,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo255"
+      },
+      "meta": {
+        "file": "Dojo255.png",
+        "width": 1026,
+        "height": 588,
+        "anchorTopLeftPx": [
+          681,
+          490
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 259,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -47,
+            "angle": -56,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo259"
+      },
+      "meta": {
+        "file": "Dojo259.png",
+        "width": 1025,
+        "height": 575,
+        "anchorTopLeftPx": [
+          681,
+          477
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 264,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo264"
+      },
+      "meta": {
+        "file": "Dojo264.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    }
+  ],
+  "airpair": [
+    {
+      "pose": {
+        "f": 269,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo269"
+      },
+      "meta": {
+        "file": "Dojo269.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 272,
+        "tilt": 27,
+        "chestX": 13,
+        "chestY": -30,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -8,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "punch",
+            "x": 35,
+            "y": -9,
+            "angle": 15,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo272"
+      },
+      "meta": {
+        "file": "Dojo272.png",
+        "width": 1021,
+        "height": 620,
+        "anchorTopLeftPx": [
+          690,
+          478
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 276,
+        "tilt": -20,
+        "chestX": -8,
+        "chestY": -41,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -8,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "punch",
+            "x": 58,
+            "y": -86,
+            "angle": -83,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1.34
+          }
+        ],
+        "id": "Dojo276"
+      },
+      "meta": {
+        "file": "Dojo276.png",
+        "width": 1156,
+        "height": 722,
+        "anchorTopLeftPx": [
+          690,
+          660
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 7
+    },
+    {
+      "pose": {
+        "f": 283,
+        "tilt": -26,
+        "chestX": -10,
+        "chestY": -41,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -8,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "inward",
+            "x": 54,
+            "y": -103,
+            "angle": -79,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.48
+          }
+        ],
+        "id": "Dojo283"
+      },
+      "meta": {
+        "file": "Dojo283.png",
+        "width": 1109,
+        "height": 1127,
+        "anchorTopLeftPx": [
+          690,
+          1052
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 288,
+        "tilt": 48,
+        "chestX": 19,
+        "chestY": -31,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42,
+            "y": -12,
+            "angle": 4,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 66,
+            "y": -13,
+            "angle": 8,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.78
+          }
+        ],
+        "id": "Dojo288"
+      },
+      "meta": {
+        "file": "Dojo288.png",
+        "width": 1828,
+        "height": 655,
+        "anchorTopLeftPx": [
+          733,
+          501
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 294,
+        "tilt": 26,
+        "chestX": 9,
+        "chestY": -39,
+        "items": [
+          {
+            "type": "saya",
+            "x": -34,
+            "y": -10,
+            "angle": -4,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 38,
+            "y": -28,
+            "angle": -19,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.98
+          }
+        ],
+        "id": "Dojo294"
+      },
+      "meta": {
+        "file": "Dojo294.png",
+        "width": 1739,
+        "height": 629,
+        "anchorTopLeftPx": [
+          687,
+          543
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 5
+    },
+    {
+      "pose": {
+        "f": 299,
+        "tilt": -37,
+        "chestX": -14,
+        "chestY": -43,
+        "items": [
+          {
+            "type": "saya",
+            "x": -46,
+            "y": -12,
+            "angle": 0,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 2,
+            "y": -83,
+            "angle": -84,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.81
+          }
+        ],
+        "id": "Dojo299"
+      },
+      "meta": {
+        "file": "Dojo299.png",
+        "width": 1012,
+        "height": 1305,
+        "anchorTopLeftPx": [
+          759,
+          1226
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 303,
+        "tilt": 61,
+        "chestX": 24,
+        "chestY": -30,
+        "items": [
+          {
+            "type": "saya",
+            "x": -42,
+            "y": -33,
+            "angle": 29,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 72,
+            "y": -18,
+            "angle": 8,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.96
+          }
+        ],
+        "id": "Dojo303"
+      },
+      "meta": {
+        "file": "Dojo303.png",
+        "width": 1964,
+        "height": 649,
+        "anchorTopLeftPx": [
+          675,
+          501
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 307,
+        "tilt": 42,
+        "chestX": 21,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "saya",
+            "x": -41,
+            "y": -24,
+            "angle": 13,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "inward",
+            "x": 65,
+            "y": -42,
+            "angle": -18,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "reach": 0.75
+          }
+        ],
+        "id": "Dojo307"
+      },
+      "meta": {
+        "file": "Dojo307.png",
+        "width": 1741,
+        "height": 668,
+        "anchorTopLeftPx": [
+          715,
+          557
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 7
+    },
+    {
+      "pose": {
+        "f": 314,
+        "tilt": -8,
+        "chestX": -4,
+        "chestY": -40,
+        "items": [
+          {
+            "type": "saya",
+            "x": -37,
+            "y": -13,
+            "angle": -7,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.7
+          },
+          {
+            "type": "partial",
+            "x": 25.530407553403286,
+            "y": -20.67776863452429,
+            "angle": 173,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1
+          }
+        ],
+        "id": "Dojo314"
+      },
+      "meta": {
+        "file": "Dojo314.png",
+        "width": 986,
+        "height": 523,
+        "anchorTopLeftPx": [
+          704,
+          491
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 6
+    },
+    {
+      "pose": {
+        "f": 320,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo320"
+      },
+      "meta": {
+        "file": "Dojo320.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 9
+    }
+  ],
+  "yo": [
+    {
+      "pose": {
+        "f": 329,
+        "tilt": 66,
+        "chestX": 30,
+        "chestY": -31,
+        "items": [
+          {
+            "type": "carry",
+            "x": -42,
+            "y": -10,
+            "angle": -6,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          }
+        ],
+        "id": "Dojo329"
+      },
+      "meta": {
+        "file": "Dojo329.png",
+        "width": 1210,
+        "height": 633,
+        "anchorTopLeftPx": [
+          750,
+          499
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 333,
+        "tilt": 54,
+        "chestX": 25,
+        "chestY": -35,
+        "items": [
+          {
+            "type": "carry",
+            "x": -52,
+            "y": -21,
+            "angle": -4,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "punch",
+            "x": 42,
+            "y": -33,
+            "angle": -23,
+            "flip": true,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo333"
+      },
+      "meta": {
+        "file": "Dojo333.png",
+        "width": 1245,
+        "height": 665,
+        "anchorTopLeftPx": [
+          811,
+          538
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 336,
+        "tilt": 40,
+        "chestX": 18,
+        "chestY": -39,
+        "items": [
+          {
+            "type": "carry",
+            "x": -33,
+            "y": -13,
+            "angle": -5,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 61,
+            "y": -34,
+            "angle": -36,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo336"
+      },
+      "meta": {
+        "file": "Dojo336.png",
+        "width": 1172,
+        "height": 666,
+        "anchorTopLeftPx": [
+          697,
+          562
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 340,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -55,
+            "angle": -76,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo340"
+      },
+      "meta": {
+        "file": "Dojo340.png",
+        "width": 1025,
+        "height": 577,
+        "anchorTopLeftPx": [
+          681,
+          479
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 343,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -64,
+            "angle": -86,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo343"
+      },
+      "meta": {
+        "file": "Dojo343.png",
+        "width": 1023,
+        "height": 629,
+        "anchorTopLeftPx": [
+          681,
+          531
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 347,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -59,
+            "angle": -88,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo347"
+      },
+      "meta": {
+        "file": "Dojo347.png",
+        "width": 1022,
+        "height": 598,
+        "anchorTopLeftPx": [
+          681,
+          500
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 351,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -64,
+            "angle": -85,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo351"
+      },
+      "meta": {
+        "file": "Dojo351.png",
+        "width": 1023,
+        "height": 629,
+        "anchorTopLeftPx": [
+          681,
+          531
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 8
+    },
+    {
+      "pose": {
+        "f": 359,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -59,
+            "angle": -88,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo359"
+      },
+      "meta": {
+        "file": "Dojo359.png",
+        "width": 1022,
+        "height": 598,
+        "anchorTopLeftPx": [
+          681,
+          500
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 363,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -64,
+            "angle": -85,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo363"
+      },
+      "meta": {
+        "file": "Dojo363.png",
+        "width": 1023,
+        "height": 629,
+        "anchorTopLeftPx": [
+          681,
+          531
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 8
+    },
+    {
+      "pose": {
+        "f": 371,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -59,
+            "angle": -88,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo371"
+      },
+      "meta": {
+        "file": "Dojo371.png",
+        "width": 1022,
+        "height": 598,
+        "anchorTopLeftPx": [
+          681,
+          500
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 375,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -64,
+            "angle": -85,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo375"
+      },
+      "meta": {
+        "file": "Dojo375.png",
+        "width": 1023,
+        "height": 629,
+        "anchorTopLeftPx": [
+          681,
+          531
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 8
+    },
+    {
+      "pose": {
+        "f": 383,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -59,
+            "angle": -88,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo383"
+      },
+      "meta": {
+        "file": "Dojo383.png",
+        "width": 1022,
+        "height": 598,
+        "anchorTopLeftPx": [
+          681,
+          500
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 387,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -64,
+            "angle": -85,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo387"
+      },
+      "meta": {
+        "file": "Dojo387.png",
+        "width": 1023,
+        "height": 629,
+        "anchorTopLeftPx": [
+          681,
+          531
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 8
+    },
+    {
+      "pose": {
+        "f": 395,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -59,
+            "angle": -88,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo395"
+      },
+      "meta": {
+        "file": "Dojo395.png",
+        "width": 1022,
+        "height": 598,
+        "anchorTopLeftPx": [
+          681,
+          500
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 399,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -64,
+            "angle": -85,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo399"
+      },
+      "meta": {
+        "file": "Dojo399.png",
+        "width": 1023,
+        "height": 629,
+        "anchorTopLeftPx": [
+          681,
+          531
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 8
+    },
+    {
+      "pose": {
+        "f": 407,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -59,
+            "angle": -88,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo407"
+      },
+      "meta": {
+        "file": "Dojo407.png",
+        "width": 1022,
+        "height": 598,
+        "anchorTopLeftPx": [
+          681,
+          500
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 411,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -64,
+            "angle": -85,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo411"
+      },
+      "meta": {
+        "file": "Dojo411.png",
+        "width": 1023,
+        "height": 629,
+        "anchorTopLeftPx": [
+          681,
+          531
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 4
+    },
+    {
+      "pose": {
+        "f": 415,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -74,
+            "angle": -89,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo415"
+      },
+      "meta": {
+        "file": "Dojo415.png",
+        "width": 1022,
+        "height": 688,
+        "anchorTopLeftPx": [
+          681,
+          590
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 418,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -61,
+            "angle": -85,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo418"
+      },
+      "meta": {
+        "file": "Dojo418.png",
+        "width": 1023,
+        "height": 611,
+        "anchorTopLeftPx": [
+          681,
+          513
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 3
+    },
+    {
+      "pose": {
+        "f": 421,
+        "tilt": -7,
+        "chestX": -4,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -14,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.72
+          },
+          {
+            "type": "point",
+            "x": 42,
+            "y": -32,
+            "angle": -30,
+            "flip": false,
+            "behind": false,
+            "sayaScale": 1,
+            "size": 1
+          }
+        ],
+        "id": "Dojo421"
+      },
+      "meta": {
+        "file": "Dojo421.png",
+        "width": 1051,
+        "height": 575,
+        "anchorTopLeftPx": [
+          681,
+          477
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    },
+    {
+      "pose": {
+        "f": 423,
+        "tilt": 0,
+        "chestX": 0,
+        "chestY": -38,
+        "items": [
+          {
+            "type": "carry",
+            "x": -32,
+            "y": -7,
+            "angle": -15,
+            "flip": true,
+            "behind": true,
+            "sayaScale": 0.79
+          }
+        ],
+        "id": "Dojo423"
+      },
+      "meta": {
+        "file": "Dojo423.png",
+        "width": 983,
+        "height": 592,
+        "anchorTopLeftPx": [
+          735,
+          471
+        ],
+        "pixelsPerStagePixel": 6
+      },
+      "hold": 2
+    }
+  ]
+}

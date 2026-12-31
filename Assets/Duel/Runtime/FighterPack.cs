@@ -164,12 +164,18 @@ namespace Duel.View
                 costumes.Add(kit.Id,skin);
             }
         }
-        internal Texture2D SelectionPose(Role role)
+        // Sample a neutral fighter once per seat. Rig, costume and facing must match DrawActor.
+        readonly Dictionary<(Role,int),PoseSample> selectionIdle=new Dictionary<(Role,int),PoseSample>();
+        internal Sprite SelectionPose(Role role,int seat,out bool flip)
         {
-            if(role==Role.Rien)return RienArt.Art(RienArt.Find("mask")).texture;
-            if(costumes.TryGetValue(role,out var skin) && skin.poses.TryGetValue("idle",out var idle))
-                return idle.texture;
-            return poses[Roster.Get(role).Rig]["idle"].texture;
+            if(!selectionIdle.TryGetValue((role,seat),out var pose))
+            {
+                var fighter=Fighter.New(role,Fight.Width/2,seat==0?1:-1);
+                pose=Appearance(seat,fighter,false,false);
+                selectionIdle.Add((role,seat),pose);
+            }
+            flip=pose.flip;
+            return pose.sprite;
         }
 
         Sprite ResolvePose(Fighter f,string key) =>

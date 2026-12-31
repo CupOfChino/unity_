@@ -48,9 +48,7 @@ public static partial class CombatChecks
         Check(Fight.Step(ref m, Key.K, 0).Link1 == Skill.None, "a buffer alone cannot confirm");
         fx = Fight.Step(ref m, 0, 0);
         Check(fx.Kind == Contact.Hit && fx.Link1 == Skill.Point, "early tap lights on hit");
-        m = Close();
-        UntilContact(ref m, Key.J, Key.Guard);
-        Check(Fight.Step(ref m, Key.K, 0).Link1 == Skill.None, "no link when blocked");
+        UnconfirmedLinks();
         m = ThreeHits(false);
         Check(Fight.Step(ref m, Key.L, Key.Guard).Link1 == Skill.None && m.P2.EscapeQueued,
             "fresh escape preempts a buffered continuation");
@@ -64,6 +62,116 @@ public static partial class CombatChecks
         UntilContact(ref m, Key.Left | Key.J, 0);
         Fight.Step(ref m, 0, 0);
         Check(Fight.Step(ref m, Key.J, 0).Link1 == Skill.Turn, "fresh super tap");
+    }
+
+    // DULL permits a manually chosen beat after a miss, guard or clash. Only
+    // a confirmed hit can pull the attacker along or pay hit rewards.
+    static void UnconfirmedLinks()
+    {
+        static Match Setup(Role role,bool legacy)
+        {
+            var m=Match.New(role,Role.Val,seed:1,legacyDimension:legacy);
+            m.P1.X=1600; m.P2.X=1820;
+            return m;
+        }
+
+        static bool Second(in Fighter f,Skill next) =>
+            f.Attacking && f.Skill==next && (!f.IsRien || f.R.Pos==1);
+
+        static void NoHitBonus(in Fighter f,int energy,int score,string label,bool counter=false)
+        {
+            Check(!f.Confirm && !f.Chasing && f.Lunging==counter && f.Combo==0 &&
+                f.EnergyUnits==energy && f.Style.Points==score,"unconfirmed beat has no chase or rewards "+label);
+        }
+
+        foreach(bool legacy in new[]{true,false})
+        foreach(var role in new[]{Role.Val,Role.Verg,Role.Rien})
+        {
+            Skill next=role==Role.Val?Skill.Rise:role==Role.Verg?Skill.Reverse:Skill.Cut;
+            foreach(bool guarded in new[]{false,true})
+            {
+                var m=Setup(role,legacy);
+                string label=role+"/"+(guarded?"block":"whiff")+(legacy?"/DULK":"/DULL");
+                if(guarded)
+                {
+                    Check(UntilContact(ref m,Key.J,Key.Guard).Kind==Contact.Block,"ordinary guard "+label);
+                    Fight.Step(ref m,0,0); // release during block stop
+                }
+                else
+                {
+                    m.P2.X=3500;
+                    Fight.Step(ref m,Key.J,0);
+                    Ticks(ref m,m.P1.Move.Wind+3);
+                    Check(m.P2.Hp==m.P2.MaxHp && !m.P1.Confirm,"opening misses "+label);
+                }
+                var fx=Fight.Step(ref m,Key.J,0);
+                if(legacy) Check(fx.Link1==Skill.None,"old rules have no unconfirmed cue "+label);
+                for(int wait=m.Stop+7;wait>0 && !Second(m.P1,next);wait--) Fight.Step(ref m,0,0);
+                Check(Second(m.P1,next)==!legacy,"manual second beat "+label);
+                if(legacy)continue;
+                NoHitBonus(m.P1,0,0,label);
+                if(!guarded)
+                {
+                    Ticks(ref m,m.P1.Move.Wind+1);
+                    Check(m.P2.Hp==m.P2.MaxHp && m.P2.X==3500 && !m.P1.Confirm,
+                        "miss cannot drag a distant target "+label);
+                }
+            }
+
+            var parry=Setup(role,legacy);
+            Fight.Step(ref parry,Key.J,0);
+            Ticks(ref parry,parry.P1.Move.Wind-3);
+            Check(UntilContact(ref parry,0,Key.Guard).Kind==Contact.Parry,"perfect guard "+role);
+            Fight.Step(ref parry,0,0);
+            Check(Fight.Step(ref parry,Key.J,0).Link1==Skill.None,"parry denies continuation "+role);
+            for(int n=parry.Stop+parry.P1.Length+2;n>0;n--)
+            {
+                Fight.Step(ref parry,0,0);
+                Check(!Second(parry.P1,next),"parry discarded the buffered link "+role);
+            }
+        }
+
+        // Align actual active frames. DULK used Force and always rebounded.
+        // DULL ties only on equal interrupt levels, even with different Force.
+        foreach(bool legacy in new[]{true,false})
+        foreach(var (role,key,other,next,frames) in new[]{
+            (Role.Val,Key.K,Key.J,Skill.Pierce,4),
+            (Role.Verg,Key.J,Key.J,Skill.Reverse,8),
+            (Role.Val,Key.J,Key.J,Skill.Rise,8),
+            (Role.Val,Key.J,Key.K,Skill.Rise,16),
+            (Role.Rien,Key.J,Key.K,Skill.Cut,4)})
+        {
+            var m=Setup(role,legacy);
+            var probe=m;
+            Fight.Step(ref probe,key,other);
+            int delay=probe.P1.Move.Wind-probe.P2.Move.Wind;
+            Ticks(ref m,Math.Abs(delay),delay>0?key:0,delay<0?other:0);
+            var e=UntilContact(ref m,key,other);
+            string label=role+"/"+key+"/"+other+(legacy?"/DULK":"/DULL");
+            int level=Fight.InterruptLevel(probe.P1)-Fight.InterruptLevel(probe.P2);
+            if(!legacy && level!=0)
+            {
+                var high=level>0?m.P1:m.P2;
+                var low=level>0?m.P2:m.P1;
+                Check(e.Kind==Contact.Hit && e.WonClash && e.Source==Math.Sign(level) &&
+                    high.Confirm && high.Combo==1 && low.Stunned && !low.ReboundReady && e.HpDamage>0,
+                    "higher interrupt level hits through clashing blades "+label);
+                continue;
+            }
+            int recoil=m.P1.Length;
+            Check(e.Kind==Contact.Clash && !e.WonClash && m.Stop==7 && m.P1.Mode==Motion.Recoil &&
+                recoil==(legacy?frames:8),"clash recoil "+label);
+            int energy=m.P1.EnergyUnits,score=m.P1.Style.Points;
+            Fight.Step(ref m,0,0);
+            Fight.Step(ref m,key,0);
+            Ticks(ref m,m.Stop);
+            Check(m.P1.Mode==Motion.Recoil && m.P1.Age==0,"clash stop does not consume recovery "+label);
+            Ticks(ref m,recoil-1);
+            Check(m.P1.Mode==Motion.Recoil && m.P1.Age==recoil-1,"clash cannot skip recoil "+label);
+            Fight.Step(ref m,0,0);
+            Check(Second(m.P1,next)==!legacy,"clash buffer survives recovery "+label);
+            if(!legacy)NoHitBonus(m.P1,energy,score,label,true);
+        }
     }
 
     static void EnergyStocks()
@@ -385,6 +493,7 @@ public static partial class CombatChecks
             }
         }
         SuperDefense();
+        SuperClashDamage();
         var first=Opener();
         var jab=Close();
         Ticks(ref jab,6,0,Key.J);
@@ -421,7 +530,7 @@ public static partial class CombatChecks
             m=Opener(boost);
             Ticks(ref m,6);
             var hit13=UntilContact(ref m,0,Key.J);
-            // A boosted blade is already in the three-tick clash window on tick 13.
+            // DUL8 preserved a three-tick pre-swing clash window.
             Check(!hit13.Armored && m.P1.OpeningArmor==0 && !m.P1.IsSuper &&
                 (boost ? hit13.Kind==Contact.Clash : m.P1.Stunned && m.P1.Power==0),"tick 13 open");
         }
@@ -429,7 +538,7 @@ public static partial class CombatChecks
         Check(UntilContact(ref heavy,0,Key.K).Armored && heavy.P1.Age==12,"heavy at boundary");
         var clash=Opener();
         Ticks(ref clash,8);
-        Check(UntilContact(ref clash,0,Key.J).Kind==Contact.Clash && !clash.P1.IsSuper,"late clash still works");
+        Check(UntilContact(ref clash,0,Key.J).Kind==Contact.Clash && !clash.P1.IsSuper,"DUL8 late clash still works");
         var old=Opener(legacy:true);
         Check(!UntilContact(ref old,0,Key.J).Armored && old.P1.Stunned,"DUL2 opener still interrupted");
     }
@@ -438,27 +547,29 @@ public static partial class CombatChecks
     {
         foreach(var role in new[]{Role.Val,Role.Verg,Role.Rien})
         foreach(int face in new[]{1,-1})
-        for(int floor=0;floor<3;floor++)
+        for(byte arena=0;arena<=3;arena++)
+        for(int floor=0;floor<Math.Max(1,2*Fight.PlatformsFor(arena).Count);floor++)
         {
             var m=Match.New(role,Role.Val,seed:3);
-            m.Platforms=floor!=0;
+            m.Arena=arena;
             m.P1.Power=Fight.MaxPower;
             m.P1.Transformed=role==Role.Verg;
             if(role==Role.Rien) m.P1.R.Mask=511;
             m.P1.Face=face; m.P2.Face=-face;
             m.P1.X=face>0?Fight.Left:Fight.Right;
             m.P2.X=face>0?Fight.Right:Fight.Left;
-            if(floor!=0)
+            if(arena!=0)
             {
-                ref var high=ref (floor==1 ? ref m.P2 : ref m.P1);
-                high.OnPlatform=true; high.Y=Fight.PlatformHeight;
-                high.X=high.Face==1?960:Fight.Width-960;
+                var p=Fight.PlatformsFor(arena)[floor/2];
+                ref var high=ref (floor%2==0 ? ref m.P2 : ref m.P1);
+                high.OnPlatform=true; high.Y=p.Height;
+                high.X=(p.Left+p.Right)/2;
             }
             var key=role==Role.Rien?Key.Finale:(face>0?Key.Left:Key.Right)|Key.J;
             Fight.Step(ref m,key,0);
             Ticks(ref m,m.Intro);
             Check(UntilContact(ref m,0,0).Kind==Contact.Hit && m.P1.ManualStep==1,
-                "first strike closes distance "+role+"/"+face+"/"+floor);
+                "first strike closes distance "+role+"/"+face+"/"+arena+"/"+floor);
         }
         // Holding U pays five separate times. A well-timed forward dodge still gets behind.
         foreach(var role in new[]{Role.Val,Role.Verg,Role.Rien})
@@ -484,25 +595,33 @@ public static partial class CombatChecks
             if(evade) Check(m.P2.Hp==m.P2.MaxHp && blocks==0,"dodge still beats a rush "+role);
             else Check(blocks==(role==Role.Rien?9:5) && !m.P2.Stunned && !m.P1.DefendedLink,"full guard "+role);
         }
-        var duel=Match.New(Role.Val,Role.Val);
-        duel.P1.Power=duel.P2.Power=Fight.MaxPower;
-        Fight.Step(ref duel,Key.Left|Key.J,Key.Right|Key.J);
-        int contacts=0;
-        for(int i=0;duel.P1.IsSuper && i<420;i++)
+        foreach(var role in new[]{Role.Val,Role.Verg})
         {
-            var input=duel.P1.DefendedLink && duel.Stop==3 ? Key.J : 0;
-            var e=Fight.Step(ref duel,input,input);
-            if(e.Kind==Contact.None)continue;
-            contacts++;
-            Check(e.Kind==Contact.Clash && duel.P1.ManualStep==contacts && duel.P2.ManualStep==contacts &&
-                duel.P1.Spent && duel.P2.Spent,"one clash per mirrored beat");
+            var duel=Match.New(role,role);
+            duel.P1.Transformed=duel.P2.Transformed=role==Role.Verg;
+            duel.P1.Power=duel.P2.Power=Fight.MaxPower;
+            Fight.Step(ref duel,Key.Left|Key.J,Key.Right|Key.J);
+            int contacts=0;
+            for(int i=0;duel.P1.IsSuper && i<480;i++)
+            {
+                var input=duel.P1.DefendedLink && duel.Stop==3 ? Key.J : 0;
+                var e=Fight.Step(ref duel,input,input);
+                if(e.Kind==Contact.None)continue;
+                contacts++;
+                Check(e.Kind==Contact.Clash && !e.WonClash && duel.P1.ManualStep==contacts &&
+                    duel.P2.ManualStep==contacts && duel.P1.Spent && duel.P2.Spent,
+                    "one clash per mirrored beat "+role);
+            }
+            Check(contacts==5 && duel.P1.Hp==duel.P1.MaxHp && duel.P2.Hp==duel.P2.MaxHp,
+                "five symmetric clashes "+role);
         }
-        Check(contacts==5 && duel.P1.Hp==duel.P1.MaxHp && duel.P2.Hp==duel.P2.MaxHp,"five symmetric clashes");
 
         foreach(var role in new[]{Role.Val,Role.Verg})
         foreach(var defense in new[]{Contact.Clash,Contact.Parry,Contact.Block})
         {
-            var m=Match.New(role,Role.Val);
+            // The old jab vs. super clash remains replayable only on DULK
+            // and earlier. DULL resolves it as damage in SuperClashDamage.
+            var m=Match.New(role,Role.Val,legacyDimension:defense==Contact.Clash);
             m.P1.X=680; m.P2.X=900;
             m.P1.Transformed=role==Role.Verg;
             m.P1.Power=Fight.MaxPower;
@@ -527,6 +646,48 @@ public static partial class CombatChecks
                 !m.P1.Chasing && !m.P2.Stunned,"manual restart "+role+"/"+defense);
             if(defense!=Contact.Clash)
                 Check(UntilContact(ref m,0,0).Kind==Contact.Hit,"second beat reaches idle defender "+role+"/"+defense);
+        }
+    }
+
+    static void SuperClashDamage()
+    {
+        // Use real inputs through the full route. The guard holds the first
+        // beats, then drops and times a jab to strike on the tested frame.
+        foreach(var role in new[]{Role.Val,Role.Verg})
+        foreach(int beat in new[]{1,4,5})
+        {
+            var m=Match.New(role,Role.Val);
+            m.P1.X=Fight.Right-280; m.P2.X=Fight.Right;
+            m.P1.Power=Fight.MaxPower;
+            m.P1.Transformed=role==Role.Verg;
+            Fight.Step(ref m,Key.Left|Key.J,0);
+            int count=0;
+            string label=role+"/"+beat;
+            for(int i=0;i<480 && m.P1.IsSuper && count<beat;i++)
+            {
+                var a=m.P1;
+                Key input=a.DefendedLink && m.Stop==3 ? Key.J : 0;
+                bool jab=m.Intro==0 && m.Stop==0 && a.ManualStep==beat && a.Age==a.Move.Wind-7;
+                Key answer=count<beat-1 ? Key.Guard : jab ? Key.J : 0;
+                int hp=m.P2.Hp;
+                int jabLevel=Fight.InterruptLevel(m.P2);
+                bool aligned=a.Age+1==a.Move.Wind && m.P2.Attacking && m.P2.Age+1==m.P2.Move.Wind;
+                var e=Fight.Step(ref m,input,answer);
+                if(e.Kind==Contact.None)continue;
+                if(++count<beat)
+                {
+                    Check(e.Kind==Contact.Block,"guard to reach later beat "+label);
+                    continue;
+                }
+                int level=beat==5 || role==Role.Verg && beat==4 ? 4 : 3;
+                Check(aligned && jabLevel==1 && Fight.InterruptLevel(a)==level &&
+                    e.Move1==MoveBook.Manual(role==Role.Val?Route.Execution:Route.Funeral,beat-1) &&
+                    e.Move2==Skill.Cut,"super and jab share their first active frame "+label);
+                Check(e.WonClash && e.Kind==Contact.Hit && e.Source==1 && m.P1.Confirm &&
+                    m.P1.Combo==1 && m.P2.Stunned && !m.P2.ReboundReady && e.HpDamage>0 && m.P2.Hp<hp,
+                    "super beats jab and actually damages target "+label);
+            }
+            Check(count==beat,"super clash reached tested beat "+label);
         }
     }
 
@@ -568,10 +729,19 @@ public static partial class CombatChecks
         var pierce=Close();
         Ticks(ref pierce,4,Key.K);
         Check(!UntilContact(ref pierce,0,Key.K).Armored && pierce.P2.Stunned,"level 2 beats 1 on burn");
-        var clash = Close();
-        Ticks(ref clash, 2, 0, Key.K);
-        var contact = UntilContact(ref clash, Key.J, Key.K);
-        Check(contact.Kind == Contact.Clash && !contact.Armored, "clash takes priority over armor");
+        // No pre-swing clash. A live jab meets armor on the final three
+        // startup ticks. Old replays still clash on those ticks.
+        foreach(bool legacy in new[]{false,true})
+        for(int before=1;before<=3;before++)
+        {
+            var clash=Match.New(Role.Val,Role.Verg,legacyDimension:legacy);
+            clash.P1.X=680; clash.P2.X=900;
+            Ticks(ref clash,5-before,0,Key.K);
+            var contact=UntilContact(ref clash,Key.J,Key.K);
+            Check(legacy ? contact.Kind==Contact.Clash && !contact.Armored :
+                contact.Kind==Contact.Hit && !contact.WonClash && contact.Armored && clash.P2.Attacking &&
+                clash.P2.Move.Wind-clash.P2.Age==before,"jab before live blade "+legacy+"/"+before);
+        }
         var rear = Close();
         Ticks(ref rear, 6, Key.J, Key.K);
         rear.P2.Face = 1;
@@ -674,7 +844,8 @@ public static partial class CombatChecks
             Check(fee.P1.Shield == 0 && fee.P1.Hp == Math.Max(1,hp-(hp>2250?60:45)+20),
                 "blood fee based on HP before the hit, shield first, nonlethal");
         }
-        // Clash on tick 6, recoil ends on tick 14. Pay again only at tick 15.
+        // Clash on tick 6, recoil ends on tick 14. A fresh opener on
+        // tick 15 pays again in DULK. A DULL continuation remains a free follow-up.
         var m = Close(true);
         Check(UntilContact(ref m, Key.J, Key.J).Kind == Contact.Clash && m.P1.BloodTearLock == 9,
             "opening fee starts a 15-tick protection");
@@ -687,9 +858,21 @@ public static partial class CombatChecks
         Check(m.P1.Attacking && m.P1.Shield == 540 && m.P1.BloodTearLock == 1,
             "immediate riposte is free and does not refresh protection");
         Fight.Step(ref delayed, 0, 0);
+        var restart=delayed;
         Fight.Step(ref delayed, Key.J, 0);
-        Check(delayed.P1.Attacking && delayed.P1.Shield == 480 && delayed.P1.BloodTearLock == 15,
-            "new fee on first unprotected tick");
+        Check(delayed.P1.Attacking && delayed.P1.Skill==Skill.Reverse &&
+            delayed.P1.Shield==540 && delayed.P1.BloodTearLock==0,"tied clash follows without another fee");
+        Ticks(ref restart,7);
+        Fight.Step(ref restart,Key.J,0);
+        Check(restart.P1.Skill==Skill.Scorch && restart.P1.Shield==480 && restart.P1.BloodTearLock==15,
+            "new opener pays after clash link expires");
+        var old=Match.New(Role.Verg,Role.Val,legacyDimension:true);
+        old.P1.X=680; old.P2.X=900;
+        Check(UntilContact(ref old,Key.J,Key.J).Kind==Contact.Clash,"DULK jab clash");
+        Ticks(ref old,old.Stop+8);
+        Fight.Step(ref old,Key.J,0);
+        Check(old.P1.Skill==Skill.Scorch && old.P1.Shield==480 && old.P1.BloodTearLock==15,
+            "DULK new fee on first unprotected tick");
 
         foreach (bool transformed in new[] { false, true })
         foreach (int hp in new[] { 1500, 1499, 749 })

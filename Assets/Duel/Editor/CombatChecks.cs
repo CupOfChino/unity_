@@ -131,6 +131,291 @@ public static partial class CombatChecks
         Check(m.Over && m.P2.X == target + 560 && !m.P2.Drift.Moving, "KO lands");
     }
 
+    static void ManualFootwork()
+    {
+        const Key right=Key.Right|Key.ManualMove, left=Key.Left|Key.ManualMove;
+        Match DoubleTap(Key input)
+        {
+            var state=Match.New();
+            Fight.Step(ref state,input,0);
+            Fight.Step(ref state,0,0);
+            Fight.Step(ref state,input,0);
+            return state;
+        }
+        var m=Match.New();
+        Ticks(ref m,19,right);
+        Check(!m.P1.Running && m.P1.Mode==Motion.Walk && m.P1.Previous==Key.Right,
+            "human single hold walks without leaking replay flags");
+        Fight.Step(ref m,0,0);
+        Fight.Step(ref m,right,0);
+        Check(m.P1.Mode==Motion.Walk,"old first tap expires");
+        foreach(Key dir in new[]{left,right})
+        {
+            m=DoubleTap(dir);
+            Check(m.P1.Mode==Motion.Dash && m.P1.Stamina==100-Fight.DashCost,"human pays for dash");
+            var copy=m;
+            int before=0;
+            for(int i=0;i<12 && m.P1.Mode==Motion.Dash;i++)
+            {
+                before=m.P1.X;
+                Fight.Step(ref m,dir,0);
+                Fight.Step(ref copy,dir,0);
+            }
+            Check(m.Equals(copy) && m.P1.Mode==Motion.Walk && m.P1.Running &&
+                (m.P1.X-before)*(dir==left?-1:1)>=Fight.RunSpeed,"dash continues into same-direction run");
+            Fight.Step(ref m,dir==left?right:left,0);
+            Check(!m.P1.Running && m.P1.Mode==Motion.Walk,"reversing stops run");
+            Fight.Step(ref m,0,0);
+            Check(m.P1.Mode==Motion.Idle && m.P1.Stride==0,"release stops movement");
+        }
+        m=DoubleTap(right);
+        Fight.Step(ref m,0,0);
+        Ticks(ref m,21,right);
+        Check(!m.P1.Running && m.P1.Mode==Motion.Walk,"release during dash cancels run even after re-press");
+        m=DoubleTap(right);
+        Ticks(ref m,3,right);
+        Fight.Step(ref m,right|Key.J,0);
+        Check(m.P1.Attacking && !m.P1.Running,"dash retains attack cancel");
+        m=Match.New();
+        m.P1.Stamina=0;
+        Fight.Step(ref m,right,0);
+        Fight.Step(ref m,0,0);
+        Ticks(ref m,18,right);
+        Check(!m.P1.Running && m.P1.Mode==Motion.Walk && m.P1.Stride<18*Fight.RunSpeed,
+            "unpaid double tap cannot dash or run");
+        foreach(Key chord in new[]{Key.Guard,Key.Dodge,Key.Jump,Key.J,Key.Special,Key.Left})
+        {
+            m=Match.New();
+            Fight.Step(ref m,right,0);
+            Fight.Step(ref m,0,0);
+            Fight.Step(ref m,right|chord,0);
+            Check(m.P1.Mode!=Motion.Dash && !m.P1.Running && m.P1.TapTime==0,"chord disarms dash "+chord);
+        }
+        foreach(bool legacy in new[]{false,true})
+        {
+            m=Match.New(Role.Val,Role.Verg,legacyFacing:legacy);
+            m.P1.X=680; m.P2.X=900;
+            Fight.Step(ref m,right,0);
+            Fight.Step(ref m,0,0);
+            Ticks(ref m,18,right);
+            Check(m.P1.Stride>0 && m.P1.Running && m.P1.X>m.P2.X && m.P2.X==900 && m.P1.Face==(legacy?-1:1),
+                "dash runs through opponent without displacing them");
+            Ticks(ref m,100,right);
+            Check(m.P1.X==Fight.Right && m.P1.Stride==0 && !m.P1.Running,"no running in place against wall");
+        }
+    }
+
+    static void ManualFacing()
+    {
+        const Key human=Key.ManualMove;
+        foreach(int side in new[]{1,-1})
+        {
+            Key front=side>0?Key.Right:Key.Left, back=side>0?Key.Left:Key.Right;
+            // Exercise both seats, including a neutral human input on release.
+            Match Duel(Role role,bool legacy=false)
+            {
+                var m=Match.New(side>0 ? role : Role.Val,side>0 ? Role.Val : role,legacyFacing:legacy);
+                m.P1.X=1790; m.P2.X=2010;
+                return m;
+            }
+            Fighter Self(Match m) => side>0 ? m.P1 : m.P2;
+            Feedback Step(ref Match m,Key key=0) =>
+                Fight.Step(ref m,side>0 ? key|human : 0,side<0 ? key|human : 0);
+
+            foreach(var role in new[]{Role.Val,Role.Verg,Role.Rien,Role.Ninja})
+            {
+                var turned=Duel(role);
+                Step(ref turned,back);
+                Check(Self(turned).Face==-side && Self(turned).Mode==Motion.Walk,"A/D turns on first tick "+role);
+                // A neutral tick from the live keyboard has no ManualMove bit.
+                Ticks(ref turned,60);
+                Check(Self(turned).Face==-side && Self(turned).Mode==Motion.Idle,"release keeps chosen side "+role);
+                var wall=Duel(role);
+                if(side>0)wall.P1.X=Fight.Left; else wall.P2.X=Fight.Right;
+                Step(ref wall,back);
+                Check(Self(wall).Face==-side && Self(wall).Stride==0,"turn even when blocked by wall "+role);
+                foreach(var key in new[]{Key.J,Key.K,Key.L})
+                {
+                    var m=turned;
+                    Step(ref m,key);
+                    Check(Self(m).Attacking && Self(m).Face==-side,"neutral opener keeps chosen side "+role+"/"+key);
+                    bool swung=false;
+                    for(int n=0;n<38 && !swung;n++)
+                    {
+                        var e=Step(ref m,front);
+                        swung=side>0?e.Swing1:e.Swing2;
+                        Check(e.Kind==Contact.None && Self(m).Face==-side,"cannot redirect wind-up "+role+"/"+key);
+                    }
+                    Check(swung && !Self(m).Confirm,"rear target not hit by a forward swing "+role+"/"+key);
+                }
+                var guard=turned;
+                Step(ref guard,Key.Guard);
+                Check(Self(guard).Mode==Motion.Guard && Self(guard).Face==side,"guard faces opponent "+role);
+                var dodge=turned;
+                for(int n=0;n<12;n++)Step(ref dodge,n==0?front|Key.Dodge:0);
+                Check(Self(dodge).Crossed && Self(dodge).Face==-side,"forward dodge still passes "+role);
+
+                foreach(bool legacy in new[]{false,true})
+                {
+                    var auto=Duel(role,legacy);
+                    var away=back|(legacy?human:0);
+                    var idle=legacy?human:0;
+                    Fight.Step(ref auto,side>0?away:0,side<0?away:0);
+                    Fight.Step(ref auto,side>0?idle:0,side<0?idle:0);
+                    Check(Self(auto).Face==side,"AI and DULJ retain automatic facing "+role);
+                }
+            }
+            var instant=Duel(Role.Val);
+            Step(ref instant,back|Key.K);
+            Check(Self(instant).Skill==Skill.Point && Self(instant).Face==-side,
+                "turn and use an ordinary attack on the same tick");
+            foreach(var test in new[]{
+                (Role.Verg,back|Key.J,Route.Road), (Role.Verg,back|Key.K,Route.Burn),
+                (Role.Verg,front|Key.L,Route.Flow), (Role.Val,back|Key.J,Route.Execution)})
+            {
+                var m=Duel(test.Item1);
+                if(test.Item3==Route.Execution)m.P1.EnergyUnits=m.P2.EnergyUnits=Fight.EnergyCapacity;
+                Step(ref m,back);
+                Step(ref m);
+                Step(ref m,test.Item2);
+                Check(Self(m).Manual==test.Item3 && Self(m).Face==side,
+                    "relative command from a back-facing pose "+test.Item3);
+            }
+        }
+
+        var crossed=Close();
+        crossed.P2.X=crossed.P1.X+10;
+        Fight.Step(ref crossed,human|Key.Right,human|Key.Left);
+        Ticks(ref crossed,6);
+        Check(crossed.P1.X>crossed.P2.X && crossed.P1.Face==1 && crossed.P2.Face==-1,
+            "two players can pass and remain back to back");
+        Fight.Step(ref crossed,human|Key.Left,human|Key.Right);
+        Check(crossed.P1.Face==-1 && crossed.P2.Face==1,"both players can turn on the next tick");
+    }
+
+    static void EvadeFootwork()
+    {
+        foreach(bool legacy in new[]{false,true})
+        {
+            foreach(Key direction in new[]{Key.None,Key.Left,Key.Right})
+            {
+                var m=Match.New(Role.Val,Role.Verg,legacyMobility:legacy);
+                int x=m.P1.X, y=m.P2.X;
+                Fight.Step(ref m,Key.Dodge|direction,0);
+                Ticks(ref m,11,Key.Right);
+                int distance=direction==Key.Right ? 744 : legacy ? -456 : direction==0 ? -288 : -744;
+                Check(m.P1.X==x+distance && m.P2.X==y && m.P1.Mode==Motion.Evade &&
+                    m.P1.Stamina==85 && m.P1.InvulnerableFrames==13,"evade locks length and eye cost "+direction);
+                m=Match.New(Role.Val,Role.Verg,legacyMobility:legacy);
+                Fight.Step(ref m,0,Key.Dodge|(direction==0?0:direction==Key.Right?Key.Left:Key.Right));
+                Ticks(ref m,11);
+                Check(m.P2.X==y-distance && m.P2.Stamina==80,"mirrored evade "+direction);
+            }
+            for(int remaining=1;remaining<=24;remaining++)
+            {
+                var m=Match.New(Role.Val,Role.Verg,legacyMobility:legacy);
+                m.P1.Mode=Motion.Stun; m.P1.Length=24; m.P1.Age=24-remaining;
+                m.Stop=3;
+                Fight.Step(ref m,Key.Dodge|Key.Left,0);
+                Ticks(ref m,2);
+                int window=legacy?11:15;
+                Check(m.P1.BufferTime==window && m.P1.Stamina==100,"freeze preserves dodge without spending");
+                Ticks(ref m,remaining-1);
+                Check(m.P1.Mode==Motion.Stun && m.P1.Stamina==100,"cannot dodge out of hit stun");
+                Fight.Step(ref m,0,0);
+                Check((m.P1.Mode==Motion.Evade)==(remaining<=window),"bounded dodge input on first free tick");
+            }
+        }
+        // A fresh hit replaces the stun timer. A short one can leave a gap
+        // before the tap expires, but no attack grants extra input time.
+        foreach(Key attack in new[]{Key.L,Key.J})
+        {
+            var m=Match.New(Role.Ninja,Role.Val);
+            m.P1.X=1100; m.P2.X=1400;
+            m.P2.Mode=Motion.Stun; m.P2.Length=13;
+            Fight.Step(ref m,attack,0);
+            Fight.Step(ref m,0,0);
+            Fight.Step(ref m,0,Key.Dodge);
+            Check(UntilContact(ref m,0,0).Kind==Contact.Hit && m.P2.Buffer==Key.Dodge &&
+                m.P2.BufferTime==11,"hit does not renew pending dodge");
+            Ticks(ref m,m.Stop+m.P2.Length-m.P2.Age-1);
+            Check(m.P2.Mode==Motion.Stun && m.P2.Stamina==100,"renewed hit stun is binding");
+            Fight.Step(ref m,0,0);
+            Check((m.P2.Mode==Motion.Evade)==(attack==Key.L),"only a real gap within the original buffer allows evasion");
+        }
+        var escape=ThreeHits(false);
+        Fight.Step(ref escape,0,Key.Dodge);
+        Fight.Step(ref escape,0,Key.Guard);
+        Ticks(ref escape,escape.Stop+1);
+        Check(escape.P2.Mode==Motion.Escape && escape.P2.EnergyUnits==Fight.EnergyUnit &&
+            escape.P2.Buffer==0,"paid escape takes priority over queued dodge");
+    }
+
+    static void FreeCrossing()
+    {
+        foreach(int dir in new[]{1,-1})
+        {
+            Key toward=dir==1 ? Key.Right : Key.Left;
+            Key away=dir==1 ? Key.Left : Key.Right;
+            foreach(Role role in new[]{Role.Val,Role.Verg,Role.Rien,Role.Ninja})
+            {
+                var m=Match.New(role,Role.Val,legacyFacing:true);
+                m.P1.X=1900-dir*110; m.P2.X=1900;
+                m.P1.Face=dir; m.P2.Face=-dir;
+                for(int tick=0;tick<15;tick++)
+                {
+                    int before=m.P1.X;
+                    var e=Fight.Step(ref m,toward|Key.ManualMove,0);
+                    Check((m.P1.X-before)*dir>0 && m.P2.X==1900 && !m.P1.Crossed && e.Pass==0 &&
+                        m.P1.Riposte==0 && m.P1.RabbitTime==0,"walk through without evade rewards "+role);
+                    if((m.P1.X-m.P2.X)*dir>0)
+                        Check(m.P1.Face==-dir && m.P2.Face==dir,"same-frame turn after walk "+role);
+                }
+                int end=m.P1.X;
+                Check((end-m.P2.X)*dir>0 && Math.Abs(end-m.P2.X)<Fight.Gap,"close cross "+role);
+                Ticks(ref m,8);
+                Check(m.P1.X==end && m.P2.X==1900,"no passive push "+role);
+                // Return to exact overlap after switching sides. Retain that
+                // order for idle, a subsequent strike and the next dodge.
+                m.P1.X=1900;
+                Ticks(ref m,8);
+                Check(m.P1.X==1900 && m.P2.X==1900 && m.P1.Face==-dir && m.P2.Face==dir,"same-X order "+role);
+                var attack=m;
+                var hit=UntilContact(ref attack,Key.J,0);
+                Check(hit.Kind==Contact.Hit && hit.Source==1 && hit.Direction==-dir,"overlapping strike "+role);
+                int passes=0;
+                for(int i=0;i<12;i++)
+                    if(Fight.Step(ref m,away|Key.Dodge,0).Pass==1)passes++;
+                Check(passes==1 && m.P1.Crossed && (m.P2.X-m.P1.X)*dir>0,"point blank evade "+role);
+            }
+            var both=Match.New(Role.Val,Role.Verg,legacyFacing:true);
+            both.P1.X=1900-dir*10; both.P2.X=1900+dir*10;
+            Fight.Step(ref both,toward|Key.ManualMove,away|Key.ManualMove);
+            Check((both.P1.X-both.P2.X)*dir>0 && both.P1.Face==-dir && both.P2.Face==dir,"simultaneous crossing");
+            Fight.Step(ref both,toward|Key.K,0);
+            Check(both.P1.CommandDirection==-1,"directional input after switching sides");
+            both=Match.New();
+            both.P1.X=1900-dir*10; both.P2.X=1900+dir*10;
+            Ticks(ref both,3,toward|Key.Dodge,away|Key.Dodge);
+            Check(both.P1.Crossed && both.P2.Crossed && (both.P1.X-both.P2.X)*dir>0,"point blank dual evade");
+            var wall=Match.New(Role.Ninja,Role.Val);
+            wall.P1.X=wall.P2.X=dir==1 ? Fight.Left : Fight.Right;
+            wall.P1.X+=dir;
+            Fight.Step(ref wall,0,0);
+            Ticks(ref wall,4,away|Key.ManualMove);
+            Check(wall.P1.X==wall.P2.X && wall.P1.Face==-dir,"walk to shared wall");
+            UntilContact(ref wall,Key.L,0);
+            Check(wall.P1.X==wall.P2.X+dir*Fight.Gap,"wall pursuit keeps its authored stand-off");
+        }
+        foreach(bool old in new[]{false,true})
+        {
+            var m=Match.New(Role.Val,Role.Verg,legacyGroundSpin:old,legacyPushbox:!old);
+            m.P1.X=m.P2.X=1900;
+            Fight.Step(ref m,0,0);
+            Check(m.LegacyPushbox && Math.Abs(m.P1.X-m.P2.X)==Fight.Gap,"DULG and earlier separate bodies");
+        }
+    }
+
     static void Footwork()
     {
         var m = Match.New();
@@ -157,7 +442,7 @@ public static partial class CombatChecks
         for (int i=0; i<90; i++) Fight.Step(ref m, Key.Left,0);
         Check(m.P1.X==Fight.Left && !m.P1.Running && m.P1.Stride==0, "no steps against wall");
 
-        m=Match.New(training:true);
+        m=Match.New(Role.Val,Role.Verg,true,legacyPushbox:true);
         int dummy=m.P2.X;
         for (int i=0; i<35; i++)
         {
@@ -171,7 +456,7 @@ public static partial class CombatChecks
         m=Close();
         int wind=m.P2.X;
         for (int i=0; i<5; i++) Fight.Step(ref m,Key.Right,Key.K);
-        Check(m.P2.X==wind && m.P1.Stride==0, "cannot push winding attacker");
+        Check(m.P2.X==wind && m.P1.Stride>0 && m.P2.X-m.P1.X<Fight.Gap, "cannot push winding attacker");
         m=Match.New();
         for (int i=0; i<18; i++) Fight.Step(ref m,Key.Right,Key.Left);
         Check(m.P1.Running && m.P2.Running && m.P1.Stride==216 && m.P2.Stride==215, "both run");
@@ -206,7 +491,7 @@ public static partial class CombatChecks
         m = Close();
         m.P1.X=Fight.Right-220; m.P2.X=Fight.Right;
         for (int i = 0; i < 20; i++) Fight.Step(ref m,Key.Right|Key.Dodge,0);
-        Check(m.P1.X == Fight.Right-Fight.Gap && m.P2.X == Fight.Right, "no exit at wall");
+        Check(m.P1.X==Fight.Right && m.P2.X==Fight.Right && !m.P1.Crossed, "no exit at wall");
         m = Close();
         for (int i = 0; i < 12; i++) Fight.Step(ref m,0,Key.Left|Key.Dodge);
         Check(m.P2.Crossed && m.P2.X<m.P1.X, "second player can pass");
@@ -234,12 +519,88 @@ public static partial class CombatChecks
         for (int i = 0; i < n; i++) Fight.Step(ref m, a, b);
     }
 
+    static void GuardRecovery()
+    {
+        foreach(Role role in new[]{Role.Val,Role.Verg,Role.Rien,Role.Ninja})
+        {
+            var m=Match.New(role,role);
+            m.P1.Stamina=m.P2.Stamina=17;
+            m.P1.RegenAge=m.P2.RegenAge=Fight.Rate;
+            m.P1.RegenFraction=m.P2.RegenFraction=Fight.Rate-1;
+            Ticks(ref m,300,Key.Guard,Key.Left|Key.Guard);
+            Check(!m.LegacyGuardRegen && !m.P2.LegacyGuardRegen &&
+                m.P1.Mode==Motion.Guard && m.P2.Mode==Motion.Guard &&
+                m.P1.Stamina==17 && m.P2.Stamina==17 && m.P1.RegenAge==0 &&
+                m.P1.RegenFraction==Fight.Rate-1,"no guard regen from first tick "+role);
+            Ticks(ref m,3,0,Key.Guard);
+            Check(m.P1.Stamina>17 && m.P2.Stamina==17,"release restores ordinary rest "+role);
+
+            // No rest delay masks these cases. Enter the guard on the contact
+            // tick with a full rate and a fractional point already saved.
+            foreach(bool parry in new[]{false,true})
+            {
+                m=Match.New(Role.Val,role);
+                m.P2.X=m.P1.X+220;
+                Ticks(ref m,6,Key.J,0);
+                m.P2.Stamina=parry ? 24 : Fight.GuardCost-1;
+                m.P2.RegenAge=Fight.Rate; m.P2.RegenFraction=Fight.Rate-1;
+                m.P2.ParryLock=parry ? 0 : 10;
+                var hit=Fight.Step(ref m,0,Key.Guard);
+                if(!parry)
+                {
+                    Check(hit.Kind==Contact.Break && m.P2.Stamina==0,"cannot borrow a point on guard entry "+role);
+                    continue;
+                }
+                Check(hit.Kind==Contact.Parry && hit.GuardDelta==10 && m.P2.Stamina==34,
+                    "perfect guard rewards exactly ten "+role);
+                Ticks(ref m,m.Stop+2,0,Key.Guard);
+                Check(m.P2.Mode==Motion.Block && m.P2.Stamina==34 && m.P2.RegenFraction==Fight.Rate-1,
+                    "no passive gain in block stun "+role);
+                Ticks(ref m,60,0,Key.Guard);
+                Check(m.P2.Mode==Motion.Guard && m.P2.Stamina==34,"no gain after parry "+role);
+            }
+        }
+
+        var buffered=Match.New();
+        buffered.P1.Mode=Motion.Stun; buffered.P1.Length=2;
+        buffered.P1.Stamina=33;
+        Fight.Step(ref buffered,Key.Guard,0);
+        buffered.P1.RegenFraction=Fight.Rate-1;
+        Fight.Step(ref buffered,0,0);
+        Check(buffered.P1.Mode==Motion.Guard && buffered.P1.Stamina==33 &&
+            buffered.P1.RegenFraction==Fight.Rate-1,"buffered guard has no startup refund");
+
+        var high=Match.New(Role.Ninja,Role.Ninja);
+        high.P2.Style.Earn(240);
+        high.P2.ParryLock=30;
+        foreach(int cost in new[]{8,7,7,7,7})
+        {
+            Ticks(ref high,high.Stop,0,Key.Guard);
+            high.P1=Fighter.New(Role.Ninja,high.P2.X-300,1);
+            high.P1.Mode=Motion.Attack; high.P1.Skill=Skill.NJab;
+            high.P1.Length=high.P1.Move.Total; high.P1.Age=high.P1.Move.Wind-1;
+            var hit=Fight.Step(ref high,0,Key.Guard);
+            Check(hit.Kind==Contact.Block && hit.GuardDelta==-cost,"SSS guard carries cost fractions");
+        }
+        Ticks(ref high,100,0,Key.Guard);
+        Check(high.P2.Stamina==64,"SSS discount changes spending only");
+
+        foreach(bool earlier in new[]{false,true})
+        {
+            var old=Match.New(Role.Val,Role.Verg,legacyGuardRegen:!earlier,legacyBladeReach:earlier);
+            old.P2.Stamina=20;
+            Ticks(ref old,60,0,Key.Guard);
+            Check(old.LegacyGuardRegen && old.P2.LegacyGuardRegen && old.P2.Stamina==26,
+                "DULI and earlier retain old guard recovery");
+        }
+    }
+
     static void Resources()
     {
         var m = Match.New();
         m.P1.Stamina = m.P2.Stamina = 20;
         Ticks(ref m, 60, 0, Key.Guard);
-        Check(m.P1.Stamina == 65 && m.P2.Stamina == 26, "rest and passive guard recovery");
+        Check(m.P1.Stamina == 65 && m.P2.Stamina == 20, "rest but no passive guard recovery");
         m = Close();
         Check(UntilContact(ref m, Key.K, Key.Guard).Kind == Contact.Block &&
             m.P2.Stamina == 92 && m.P2.Shield == 591 && m.P2.Hp == m.P2.MaxHp, "block spends eight and chips shield");
@@ -447,10 +808,23 @@ public static partial class CombatChecks
             Check(!m.P2.Invincible && UntilContact(ref m, Key.J, Key.Guard).Kind == Contact.Block,
                 "actual guard after wakeup");
         }
+        // Keep natural recovery beyond the cap. Hit-stop and ordinary stun have different clocks.
+        m = Close();
+        m.P2.Mode = Motion.Stun;
+        m.P2.Length = 4 * Fight.Rate;
+        m.Stop = 4;
+        Ticks(ref m, 4);
+        Check(m.P2.StunTicks == 0, "hit-stop does not count toward continuous stun");
+        Ticks(ref m, 2 * Fight.Rate);
+        Check(m.P2.Stunned && !m.P2.Protected, "no recovery at the former two-second cap");
+        Ticks(ref m, Fight.Rate - 1);
+        Check(m.P2.Stunned && m.P2.StunTicks == 179, "stunned through frame 179");
+        Fight.Step(ref m, 0, 0);
+        Check(m.P2.Free && m.P2.Protected && m.P2.StunTicks == 0, "three-second continuous stun cap");
         m = ThreeHits(false);
         m.P2.StunTicks = Fight.StunLimit - 1;
         Ticks(ref m, 30, Key.L);
-        Check(m.P2.Free, "continuous stun cap");
+        Check(m.P2.Free, "continuous stun cap during pursuit");
         m = Close();
         UntilContact(ref m, Key.J, 0);
         int first = m.P1.Style.Points;
@@ -773,7 +1147,13 @@ public static partial class CombatChecks
             m.P1.X=680; m.P2.X=900;
             earned1 += normal[m.P1.Style.Rank];
             earned2 += higher[m.P2.Style.Rank];
-            Check(UntilContact(ref m,Key.J,Key.J).Kind==Contact.Clash,"repeat clash");
+            // Future may shorten one startup. Match the live edges instead
+            // of relying on the old three-frame pre-contact allowance.
+            var pair=m;
+            Fight.Step(ref pair,Key.J,Key.J);
+            int delta=pair.P1.Move.Wind-pair.P2.Move.Wind;
+            if(delta!=0)Ticks(ref m,Math.Abs(delta),delta>0?Key.J:0,delta<0?Key.J:0);
+            Check(UntilContact(ref m,Key.J,Key.J).Kind==Contact.Clash,"repeat clash "+i);
             Check(m.P1.Power==earned1/100 && m.P1.PowerFraction==earned1%100 &&
                 m.P2.Power==earned2/100 && m.P2.PowerFraction==earned2%100,"precise clash reward");
             if(i==29) Check(m.P2.EscapeReady && !m.P1.EscapeReady,"fraction crosses one stock");
@@ -1140,10 +1520,15 @@ public static partial class CombatChecks
         Extensions();
         Timing();
         Resources();
+        GuardRecovery();
         Cancels();
         Protection();
         Spacing();
         Footwork();
+        FreeCrossing();
+        ManualFootwork();
+        ManualFacing();
+        EvadeFootwork();
         var m = Close();
         var e = UntilContact(ref m, Key.J, Key.J);
         Check(e.Kind == Contact.Clash && e.Source == 0 && m.P1.Future == 1 && m.P1.Hp == m.P1.MaxHp, "clash");
@@ -1232,8 +1617,8 @@ public static partial class CombatChecks
             aiViews.Read(m,out _,out var aiView);
             keys[i] = bot.Next(aiView);
             Fight.Step(ref m, i % 54 < 30 ? Key.Right : Key.J, keys[i]);
-            Check(Math.Abs(m.P2.X - m.P1.X) >= Fight.Gap ||
-                  Math.Abs(m.P2.Y - m.P1.Y)>=Fight.BodyHeight, "separation");
+            Check(Math.Min(m.P1.X,m.P2.X)>=Fight.Left && Math.Max(m.P1.X,m.P2.X)<=Fight.Right,
+                "free crossing stays inside arena");
         }
         Check(m.P1.Hp < m.P1.MaxHp || m.P2.Hp < m.P2.MaxHp, "AI engagement");
         for (int i = 97; i < keys.Length; i++)

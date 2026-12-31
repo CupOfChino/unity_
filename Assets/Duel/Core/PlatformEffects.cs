@@ -21,12 +21,12 @@ namespace Duel.Core
 
     // Keep contributions separate, but refresh the duration of the combined status.
     // Value fields only: copying a match for a strategy or replay never shares a timer.
-    public enum EffectSource { Palermo, Road, Silence }
+    public enum EffectSource { Palermo, Road, Silence, Blade }
 
     public struct TimedLevels
     {
-        int palermo, road, silence;
-        public int Amount => palermo + road + silence;
+        int palermo, road, silence, blade;
+        public int Amount => palermo + road + silence + blade;
         public int Remaining { get; private set; }
 
         public void Apply(EffectSource source, int amount)
@@ -34,6 +34,7 @@ namespace Duel.Core
             if (amount <= 0) return;
             switch (source)
             {
+                case EffectSource.Blade: blade = Math.Min(6, blade + Math.Min(6, amount)); break;
                 case EffectSource.Palermo: palermo = Math.Min(6, palermo + Math.Min(6, amount)); break;
                 case EffectSource.Road: road = Math.Min(3, road + Math.Min(3, amount)); break;
                 case EffectSource.Silence: silence = Math.Min(3, silence + Math.Min(3, amount)); break;
@@ -50,8 +51,8 @@ namespace Duel.Core
 
     public partial struct Fighter
     {
-        public int Speed => Kit.Stats.Speed + Future + (R.Open ? 2 : 0) + (R.Grin ? 2 : 0) + (Role == Role.Val ? 3 : Role == Role.Verg ? 2 : 0);
-        public int AttackLevel => Kit.Stats.AttackLevel + OffenseUp.Amount + R.Level + (R.Grin ? 3 : 0) + (R.Up>0 ? 3 : 0);
+        public int Speed => Kit.Stats.Speed + (IsNinja && Style.Rank==6 ? 3 : 0) + Future + (R.Open ? 2 : 0) + (R.Grin ? 2 : 0) + (Role == Role.Val ? 3 : Role == Role.Verg ? 2 : 0);
+        public int AttackLevel => Kit.Stats.AttackLevel + (IsNinja ? Style.Rank : 0) + OffenseUp.Amount + R.Level + (R.Grin ? 3 : 0) + (R.Up>0 ? 3 : 0);
         public int DefenseLevel => Math.Max(0, Kit.Stats.DefenseLevel + (Role == Role.Val ? 6 : 0)
             - DefenseDown.Amount + R.Level - R.Karma/10 - (R.Down>0 ? 3 : 0));
         public bool NeedsAmmo => Kit.Weapon == Weapon.Palermo && Ammo < PlatformEffects.Magazine;

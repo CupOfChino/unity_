@@ -18,6 +18,7 @@ public static class DuelEditor
         Debug.Log("[Duel] Keyboard: "+BindingChecks.Run());
         Debug.Log("[Duel] Strategies: "+StrategyChecks.Run());
         Debug.Log("[Duel] Rien: "+RienChecks.Run());
+        Debug.Log("[Duel] "+BladeNinjaChecks.Run());
         Duel.View.Stage.VerifyHeart();
         Duel.View.Stage.VerifyRienAudio();
         Duel.View.Stage.VerifyRienTrails();

@@ -10,7 +10,7 @@ namespace Duel.View
     public sealed partial class DuelRunner : MonoBehaviour
     {
         readonly List<DuelInput> tape = new List<DuelInput>(7200);
-        bool platforms=true;
+        byte arenaId=1;
         Stage stage;
         DuelHud hud;
         readonly StrategyMenu strategies=new StrategyMenu();
@@ -22,6 +22,7 @@ namespace Duel.View
         int cursor;
         uint openingSeed;
         bool guideHeld, fixture;
+        bool exportingShowcase=false;
         Key pending, held;
         double accumulator;
         float clock;
@@ -47,7 +48,7 @@ namespace Duel.View
             if(CheckCup(args)) return;
             // An optional fixture exercises third-party content in a smoke run only.
             if(Array.IndexOf(args,"-duelSmoke")>=0 && File.Exists("Tools/FighterExample.json") &&
-                Roster.Next(Role.Rien)==Role.Val)
+                Roster.Next(Role.Ninja)==Role.Val)
             {
                 FighterPack.Install(File.ReadAllText("Tools/FighterExample.json"));
                 fixture=true;
@@ -62,7 +63,12 @@ namespace Duel.View
 #endif
             Begin(false);
 #if !UNITY_EDITOR
-            if(BeginShowcase(args)) return;
+            if(BeginShowcase(args))
+            {
+                exportingShowcase=true;
+                stage.PlayerFocus=Array.IndexOf(args,"-duelFocus")>=0;
+                return;
+            }
             int i=Array.IndexOf(args,"-duelSmoke");
             if(i>=0 && args.Length>i+1)
             {
@@ -80,14 +86,14 @@ namespace Duel.View
         {
             ClearInput();
             pause=true;
-            strategies.Open(home,first,second,training,platforms,seat);
+            strategies.Open(home,first,second,training,arenaId,seat);
         }
 
         void CommitPicker()
         {
             first=strategies.Roles[0];
             second=strategies.Roles[1];
-            platforms=strategies.Platforms;
+            arenaId=strategies.ArenaId;
             training=strategies.Current==StrategyMenu.Mode.Training;
             stock=false;
             Begin(false);
@@ -100,8 +106,8 @@ namespace Duel.View
             match=opening ?? Match.New(plan?.First ?? first,plan?.Second ?? second,training);
             if(!opening.HasValue)
             {
-                match.Platforms=platforms;
-                if(match.P1.IsRien || match.P2.IsRien)
+                match.Arena=arenaId;
+                if(match.P1.IsRien || match.P2.IsRien || match.P1.IsNinja || match.P2.IsNinja)
                 {
                     // F3 must use the same draws as the original match.
                     if(!fromTape) openingSeed=unchecked((uint)Guid.NewGuid().GetHashCode());
@@ -126,6 +132,8 @@ namespace Duel.View
 
         void Update()
         {
+            // The showcase coroutine draws each recorded tick itself.
+            if(exportingShowcase) return;
             if (!smoke)
             {
                 if(cup!=null) CupControls();
@@ -156,12 +164,15 @@ namespace Duel.View
                         while(accumulator>=Tick && !match.Over && !pause)
                         {
                             accumulator-=Tick;
-                            Advance(held | pending);
+                            Key input=held | pending;
+                            if(!replay && leftBot==null && input!=Key.None) input|=Key.ManualMove;
+                            Advance(input);
                             pending=0;
                         }
                     }
                 }
             }
+            stage.PlayerFocus=!smoke && cup==null && !replay && leftBot==null && !strategies.Visible;
             stage.Draw(match,clock);
         }
 
@@ -181,6 +192,43 @@ namespace Duel.View
         {
             waitForRelease=bindings.Active.Combat(IsHeld);
             waitForDummy=IsHeld(bindings.Active[DuelAction.Dummy]);
+        }
+
+        bool pausedBeforeGuide;
+        void CloseBladeGuide()
+        {
+            hud.GuidePage=-1;
+            pause=pausedBeforeGuide;
+            ClearInput();
+            SuppressMenuKeys();
+        }
+
+        bool BladeGuideInput()
+        {
+            if(hud.GuidePage>=0)
+            {
+                if(WasPressed(KeyCode.Escape) || WasPressed(hud.GuideKey))CloseBladeGuide();
+                else if(WasPressed(KeyCode.LeftArrow))
+                    hud.GuidePage=(hud.GuidePage+DuelHud.BladeGuidePages-1)%DuelHud.BladeGuidePages;
+                else if(WasPressed(KeyCode.RightArrow))
+                    hud.GuidePage=(hud.GuidePage+1)%DuelHud.BladeGuidePages;
+                else if(Input.GetMouseButtonDown(0))
+                {
+                    var p=hud.Pointer;
+                    if(p.y>=51 && p.y<=122 && p.x>=598 && p.x<1507)
+                        hud.GuidePage=(int)((p.x-598)/303);
+                    if(p.y>=796 && p.y<=866 && p.x>=1030)CloseBladeGuide();
+                }
+                return true;
+            }
+            if(!match.P1.IsNinja && !match.P2.IsNinja)return false;
+            if(!WasPressed(hud.GuideKey) && !((pause || match.Over) && Input.GetMouseButtonDown(0)
+                && DuelHud.GuideEntry.Contains(hud.Pointer)))return false;
+            pausedBeforeGuide=pause;
+            pause=true;
+            hud.GuidePage=0;
+            ClearInput();
+            return true;
         }
 
         void Controls()
@@ -208,6 +256,7 @@ namespace Duel.View
                 if(!strategies.Visible)SuppressMenuKeys();
                 return;
             }
+            if(BladeGuideInput())return;
             if(WasPressed(KeyCode.Escape))
             {
                 pause=!pause;
@@ -231,7 +280,7 @@ namespace Duel.View
 
             var layout=bindings.Active;
             if(WasPressed(layout[DuelAction.Debug])) debug=!debug;
-            if(WasPressed(layout[DuelAction.Arena])) { platforms=!platforms; Begin(false); return; }
+            if(WasPressed(layout[DuelAction.Arena])) { arenaId=StrategyMenu.NextArena(arenaId); Begin(false); return; }
             // A role-specific strategy must never inherit the ordinary role rotation.
             if(strategies.Active==null)
             {
@@ -326,6 +375,22 @@ namespace Duel.View
             for(int i=0;i<5;i++) yield return null;
             OpenPicker(true);
             yield return Capture(directory,"select");
+            // Use the selector itself to check both orientations and the wide idle sprite.
+            void OtherSeat()=>strategies.Handle(KeyCode.Tab,Vector2.zero,false);
+            strategies.StepRole(1);
+            OtherSeat();
+            strategies.StepRole(-1);
+            yield return Capture(directory,"selectReverse");
+            strategies.StepRole(1);
+            OtherSeat();
+            strategies.StepRole(2);
+            yield return Capture(directory,"selectNinja");
+            OtherSeat();
+            strategies.StepRole(2);
+            yield return Capture(directory,"selectNinjaMirror");
+            strategies.StepRole(-2);
+            OtherSeat();
+            strategies.StepRole(-3);
             strategies.Handle(KeyCode.Return,Vector2.zero,false);
             strategies.Handle(KeyCode.RightArrow,Vector2.zero,false);
             yield return Capture(directory,"selectRien");
@@ -364,6 +429,8 @@ namespace Duel.View
             {
                 OpenPicker(false,1);
                 strategies.Handle(KeyCode.RightArrow,Vector2.zero,false);
+                if(strategies.Roles[1]==Role.Ninja)
+                    strategies.Handle(KeyCode.RightArrow,Vector2.zero,false);
                 yield return Capture(directory,"selectCard");
                 strategies.Handle(KeyCode.Escape,Vector2.zero,false);
             }
@@ -417,6 +484,9 @@ namespace Duel.View
                 Debug.Log("[Duel] Local operators passed: watch and challenge");
             }
             strategies.Leave();
+            first=second=Role.Ninja;
+            Begin(false);
+            yield return Capture(directory,"arenaNinjaMirror");
             first=Role.Val; second=Role.Verg;
             Begin(false);
             yield return Capture(directory,"arena");
@@ -427,7 +497,7 @@ namespace Duel.View
             strategies.SetLineup(new StrategyPlan(Example("DotVal",Role.Val),Role.Val,Example("CatVerg",Role.Verg),Role.Verg));
             BeginSelected();
             yield return Capture(directory,"operators");
-            strategies.Open(false,first,second,training,platforms);
+            strategies.Open(false,first,second,training,arenaId);
             yield return Capture(directory,"operatorMenu");
             strategies.Handle(KeyCode.Escape,hud.Pointer,false);
             for(int n=0;n<180;n++) Advance(0);
@@ -441,7 +511,7 @@ namespace Duel.View
             strategies.Handle(KeyCode.Escape,Vector2.zero,false);
             strategies.Handle(KeyCode.Escape,Vector2.zero,false);
             if(strategies.Visible || strategies.Active!=livePlan || !duel.Equals(match) ||
-                tape.Count!=recorded || !pause || training || !platforms)
+                tape.Count!=recorded || !pause || training || arenaId!=1)
                 { Debug.LogError("Cancel lost the paused match"); Application.Quit(74); yield break; }
             Debug.Log("[Duel] Selector OK: confirm, training mirror, watch, cancel and retain tape");
             Begin(true);
@@ -489,7 +559,7 @@ namespace Duel.View
             debug=false;
             Step(0,0);
             yield return Capture(directory,"airClash");
-            platforms=false;
+            arenaId=0;
             Begin(false);
             // Full, partially spent and low-health shields on the two mirrored bars.
             started=true;
@@ -552,7 +622,7 @@ namespace Duel.View
             if(fixture)
             {
                 started=true;
-                match=Match.New(Roster.Next(Role.Rien),Role.Val,true);
+                match=Match.New(Roster.Next(Role.Ninja),Role.Val,true);
                 hud.Reset(match);
                 match.P1.Power=Fight.MaxPower-Fight.PowerPerHit-2*Fight.HeavyPower-Fight.FinisherPower;
                 match.P1.X=1620; match.P2.X=1840;
@@ -573,14 +643,14 @@ namespace Duel.View
                 Debug.Log("[Duel] Third fighter fixture passed");
                 Begin(false);
             }
-            platforms=true;
+            arenaId=1;
             Begin(false); started=true;
             for(int n=0;n<235;n++) Advance(n==0?Key.Jump:n==48?Key.Down:n<54?0:n%54<30?Key.Right:Key.J|Key.Special);
             Match original=match;
             Begin(true);
             while(cursor<tape.Count && !match.Over) Advance(0);
             if(!original.Equals(match)) { Debug.LogError("Replay mismatch"); Application.Quit(5); yield break; }
-            platforms=false;
+            arenaId=0;
             Begin(false);
             started=true;
             for(int n=0;n<12;n++) Step(Key.Left,Key.Right);
@@ -597,9 +667,17 @@ namespace Duel.View
             if(!match.P1.Running || !match.P2.Running)
                 { Debug.LogError("No sustained run"); Application.Quit(20); yield break; }
             yield return Capture(directory,"run");
-            for(int n=0;n<10;n++) Step(Key.Right,Key.Left);
-            if(match.P1.Stride!=0 || match.P2.Stride!=0 || match.P2.X-match.P1.X!=Fight.Gap)
-                { Debug.LogError("Running on contact"); Application.Quit(21); yield break; }
+            for(int n=0;n<22 && match.P1.X<=match.P2.X;n++) Step(Key.Right,Key.Left);
+            if(match.P1.Stride==0 || match.P2.Stride==0 || match.P1.X<=match.P2.X ||
+                match.P1.Face!=-1 || match.P2.Face!=1)
+                { Debug.LogError("Crossing interrupted the run"); Application.Quit(21); yield break; }
+            yield return Capture(directory,"cross");
+            // The clash starts at sword distance, independent of the stride
+            // length or the side each fighter ended up on after crossing.
+            Begin(false); started=true;
+            match.P1.X=Fight.Width/2-Fight.Gap/2;
+            match.P2.X=match.P1.X+Fight.Gap;
+            Step(0,0);
             yield return Capture(directory,"stop");
             for(int n=0;n<10;n++) Step(Key.J,Key.J);
             if(match.P1.Future!=1) { Debug.LogError("No clash"); Application.Quit(7); yield break; }
@@ -868,6 +946,25 @@ namespace Duel.View
                 { Debug.LogError("Moving at wall"); Application.Quit(18); yield break; }
             yield return Capture(directory,"wall");
             for(int n=0;n<50;n++) Advance(0);
+            first=Role.Ninja; second=Role.Val; training=true; stock=false;
+            Begin(false);
+            match.P1.X=1600; match.P2.X=1930;
+            yield return Capture(directory,"bladeGuideEntry");
+            for(int page=0;page<DuelHud.BladeGuidePages;page++)
+            {
+                hud.GuidePage=page; pause=true;
+                yield return Capture(directory,"bladeGuide"+page);
+            }
+            CloseBladeGuide();
+            started=true;
+            for(int t=0;t<42;t++)
+            {
+                Step(t==0 || t>=13 ? Key.J|Key.ManualMove : 0,0);
+                if(match.P1.Skill==Skill.NPerfect && match.P1.Confirm)break;
+            }
+            if(match.P1.Skill!=Skill.NPerfect || !match.P1.Confirm || match.P1.Combo!=3)
+                { Debug.LogError("Held J did not trigger dimension slash"); Application.Quit(91); yield break; }
+            yield return Capture(directory,"bladeDraw");
             Debug.Log("[Duel] Render, replay, clash, rebound, pass, counter, launch, chase and kick smoke complete");
             Application.Quit(0);
         }

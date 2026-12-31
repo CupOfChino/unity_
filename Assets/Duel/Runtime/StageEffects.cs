@@ -24,8 +24,8 @@ namespace Duel.View
             public SpriteRenderer renderer;
             public Sprite[] frames;
             public ValencinaLayers.Frame[] native;
-            public int tick,duration,face,follow;
-            public float x,y,width,growth,stretch,dx,dy,pivot;
+            public int tick,duration,face,follow,reach;
+            public float x,y,width,growth,stretch,dx,dy,pivot,texelScale;
             public Color tint;
             public bool flip,vertical,linearFade;
             public Sprite ghost;
@@ -34,8 +34,9 @@ namespace Duel.View
         readonly Particle[] particles=new Particle[128];
         // The original timelines use local offsets from the feet. Only while
         // sampling those tracks, project them from the actor or contact plane.
-        int bladeOwner,bladeY,hitOffset;
-        Material regular, silhouette;
+        int bladeOwner,bladeY,hitOffset,bladeLimit;
+        Material regular, silhouette, reflectedLight, grit;
+        const string LightRamp="_LightRamp";
 
         void SetupEffects()
         {
@@ -44,6 +45,10 @@ namespace Duel.View
             Clip("wind",34); Clip("eye",9); Clip("sheath",9);
             regular=particles[0].renderer.sharedMaterial;
             silhouette=new Material(Resources.Load<Shader>("Duel/PoseEcho"));
+            reflectedLight=new Material(silhouette);
+            reflectedLight.SetFloat(LightRamp,1);
+            grit=new Material(silhouette);
+            grit.SetFloat(LightRamp,2);
             Clip("arc",16); Clip("dust",17); Clip("flare",12); Clip("kick",12);
             Clip("lance",13); Clip("spark",15); Clip("streak",12); Clip("trail",10);
             Clip("bands",13); Clip("needle",8); Clip("light",1); Clip("ink",16); Clip("heat",10);
@@ -57,21 +62,36 @@ namespace Duel.View
             slot=(slot+1)%particles.Length;
             if(p.renderer.sharedMaterial!=regular) p.renderer.sharedMaterial=regular;
             p.linearFade=false;
-            p.frames=null; p.native=null; p.ghost=null; p.follow=bladeOwner;
-            p.face=face; p.x=x; p.y=y+bladeY; p.growth=p.dx=p.dy=p.angle=0;
+            p.frames=null; p.native=null; p.ghost=null; p.follow=bladeOwner; p.reach=0;
+            p.face=face; p.x=x; p.y=y+bladeY; p.growth=p.dx=p.dy=p.angle=p.texelScale=0;
             p.duration=life; p.tick=-delay; p.stretch=1; p.tint=Color.white;
             p.flip=p.vertical=false;
             p.renderer.enabled=false;
             p.renderer.sortingOrder=order;
             return p;
         }
+        // Movement and neutral contacts sample the palette once at emission.
+        // Authored fire, blood and skill layers keep their own colours.
+        static Color DustTint(Color tint) => Color.Lerp(new Color(.60f,.64f,.71f),tint,.16f);
+        void Shade(Particle p,string id,Color tint)
+        {
+            bool dust=id=="dust";
+            float alpha=p.tint.a;
+            p.renderer.sharedMaterial=dust?grit:reflectedLight;
+            p.tint=dust?DustTint(tint):tint;
+            p.tint.a=alpha*(dust?.62f:id=="trail"?.78f:1f);
+            if(dust)p.stretch*=.78f;
+        }
+
         void Spawn(string id,float x,float height,int face,float width,int order=6,float rotation=0,
-                   float alpha=1,int life=0,int delay=0)
+                   float alpha=1,int life=0,int delay=0,Color? tint=null)
         {
             var frames=clips[id];
             var p=New(x,height,face,order,life>0?life:frames.Length*2,delay);
             p.frames=frames; p.width=width; p.angle=rotation;
             p.tint.a=alpha;
+            if(tint.HasValue)Shade(p,id,tint.Value);
+            else if(id=="dust")Shade(p,id,Color.gray);
             Show(p);
         }
         static void Show(Particle p)
@@ -87,9 +107,17 @@ namespace Duel.View
                 var f=p.native[Mathf.Min(p.native.Length-1,(int)(p.tick*.68f))];
                 if(f.Art==null){r.enabled=false;return;}
                 r.sprite=f.Art;
-                x+=p.face*f.X*p.width;
+                // Keep the arc at hand height. On a miss, fit the trimmed
+                // stroke between its rear trail and the actual live edge.
+                float span=p.width;
+                if(p.reach>0)
+                {
+                    float front=(f.X+f.Width*.5f)*span;
+                    if(front>p.reach)span*=p.reach/front;
+                }
+                x+=p.face*f.X*span;
                 y+=p.pivot*NativeUnit+(f.Y-p.pivot)*p.width;
-                sx=f.Width*p.width/f.Art.rect.width;
+                sx=f.Width*span/f.Art.rect.width;
                 sy=f.Height*p.width/f.Art.rect.height;
             }
             else if(p.ghost!=null)
@@ -99,8 +127,13 @@ namespace Duel.View
             }
             else
             {
-                r.sprite=p.frames[Mathf.Min(p.frames.Length-1,(int)(t*p.frames.Length))];
-                sx=(p.width+p.growth*(2-t)*t)/r.sprite.rect.width; sy=sx*p.stretch;
+                // A one-to-one key track must not repeat a key when a
+                // fractional time (e.g. 5/12) rounds down on the player.
+                int key=p.duration==p.frames.Length?p.tick:(int)(t*p.frames.Length);
+                r.sprite=p.frames[Mathf.Min(p.frames.Length-1,key)];
+                // A trimmed sequence keeps its pivot and world units per texel.
+                sx=p.texelScale>0 ? p.texelScale : (p.width+p.growth*(2-t)*t)/r.sprite.rect.width;
+                sy=sx*p.stretch;
             }
             r.enabled=true;
             r.flipX=(p.face<0)!=p.flip; r.flipY=p.vertical;
@@ -144,6 +177,7 @@ namespace Duel.View
             var p=New(origin,elevation,face,order,life,delay);
             if(track.Group==2){p.y+=hitOffset;p.follow=0;}
             p.native=frames; p.pivot=track.Pivot;
+            if(track.Group==1 && track.Layer is 3 or 4 or 7 or 8 or 9)p.reach=bladeLimit;
             p.width=NativeUnit*scale*track.Scale; p.tint.a=alpha;
             Show(p);
         }
@@ -154,6 +188,7 @@ namespace Duel.View
             if (egoParts.ContainsKey(f.Skill) || f.Transforming) return;
             bladeOwner=actor;
             bladeY=f.Y;
+            bladeLimit=f.LegacyFacing || f.IsSuper ? 0 : Fight.SteelReach(f);
             int before=f.Move.Wind-f.Age;
             if(f.Kit.Rig==0)
             {
@@ -169,7 +204,7 @@ namespace Duel.View
                     if(c.delay<0 && Mathf.Min(-c.delay,f.Move.Wind)==before)
                         VergCue(c,f.X,f.X+f.Face*190,f.Face,false,0,f.Airborne);
             }
-            bladeOwner=bladeY=0;
+            bladeOwner=bladeY=bladeLimit=0;
         }
         void ValStrike(Skill id,Fighter f,int target,int dir,bool connected)
         {
@@ -218,7 +253,23 @@ namespace Duel.View
             p.frames=clips[c.id]; p.angle=c.angle*dir; p.width=c.size*factor;
             p.flip=c.flip; p.vertical=c.vertical; p.stretch=c.stretch;
             p.dx=c.travel*factor*dir*.55f;p.dy=c.rise*factor*.55f;
+            // A leading stroke is emitted before we know if the hit will land.
+            // Keep its original rear trail, but only impact sparks may overshoot.
+            if(bladeLimit>0 && c.anchor!=1 && c.id is "lance" or "bands" or "trail" or "arc" or "ink")
+            {
+                float offset=(p.x-actor)*dir;
+                float end=offset+p.width*.5f+Mathf.Max(0,p.dx*dir);
+                if(end>bladeLimit)
+                {
+                    float fit=(bladeLimit+100f)/(end+100f);
+                    p.x=actor+dir*((offset+100f)*fit-100f);
+                    p.width*=fit;
+                    p.dx*=fit;
+                    p.stretch/=fit;
+                }
+            }
             p.tint.a=c.alpha*(haze?.55f:c.id=="streak"?.68f:1);
+            if(c.id=="dust")Shade(p,c.id,Color.gray);
             Show(p);
         }
         void Swing(Skill skill,Fighter f,Fighter other,Feedback e,int actor)
@@ -228,6 +279,7 @@ namespace Duel.View
             int target=f.Confirm?other.X:f.X+dir*Mathf.Min(f.Move.Reach,220);
             bladeOwner=actor;
             bladeY=f.Y;
+            bladeLimit=f.Confirm || f.LegacyFacing || f.IsSuper ? 0 : Fight.SteelReach(f);
             hitOffset=f.Confirm ? (e.Y>0?e.Y-150:other.Y)-bladeY : 0;
             if(f.Kit.Rig==0) ValStrike(skill,f,target,dir,f.Confirm);
             else
@@ -237,7 +289,7 @@ namespace Duel.View
                         VergCue(c,dir==f.Face?f.X:target-dir*150,target,dir,f.Confirm,c.delay,f.Airborne);
                 if(skill==Skill.Silence && f.Confirm)launch=14;
             }
-            bladeOwner=bladeY=hitOffset=0;
+            bladeOwner=bladeY=hitOffset=bladeLimit=0;
             Voice.Sound(sounds[Beat.Of(skill).Sound],.52f);
         }
     }

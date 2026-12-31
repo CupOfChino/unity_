@@ -2,6 +2,25 @@ using System;
 
 namespace Duel.Core
 {
+    public partial struct Fighter
+    {
+        // A hurtbox never pushes the other actor or changes a dash destination.
+        // Remote effects, explosions and teleports keep their own geometry.
+        public int HurtHalfWidth => LegacyBladeReach ? 0 : Role switch {
+            Role.Ninja => 85, Role.Rien => 55, _ => 50
+        };
+
+        public bool UsesHurtWidth => !LegacyBladeReach && Skill switch {
+            Skill.None or Skill.Baptism or Skill.Volley or Skill.Twin or Skill.Execute or
+            Skill.BloodMoon or Skill.BloodNeedles or Skill.BloodBurst or Skill.FuneralOne or Skill.FuneralRain or
+            Skill.NPass or Skill.NRain or Skill.NDim or Skill.NPerfect or Skill.NPerfect2 or Skill.NPerfect3 or
+            Skill.NBall or Skill.NFinish or Skill.NExecute => false,
+            _ => true
+        };
+
+        internal int TargetWidth(in Fighter target) => UsesHurtWidth ? target.HurtHalfWidth : 0;
+    }
+
     public static partial class Fight
     {
         // Local, tick-sampled silhouettes of the bright cutting edge. Smoke, residual
@@ -10,6 +29,13 @@ namespace Duel.Core
         {
             low=high=f.Y;
             if(!f.Attacking || f.Transforming) return;
+            if(f.IsRien && !f.LegacyFacing && f.R.Index>=0)
+            {
+                var edge=Rien.Edge(f);
+                low+=edge.Low;
+                high+=edge.High;
+                return;
+            }
             int span=Math.Max(1,f.Move.Active-1);
             int t=Math.Max(0,Math.Min(span,f.Age-f.Move.Wind))*100/span;
             switch(f.Skill)
@@ -46,9 +72,18 @@ namespace Duel.Core
             }
         }
 
-        static bool BladeAt(in Fighter actor,int feet,int distance,out int contact)
+        static bool BladeAt(in Fighter actor,int feet,int distance,out int contact,int width=0)
         {
-            StrikeBand(actor,out int low,out int high);
+            if(!actor.LegacyFacing && SteelContact(actor,feet,distance,width,out contact))return true;
+            contact=0;
+            if(distance>actor.Move.Reach+width)return false;
+            int low,high;
+            if(actor.IsRien && !actor.LegacyFacing && actor.R.Index>=0)
+            {
+                Rien.Edge(actor).Band(distance-width,out low,out high);
+                low+=actor.Y; high+=actor.Y;
+            }
+            else StrikeBand(actor,out low,out high);
             // Round effects taper toward the far rim of the explosion or moon.
             if(actor.Skill==Skill.BloodMoon || actor.Skill==Skill.BloodBurst ||
                actor.Skill==Skill.Execute || actor.Skill==Skill.Hare || actor.Skill==Skill.Pursuit)
@@ -70,22 +105,26 @@ namespace Duel.Core
         {
             contact=0;
             if(!actor.Active || victim.Invincible) return false;
-            int dx=(victim.X-actor.X)*actor.Face, reach=actor.Move.Reach;
-            if(dx>=0 && dx<=reach && BladeAt(actor,victim.Y,dx,out contact)) return true;
-            if(teleport || dx0<0 || dx0<dx || dx>reach) return false;
+            if(actor.IsNinja)return BladeTouches(actor,victim,out contact);
+            int width=actor.TargetWidth(victim);
+            int dx=(victim.X-actor.X)*actor.Face, reach=SteelReach(actor)+width;
+            // The blade starts at zero. Test the target interval against it,
+            // including a body still straddling the root, exactly once.
+            if(dx>=-width && dx<=reach && BladeAt(actor,victim.Y,Math.Max(0,dx),out contact,width))return true;
+            if(teleport || dx0< -width || dx0<dx || dx>reach || width>0 && dx< -width)return false;
             // On the first live tick, a rising opponent who already cleared the blade
             // cannot be hit retroactively at their height from the wind-up.
-            if(actor.Age==actor.Move.Wind && dx>=0 && dx0<=reach) return false;
+            if(actor.Age==actor.Move.Wind && (dx>=-width && dx0<=reach || !actor.LegacyPushbox && dx< -width))return false;
             int dy=victim.Y-actor.Y;
             // Clip the swept segment to the forward reach before testing its vertical extent.
             int travel=dx0-dx;
             if(travel==0) return false;
-            int from=Math.Max(0,dx0-reach), to=Math.Min(dx0,travel);
+            int from=Math.Max(0,dx0-reach), to=Math.Min(dx0+width,travel);
             if(from>to) return false;
             int startY=actor.Y+y0+(dy-y0)*from/travel;
             int endY=actor.Y+y0+(dy-y0)*to/travel;
-            if(BladeAt(actor,startY,dx0-from,out contact)) return true;
-            return BladeAt(actor,endY,dx0-to,out contact);
+            if(BladeAt(actor,startY,Math.Max(0,dx0-from),out contact,width))return true;
+            return BladeAt(actor,endY,Math.Max(0,dx0-to),out contact,width);
         }
 
         static bool BladesMeet(in Fighter a,in Fighter b,out int height)

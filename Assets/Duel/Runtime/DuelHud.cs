@@ -57,8 +57,53 @@ namespace Duel.View
             for(int y=0;y<64;y++) fade.SetPixel(0,y,new Color(0,0,0,Mathf.Pow(y/63f,1.3f)));
             fade.Apply();
         }
+        public int GuidePage=-1;
+        public static readonly Rect GuideEntry=new Rect(1156,552,320,56);
+        public KeyCode GuideKey
+        {
+            get
+            {
+                for(var key=KeyCode.F8;key<=KeyCode.F12;key++)
+                    if(Layout.Owner(key)<0)return key;
+                return KeyCode.Insert;
+            }
+        }
+        string GuideName => DuelBindings.Display(GuideKey);
+        int bladeCueTicks;
+        string bladeCue="";
+        void PracticeDraw(in Fighter f)
+        {
+            if(bladeCueTicks>0)bladeCueTicks--;
+            if(!f.Attacking)return;
+            string key=Button(DuelAction.Light);
+            if(f.DimensionCut)
+            {
+                int n=(int)f.Skill-(int)Skill.NPerfect+1;
+                bool down=(f.Previous&Key.J)!=0;
+                string tip=n==3 ? (f.Confirm?"三斩完成":"第三斩") :
+                    !f.Confirm ? (f.BladeBeat>0?"上一斩未命中":"松开 "+key+"，准备续斩") :
+                    n==2 && f.Style.Rank<4 ? "第三斩需要 S 级" :
+                    f.N.Sheathing ? "保持按住 "+key+" 到亮鞘" :
+                    f.BladeBeat>Fight.LastRegrip ? "错过续斩，下次按住到鞘口闪光" :
+                    down ? "先松开 "+key+"，再按住" :
+                    f.BladeBeat+1<f.RegripStart ? "稍等一拍再按住 "+key :
+                    "现在按住 "+key+"，等鞘口闪光";
+                bladeCue="完美次元斩   "+n+"    ·    "+tip;
+                bladeCueTicks=42;
+            }
+            else if(f.SheathBeat>=0 && !f.N.EchoOnly)
+            {
+                bladeCue=f.N.Sheathing ? "保持按住 "+key+"    ·    鞘口闪光时出斩" :
+                    f.BladeBeat>=10 ? "收刀    ·    按住 "+key+" 出次元斩" :
+                    "连招可轻点    ·    收刀时按住 "+key+" 出次元斩";
+                bladeCueTicks=8;
+            }
+            else if(!f.BladeFinale)bladeCueTicks=0;
+        }
+
         public void Reset(Match match)
         {
+            GuidePage=-1; bladeCueTicks=0;
             flash1=flash2=default;
             trail1=match.P1.Hp;
             trail2=match.P2.Hp;
@@ -75,6 +120,7 @@ namespace Duel.View
         public void Tick(Match m,Key one,Key two,Feedback fx)
         {
             flash1.Tick(one); flash2.Tick(two);
+            if(m.Training && m.P1.IsNinja && !m.LegacySheath)PracticeDraw(m.P1);
             Track(0,m.P1.Combo); Track(1,m.P2.Combo);
             // The hit that applies an effect can also start hit stop.
             ReadStatus(first,m.P1,m.Frame);
@@ -652,10 +698,18 @@ namespace Duel.View
             }
             else if(status!="")
             {
-                if(f.Attacking && f.Boosted) status="强化  ·  "+status;
+                if(f.Attacking && !f.IsNinja && f.Boosted) status="强化  ·  "+status;
                 Label(left?tx:tx+70,249,330,status,Fit(status,24,324),f.Protected?mint:accent,align,true);
             }
             else if(showHelp && f.Free && !f.Airborne && f.CanResupply && (!f.NeedsAmmo || f.Ammo==0 || details || training)) SupplyHint(!f.NeedsAmmo,tx);
+            if(f.IsNinja && f.N.IsCharging)
+            {
+                float bx=left?tx+152:tx+46;
+                Label(bx,288,102,f.ChargeTicks<12?"鞘突":"升龙",18,mint,align,true);
+                Box(bx+110,284,108,8,coal);
+                Box(bx+110,284,108*f.ChargeTicks/30f,8,mint);
+                Box(bx+153,282,2,12,ivory);
+            }
             if(f.Attacking && f.Skill==Skill.BloodBurst && (f.Age<=f.Move.Wind-6 || f.ChargeTicks>=16))
             {
                 float bx=left?tx+170:tx+98;
@@ -736,13 +790,14 @@ namespace Duel.View
                 labels[14]="Esc";
             }
             bool ammo=player.Kit.Weapon==Weapon.Palermo;
-            bool special=ammo || player.Kit.BloodShield || player.IsRien;
-            int count=(expanded?labels.Length:11)-(player.IsRien?0:1)-(special?0:1)-(platforms?0:1)-(expanded && strategies.Active!=null?1:0);
-            float step=expanded?(1520-184-14)/(float)(count-1):player.IsRien?132:142;
+            bool finale=player.IsRien || player.IsNinja;
+            bool special=ammo || player.Kit.BloodShield || finale;
+            int count=(expanded?labels.Length:11)-(finale?0:1)-(special?0:1)-(platforms?0:1)-(expanded && strategies.Active!=null?1:0);
+            float step=expanded?(1520-184-14)/(float)(count-1):finale?132:142;
             float x=expanded?40:800-(170+step*(count-2)+96)*.5f;
             for(int i=0;i<labels.Length;i++)
             {
-                if(i==6 && !special || i==8 && !platforms || i==9 && !player.IsRien || i==10 && strategies.Active!=null ||
+                if(i==6 && !special || i==8 && !platforms || i==9 && !finale || i==10 && strategies.Active!=null ||
                     !expanded && i>=10 && i!=labels.Length-1) continue;
                 bool down=(held&keys[i])!=0;
                 float width=i==0?Mathf.Clamp(labels[i].Length*13+16,55,118):
@@ -752,11 +807,13 @@ namespace Duel.View
                 Label(x,858,width,labels[i],Fit(labels[i],18,width-5),down?coal:gold,bold:true);
                 string tip=i==4&&escape?"解控":i==11&&training?"对战":
                     player.IsRien && i>=1 && i<=3 ? (i==1?"打击":i==2?"突刺":"斩击") :
+                    i==6 && player.IsNinja?"留影":
+                    i==9 && player.IsNinja?"刀落":
                     i==6 && player.IsRien?"补缺":
                     i==6 && !ammo?"开盾":i==6 && (player.ResupplyTicks>0 || player.Ammo==0)?"装弹":tips[i];
                 Label(x+width+8,858,44,tip,19,i==4&&escape?mint:ivory,TextAnchor.MiddleLeft);
                 x+=i==0?(expanded?184:170):step;
-                if(i==(player.IsRien?9:platforms?8:7)) { Box(x-(expanded?3:25),842,1.5f,34,brass); if(expanded) x+=14; }
+                if(i==(finale?9:platforms?8:7)) { Box(x-(expanded?3:25),842,1.5f,34,brass); if(expanded) x+=14; }
             }
         }
 
@@ -793,13 +850,56 @@ namespace Duel.View
         void DebugPanel(Stage stage,Fighter f,bool left)
         {
             float s=stage.Projection, y=stage.GroundY;
-            Border(stage.ScreenX(f.X-Fight.Gap/2),y-(Fight.BodyHeight+f.Y)*s,Fight.Gap*s,Fight.BodyHeight*s,f.Invincible?gold:mint,2);
+            // A thin line is the pre-DULI center check. Modern melee uses
+            // the actual torso, independent of the old pushbox or held weapon.
+            int half=f.HurtHalfWidth;
+            Border(stage.ScreenX(f.X-half),y-(Fight.BodyHeight+f.Y)*s,
+                Mathf.Max(2,2*half*s),Fight.BodyHeight*s,f.Invincible?gold:mint,2);
             if(f.Attacking)
             {
-                int x=f.X-(f.Face==-1?f.Move.Reach:0);
+                int x=f.X-(f.GroundSpin || f.Face==-1?f.Move.Reach:0);
+                float width=f.Move.Reach*s*(f.GroundSpin?2:1);
                 Fight.StrikeBand(f,out int low,out int high);
-                Box(stage.ScreenX(x),y-high*s,f.Move.Reach*s,(high-low)*s,f.Active?Hex(0xff4025,.32f):Hex(0xffce80,.12f));
-                Border(stage.ScreenX(x),y-high*s,f.Move.Reach*s,(high-low)*s,f.Active?red:brass,2);
+                var fill=f.Active?Hex(0xff4025,.32f):Hex(0xffce80,.12f);
+                var line=f.Active?red:brass;
+                if(f.DimensionCut)
+                {
+                    // Remote cuts test the feet against one stationary patch.
+                    float cutX=stage.ScreenX(f.N.PinX-Fight.CutHalfWidth);
+                    float py=y-(f.N.PinY+Fight.CutHalfHeight)*s;
+                    float w=2*Fight.CutHalfWidth*s,h=2*Fight.CutHalfHeight*s;
+                    Box(cutX,py,w,h,fill);
+                    Border(cutX,py,w,h,line,2);
+                }
+                else if(f.IsRien && !f.LegacyFacing && f.R.Index>=0)
+                {
+                    // Sample the same taper used by a point-sized victim, not
+                    // the full inner height all the way out to the tip.
+                    var profile=Rien.Edge(f);
+                    for(int j=0;j<12;j++)
+                    {
+                        int start=profile.Reach*j/12, end=profile.Reach*(j+1)/12;
+                        profile.Band((start+end)/2,out int lo,out int hi);
+                        float px0=stage.ScreenX(f.X+(f.Face>0?start:-end));
+                        float ty=y-(f.Y+hi)*s, tw=(end-start)*s, th=(hi-lo)*s;
+                        Box(px0,ty,tw,th,fill);
+                        Box(px0,ty,tw,2,line); Box(px0,ty+th-2,tw,2,line);
+                    }
+                }
+                else
+                {
+                    Box(stage.ScreenX(x),y-high*s,width,(high-low)*s,fill);
+                    Border(stage.ScreenX(x),y-high*s,width,(high-low)*s,line,2);
+                    for(int i=0;i<2;i++)
+                    {
+                        if(!Fight.SteelEdge(f,i,out int x0,out int y0,out int x1,out int y1,out int radius))break;
+                        float dx=(x1-x0)*f.Face,dy=y1-y0;
+                        float len=Mathf.Sqrt(dx*dx+dy*dy)*s;
+                        float cx=stage.ScreenX(f.X+(x0+x1)*.5f*f.Face),cy=y-(f.Y+(y0+y1)*.5f)*s;
+                        Box(cx-len*.5f,cy-radius*s,len,2*radius*s,fill,Mathf.Atan2(dy,dx)*Mathf.Rad2Deg);
+                        Gem(stage.ScreenX(f.X+x1*f.Face),y-(f.Y+y1)*s,6,line);
+                    }
+                }
             }
             int px=left?58:1012;
             Box(px,703,530,104,Hex(0x000000,.86f));
@@ -815,7 +915,8 @@ namespace Duel.View
                 string state=$"{axis}   {f.Mode}  {f.Skill}{multiplier}   {f.Age} / {f.Length}    X {f.X}   Y {f.Y}";
                 Label(px,722,530,state,Fit(state,18,514),ivory);
             }
-            string resources=$"蓄能效率 {f.Style.PowerEfficiency*f.EnergyGainMultiplier}%    混乱 {f.Load}/{f.LoadLimit}    缓冲 {Layout.Buttons(f.Buffer)}/{f.GuardBuffer}    闪避 {f.DodgeLock}    评分 {f.Style.Points}";
+            float efficiency=f.Style.PowerEfficiency*f.EnergyGainMultiplier*(f.IsNinja && f.Style.Rank>=4?1.25f:1f);
+            string resources=$"蓄能效率 {efficiency:0.##}%    混乱 {f.Load}/{f.LoadLimit}    缓冲 {Layout.Buttons(f.Buffer)}/{f.GuardBuffer}    闪避 {f.DodgeLock}    评分 {f.Style.Points}";
             Label(px,752,530,resources,Fit(resources,17,514),mint);
             Box(px+12,768,506,1,Hex(0x4e3930));
             var stats=f.Kit.Stats;
@@ -843,6 +944,24 @@ namespace Duel.View
             Label(px+425,787,98,power,Fit(power,16,98),ivory,TextAnchor.MiddleRight);
         }
 
+        // When the two foot points coincide, separate only the labels.
+        void CrossingSeats(in Match m,Stage stage)
+        {
+            float firstX=stage.ScreenX(m.P1.X),secondX=stage.ScreenX(m.P2.X);
+            float midpoint=(firstX+secondX)*.5f;
+            float half=Mathf.Max(31,Mathf.Abs(firstX-secondX)*.5f)*(firstX<=secondX?1:-1);
+            void Seat(float x,float y,string text,Color color)
+            {
+                x=Mathf.Clamp(x,30,1570);
+                y=Mathf.Min(y+42,778);
+                Box(x-23,y-13,46,26,Hex(0x0b0a10,.81f));
+                Box(x-23,y-13,46,2,color);
+                Label(x-23,y+1,46,text,18,color,bold:true);
+            }
+            Seat(midpoint-half,stage.GroundY-m.P1.Y*stage.Projection,"1P",gold);
+            Seat(midpoint+half,stage.GroundY-m.P2.Y*stage.Projection,"2P",red);
+        }
+
         public void Paint(Match m,Stage stage,bool started,bool paused,bool replay,bool debug,Key held,bool interactive=true)
         {
             var plan=strategies.Active;
@@ -858,6 +977,19 @@ namespace Duel.View
             {
                 PaintStrategies(strategies,stage);
                 if(bindings.Visible)PaintBindings(bindings);
+                HideUnused();
+                return;
+            }
+            if(GuidePage>=0)
+            {
+                PaintBladeGuide(GuidePage,GuideName);
+                HideUnused();
+                return;
+            }
+            if(!paused && m.SeverSide!=0 && m.SeverAge<Fight.SeverShatter)
+            {
+                if(m.SeverAge<Stage.BladeTitleFrames)
+                    BladeTitle(m.SeverAge,m.SeverSide>0?m.P1:m.P2);
                 HideUnused();
                 return;
             }
@@ -891,6 +1023,8 @@ namespace Duel.View
                 }
                 StaggerBadge(stage,m.P1);
                 StaggerBadge(stage,m.P2);
+                if(Stage.Crossing(m) && Mathf.Abs(m.P1.X-m.P2.X)<142)
+                    CrossingSeats(m,stage);
             }
             bool escape=m.P1.CanEscape(m.P2);
             if(m.Intro>0) Title(m,m.IntroSide>0?m.P1:m.P2);
@@ -912,15 +1046,18 @@ namespace Duel.View
                 Gem(534,715,7,gold); Gem(1066,715,7,gold);
                 Label(540,714,520,m.Training?"自由练习":"移动或出招开始",21,ivory,bold:true);
                 string hint=m.Training?(plan==null?Button(DuelAction.Dummy)+" 让木桩出刀":"移动或出招开始陪练")+"    ·    "+Button(DuelAction.Charge)+" 满豆重开":
-                    "长按前进跑    ·    前方向 + "+Button(DuelAction.Dodge)+" 绕背";
-                hint+="    ·    "+Button(DuelAction.Arena)+(m.Platforms?" 切到平地":" 切到双平台");
+                    "双击方向疾冲，按住接跑    ·    前方向 + "+Button(DuelAction.Dodge)+" 绕背";
+                hint+="    ·    "+Button(DuelAction.Arena)+" 切到"+StrategyMenu.ArenaName(StrategyMenu.NextArena(m.Arena));
                 hint+=plan!=null?"    ·    Esc 更换阵容":
                     "    ·    "+Button(DuelAction.Player)+" / "+Button(DuelAction.Opponent)+" 选人    ·    Esc 键位设置 / 角色选择";
                 Label(230,765,1140,hint,Fit(hint,19,1140),pale);
                 string usage=m.P1.Kit.Weapon==Weapon.Palermo?$"W + 任一攻击强化    ·    站立或移动时长按 W {ReloadSeconds} 秒装弹":
                     m.P1.Kit.BloodShield?"禁盾结束后长按 W 1 秒开盾    ·    站立或移动时可用":
+                    m.P1.IsNinja?m.P1.Kit.Hint:
                     m.P1.IsRien?"按蓝花键命中执行指令    ·    长按 W 半秒消耗一颗豆补缺    ·    集齐九把按 F 狂乱":"";
-                if(usage.Length>0) Label(300,796,1000,Layout.Hint(usage),17,gold);
+                if(m.P1.IsNinja || m.P2.IsNinja)
+                    Label(280,796,1040,GuideName+"  刀忍派生表     ·     "+Layout.Hint(usage),20,gold,bold:true);
+                else if(usage.Length>0) Label(300,796,1000,Layout.Hint(usage),17,gold);
             }
             else if(spectating)
             {
@@ -935,13 +1072,15 @@ namespace Duel.View
                 string route=MoveBook.Title(m.P1.Manual);
                 string key=Layout.Buttons(m.P1.RouteKey);
                 int length=m.P1.RouteLength;
-                bool ready=m.P1.Confirm && m.P1.Age<=m.P1.LinkEnd;
+                bool ready=(m.P1.LinkReady || m.P1.OpenLink && m.P1.Age>=m.P1.Move.Wind) &&
+                           m.P1.Age<=m.P1.LinkEnd;
+                string onBeat=m.P1.OpenLink?"出刀后点 ":"命中后点 ";
                 bool hasLink=Fight.QueuedLink(m.P1,m.P2)!=Skill.None;
                 bool queued=hasLink && m.P1.Buffer==m.P1.RouteKey;
-                string prompt=ready?(queued?key+" 已预输入":"再点 "+key+" 续招"):m.P1.Spent?"收招":"命中后点 "+key;
+                string prompt=ready?(queued?key+" 已预输入":"再点 "+key+" 续招"):m.P1.Spent?"收招":onBeat+key;
                 if(m.P1.ManualStep==1 && !queued && (!m.P1.Spent || ready))
                 {
-                    if(m.P1.Manual==Route.BloodSlash) prompt=(ready?"点 ":"命中后点 ")+key+" 或按住蓄力";
+                    if(m.P1.Manual==Route.BloodSlash) prompt=(ready?"点 ":onBeat)+key+" 或按住蓄力";
                     var alternate=m.P1.Kit.Branch(m.P1.Skill);
                     if(alternate!=null && m.P1.Stamina>=alternate.Cost)
                     {
@@ -962,14 +1101,23 @@ namespace Duel.View
                 var dodge=m.P1.Kit.Evasion;
                 string hint=m.P2.Protected && m.P2.Hp>0?"对手保护中    ·    拉开距离，准备下一轮交锋":
                     m.P1.RabbitTime>0 && dodge!=null?"闪避追击    ·    "+RouteHint(dodge):
-                    branch!=null && m.P1.Confirm && m.P2.CanBeChained && m.P1.ManualStep==0 &&
+                    m.P1.ReboundReady?"拼刀平手    ·    按下一段可续招":
+                    branch!=null && (m.P1.Confirm && m.P2.CanBeChained || m.P1.OpenLink && m.P1.Age>=m.P1.Move.Wind) &&
+                        m.P1.ManualStep==0 &&
                         m.P1.Age<=m.P1.LinkEnd && m.P1.Stamina>=branch.Cost?
                         RouteHint(branch):
                     m.P2.Staggered?"对手混乱    ·    双击方向疾冲，接 "+Button(DuelAction.Skill)+" 追击一刀":
                     m.P1.Staggered?"混乱中无法行动    ·    角色闪烁时可移动或防御":
                     m.P1.Stamina<20?"体力不足    ·    松开防御，走位回体    ·    仍可用 "+Button(DuelAction.Light)+" 起手":
                     m.Training || paused?Layout.Hint(m.P1.Kit.Hint):"";
-                if(hint.Length>0) Label(120,763,1360,hint,Fit(hint,18,1360),m.P1.Stamina<20?gold:pale);
+                if(m.Training && m.P1.IsNinja && !paused && !m.Over)
+                {
+                    if(bladeCueTicks>0)hint=bladeCue;
+                    else if(hint==Layout.Hint(m.P1.Kit.Hint))hint=Layout.Hint("点 J → 再按住 J，挥空也能全屏锁定出斩");
+                    hint=GuideName+"  派生表    ·    "+hint;
+                    Label(120,763,1360,hint,Fit(hint,24,1340),bladeCueTicks>0?gold:ivory,bold:true);
+                }
+                else if(hint.Length>0) Label(120,763,1360,hint,Fit(hint,18,1360),m.P1.Stamina<20?gold:pale);
             }
             if(paused && m.Intro==0 && !m.Over) BurstOverlay(m,stage);
             if((paused || m.Over) && !bindings.Visible && !strategies.Visible)
@@ -992,10 +1140,11 @@ namespace Duel.View
                     string hint=replay?watch+" 返回对战    ·    "+restart+" 重新开始":
                         m.Over?restart+" 再来一局    ·    "+watch+" 回看本局":
                         "Esc 继续    ·    "+restart+" 重开    ·    "+Button(DuelAction.Debug)+" 显示判定";
-                    hint+="    ·    "+Button(DuelAction.Arena)+(m.Platforms?" 切到平地并重开":" 切到双平台并重开");
+                    hint+="    ·    "+Button(DuelAction.Arena)+" 切到"+StrategyMenu.ArenaName(StrategyMenu.NextArena(m.Arena))+"并重开";
                     Label(200,486,1200,hint,Fit(hint,22,1180),ivory);
                     PaintPauseEntry(BindingMenu.Entry,paused?"Enter":"点击","键位设置");
                     PaintPauseEntry(StrategyMenu.Entry,paused?"→":"点击","角色选择");
+                    if(m.P1.IsNinja || m.P2.IsNinja)PaintPauseEntry(GuideEntry,GuideName,"刀忍派生表");
                     Label(300,650,1000,"悬停图标查看状态     ·     解控消耗 1 颗能量     ·     "+(m.P1.IsRien?"集齐九把武器可放狂乱":"攒满 3 颗可放大招"),18,pale);
                 }
             }

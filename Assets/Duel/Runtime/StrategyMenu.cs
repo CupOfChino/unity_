@@ -49,7 +49,14 @@ namespace Duel.View
         public bool Visible { get; private set; }
         public bool Home { get; private set; }
         public Mode Current { get; private set; }
-        public bool Platforms { get; private set; }
+        public byte ArenaId { get; private set; }
+        public bool Platforms => ArenaId!=0;
+        public static byte NextArena(byte id) => (byte)((id+1)%4);
+        public static string ArenaName(byte id) => id switch {
+            0=>"大厅平地", 1=>"大厅双台", 2=>"月下屋脊", 3=>"余烬铸场",
+            _=>throw new System.ArgumentOutOfRangeException(nameof(id))
+        };
+        public static string Background(byte id) => id==2?"Roof":id==3?"Foundry":"Hall";
         public int Seat { get; private set; }
         public bool AskExit { get; private set; }
         public bool ExitFocused { get; private set; }
@@ -71,6 +78,8 @@ namespace Duel.View
         public Role Tile(int n)=>roster[StartIndex+n];
 
         public void Open(bool home,Role one,Role two,bool training,bool platforms,int seat=0)
+            => Open(home,one,two,training,(byte)(platforms?1:0),seat);
+        public void Open(bool home,Role one,Role two,bool training,byte arenaId,int seat=0)
         {
             roster.Clear();
             var id=Role.Val;
@@ -80,7 +89,7 @@ namespace Duel.View
             Bots[0]=Active?.Left;
             Bots[1]=Active?.Right??Strategies.Computer;
             Current=training?Mode.Training:Active?.Spectating==true?Mode.Watch:Mode.Duel;
-            Platforms=platforms;
+            ArenaId=arenaId;
             Home=home;
             Seat=seat;
             Locked[0]=Locked[1]=AskExit=ExitRequested=false;
@@ -192,7 +201,7 @@ namespace Duel.View
             }
             if(key==KeyCode.Tab) { Seat=1-Seat; Locked[Seat]=false; }
             if(key==KeyCode.Q || key==KeyCode.E)SwitchMode((Mode)(((int)Current+(key==KeyCode.Q?2:1))%3));
-            if(key==KeyCode.F7 || click && Arena.Contains(pointer))Platforms=!Platforms;
+            if(key==KeyCode.F7 || click && Arena.Contains(pointer))ArenaId=NextArena(ArenaId);
             if(key==KeyCode.UpArrow || key==KeyCode.DownArrow)ControllerStep(Seat,key==KeyCode.UpArrow?-1:1);
             if(key==KeyCode.LeftArrow || key==KeyCode.A || click && Arrow(-1).Contains(pointer))StepRole(-1);
             if(key==KeyCode.RightArrow || key==KeyCode.D || click && Arrow(1).Contains(pointer))StepRole(1);

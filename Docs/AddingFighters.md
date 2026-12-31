@@ -93,7 +93,7 @@ Test-Json -LiteralPath './Tools/FighterExampleB.json' -SchemaFile './Tools/Fight
 
 - 每条路线提供全局唯一的整数 id、名称 name、后续按键 button 和动作列表 beats。cost 表示体力消耗，省略时为 0。button 是后续单次按键，beats 按顺序列出 2 至 8 个模板动作。最后一个必须是终结动作，前面的动作必须可续。普通路线最晚在 `Move.Wind + 10` 帧接段，大招为 `Move.Wind + 14`。这里的 Wind 指前摇帧数。
 - 后方向起手用 direction 为 -1，前方向用 1。命中后分叉用 chord，如 `J+K`，并把共用起手写在 beats[0]。同一个起手目前允许一条双键分叉，分叉额外消耗 cost。两项都省略时表示完美闪避后的派生，每角色最多一条。当前配置闪避派生时会自动显示预知眼。
-- 所有角色统一按实际命中和防守事件蓄力，沿用旧配置时忽略路线奖励。大招需要方向、`"super": true`、intro 和 portrait，每个角色最多一招。旧角色包的正数 marks 仅兼容为大招标记，不再决定消耗。intro 是特写逻辑帧数，portrait 填姿势键名。大招蓄力和消耗绑定在路线。把大招末段直接作为普通动作时也会继承它的倍率，需要单独检查。较慢的普通派生只在实际接上时补足对手的受击时间。长连招仍要检查 120 帧保护上限、墙边追击和末拍前摇。
+- 所有角色统一按实际命中和防守事件蓄力，沿用旧配置时忽略路线奖励。大招需要方向、`"super": true`、intro 和 portrait，每个角色最多一招。旧角色包的正数 marks 仅兼容为大招标记，不再决定消耗。intro 是特写逻辑帧数，portrait 填姿势键名。大招蓄力和消耗绑定在路线。把大招末段直接作为普通动作时也会继承它的倍率，需要单独检查。较慢的普通派生只在实际接上时补足对手的受击时间。长连招仍要检查 180 个有效帧（3 秒）的保护上限、墙边追击和末拍前摇。
 - 一次性动作、数值与碰撞定义见 [MoveBook.cs](../Assets/Duel/Core/MoveBook.cs)。[Roster.cs](../Assets/Duel/Core/Roster.cs) 负责按 ID 绑定角色与招式。[FighterPack.cs](../Assets/Duel/Runtime/FighterPack.cs) 将内容文件编译成同一种定义。模板的动作名称和时序可查 [Choreography.cs](../Assets/Duel/Runtime/Choreography.cs)。开发时遇到重复 ID、无效按键或混用不兼容模板会报错。
 
 ### 在代码中扩展第二形态

@@ -1,3 +1,5 @@
+using System;
+
 namespace Duel.Core
 {
     // 试招定稿。每把武器各三行，按起手、衔接、收尾索引，硬直已计入武器控制差。
@@ -53,6 +55,79 @@ namespace Duel.Core
             new StrikeSpec( 56,  12,  23, 363, 384,  31,  29, 145,   3),
             new StrikeSpec( 67,  16,  50, 404, 937,  26,  62, 188,   4),
         };
+
+        // Physical reach is measured from the feet AFTER the slide, in world units.
+        // The old range in Attacks includes travel. Keep it for movement and DULJ.
+        // The outer quarter tapers to the tip, so a high arc cannot touch a target
+        // standing above the end of a level thrust merely because its base is tall.
+        public readonly struct BladeProfile
+        {
+            public readonly int Reach, Low, High, TipLow, TipHigh;
+            public BladeProfile(int reach,int low,int high,int tipLow,int tipHigh)
+            {
+                Reach=reach; Low=low; High=high; TipLow=tipLow; TipHigh=tipHigh;
+            }
+
+            public void Band(int distance,out int low,out int high)
+            {
+                int span=Reach/4;
+                int rim=Math.Max(0,Math.Min(span,distance-Reach+span));
+                low=Low+(TipLow-Low)*rim/span;
+                high=High-(High-TipHigh)*rim/span;
+            }
+        }
+
+        // Stage.bytes, both forms. Ignore the rear afterimage and the detached
+        // glow. A physical pose (notably whip, awl, spear) sets the minimum reach.
+        static readonly BladeProfile[] Edges = {
+            //                    X    Y inner  Y outer
+            new BladeProfile( 290,  22, 249,  99, 132), // 手斧
+            new BladeProfile( 315, -24, 302, 104, 151),
+            new BladeProfile( 330,  16, 245,  96, 156),
+            new BladeProfile( 315,  10, 246, 105, 163), // 锤
+            new BladeProfile( 345, -65, 358, 127, 231),
+            new BladeProfile( 370,  10, 305, 180, 257),
+            new BladeProfile( 755, -48, 438, 110, 250), // 鞭
+            new BladeProfile( 700, -44, 306, 133, 205),
+            new BladeProfile( 755, -45, 380, 110, 202),
+            new BladeProfile( 390, 141, 240, 180, 206), // 锥
+            new BladeProfile( 400, 141, 240, 180, 206),
+            new BladeProfile( 415, 141, 240, 180, 206),
+            new BladeProfile( 430,  89, 255, 120, 241), // 刺剑
+            new BladeProfile( 285, 135, 540, 165, 530),
+            new BladeProfile( 440,  42, 275, 125, 187),
+            new BladeProfile( 575,  88, 236, 150, 181), // 长枪
+            new BladeProfile( 580,  88, 236, 150, 181),
+            new BladeProfile( 585,  88, 236, 150, 181),
+            new BladeProfile( 340,-104, 340,  38, 103), // 手半剑
+            new BladeProfile( 355, -10, 385, 146, 202),
+            new BladeProfile( 370,  75, 430, 160, 263),
+            new BladeProfile( 445, -36, 465, -26, 214), // 大剑
+            new BladeProfile( 460, -20, 358, 144, 239),
+            new BladeProfile( 480, -80, 463,  12, 186),
+            new BladeProfile( 450, -48, 341,  98, 193), // 镰刀
+            new BladeProfile( 545,-127, 262,-110, 164),
+            new BladeProfile( 550,-127, 422,-110, 110),
+            new BladeProfile( 755,-100, 380,  65, 185), // 狂乱鞭回抽
+            new BladeProfile( 545,-127, 435,-110, 164), // 狂乱镰刀
+            new BladeProfile( 485, -40, 300,  30,  90), // 狂乱终结
+        };
+
+        public static BladeProfile Edge(in Fighter f)
+        {
+            int index=f.R.Index, pos=f.R.Pos;
+            if(f.IsSuper)
+            {
+                int variant=f.R.Row%6;
+                if(index==8) return Edges[pos==2?29:variant==2?26:28];
+                if(index==2 && variant==1) return Edges[27];
+                pos=variant==1?1:0;
+            }
+            return Edges[index*3+pos];
+        }
+
+        internal static int ChaseReach(in Fighter f) => f.LegacyFacing || f.R.Index<0 ?
+            f.Move.Reach : Attacks[f.R.Index*3+f.R.Pos].Range-f.Move.Travel;
 
         // 狂乱动作组按原始伙伴素材时间轴转成 60 Hz。第一打点前的蓄力保留两成，
         // 表内不含开场特写和切换武器的 11 帧。早期打点只干扰动作，末打点结算一次。

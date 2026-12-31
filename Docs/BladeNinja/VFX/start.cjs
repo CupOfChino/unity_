@@ -20,6 +20,9 @@ const finale = process.argv.includes('--finale');
 const five = process.argv.includes('--five');
 const sever = process.argv.includes('--sever');
 const nine = process.argv.includes('--full');
+const jab = process.argv.includes('--jab');
+const encore = jab?97121:process.argv.includes('--basics')?97118:process.argv.includes('--yo')?97119:
+  process.argv.includes('--ten')?97120:0;
 const entry = path.resolve(root,'tools/vfx-editor/server.mjs');
 
 function anchors(pose,meta) {
@@ -44,7 +47,7 @@ function anchors(pose,meta) {
   return marks;
 }
 
-function prepare(dir) {
+async function prepare(dir) {
   const write=(name,data)=>{
     const f=path.join(dir,name);
     fs.mkdirSync(path.dirname(f),{recursive:true});
@@ -80,7 +83,19 @@ function prepare(dir) {
     write(previews[id],still);
   }
   const nanoDir=path.join(__dirname,'Nano');
-  if(fs.existsSync(path.join(nanoDir,'Nano.vfx.json'))){
+  if(jab){
+    // 直接从游戏使用的姿势表临时烘焙，独立启动时不复制其他连演和音频。
+    const {project,frames}=await require('./Encore/jab-preview.cjs')(dir);
+    const SpriteDatas=frames.map(({pose,meta,hold})=>{
+      fs.copyFileSync(path.join(dir,'Clips',meta.file),path.join(dir,model,meta.file),fs.constants.COPYFILE_EXCL);
+      table[meta.file]=anchors(pose,meta);
+      return {ShowCount:hold,AnimSprite:{Key:pose.id}};
+    });
+    animationList.push({Key:'jab',IntervalTime:1/60,IsLoop:false,SpriteDatas});
+    skills[encore]=project.name;
+    previews[encore]='Jab.vfx.json';
+    write(previews[encore],project);
+  }else if(fs.existsSync(path.join(nanoDir,'Nano.vfx.json'))){
     skills[97110]='纳米影刀';
     previews[97110]='Nano.vfx.json';
     const copy=(src,dst)=>fs.copyFileSync(path.join(nanoDir,src),path.join(dir,dst),fs.constants.COPYFILE_EXCL);
@@ -100,7 +115,7 @@ function prepare(dir) {
     }
   }else if(nano)throw Error('找不到 Nano/Nano.vfx.json。请同步整个 Nano 目录。');
   const tail=path.join(__dirname,'Chain');
-  if(fs.existsSync(path.join(tail,'Follow.vfx.json')) && fs.existsSync(path.join(nanoDir,'Nano.vfx.json'))){
+  if(!jab && fs.existsSync(path.join(tail,'Follow.vfx.json')) && fs.existsSync(path.join(nanoDir,'Nano.vfx.json'))){
     const {compose}=require('./Chain/compose.cjs');
     const project=require('./Chain/Follow.vfx.json');
     const keys=require('./Chain/Clips/keys.json');
@@ -167,9 +182,32 @@ function prepare(dir) {
         skills[97117]='科目一 · 九招连演';
         previews[97117]='Nine.vfx.json';
         write(previews[97117],require('./Sever/connect.cjs').connect(full,ending));
+        const addon=path.join(__dirname,'Encore');
+        if(fs.existsSync(path.join(addon,'Basics.vfx.json'))){
+          const {groups,makeTen}=require('./Encore/scenes.cjs');
+          for(const [action,frames] of Object.entries(groups)){
+            const SpriteDatas=frames.map(({pose,meta,hold})=>{
+              if(!table[meta.file]){
+                fs.copyFileSync(path.join(addon,'Clips',meta.file),path.join(dir,model,meta.file),fs.constants.COPYFILE_EXCL);
+                table[meta.file]=anchors(pose,meta);
+              }
+              return {ShowCount:hold,AnimSprite:{Key:pose.id}};
+            });
+            animationList.push({Key:action,IntervalTime:1/60,IsLoop:false,SpriteDatas});
+          }
+          for(const wav of fs.readdirSync(path.join(addon,'Audio')).filter(n=>n.endsWith('.wav')))
+            fs.copyFileSync(path.join(addon,'Audio',wav),path.join(dir,'resource/sound',wav),fs.constants.COPYFILE_EXCL);
+          for(const [id,title,file] of [[97118,'基础动作 · 三刀与幻影','Basics'],[97119,'悠悠球 · 三豆奖励','Yo']]){
+            skills[id]=title;previews[id]=file+'.vfx.json';
+            fs.copyFileSync(path.join(addon,previews[id]),path.join(dir,previews[id]),fs.constants.COPYFILE_EXCL);
+          }
+          skills[97120]='科目一 · 悠悠球接大招';previews[97120]='Ten.vfx.json';
+          write(previews[97120],makeTen(full));
+        }
       }else if(sever||nine)throw Error('请同步 Sever 目录后再运行。');
     }else if(chain||motion||finale||sever||nine)throw Error('请同步 Finale 目录后再运行。');
   }else if(chain||motion||follow||five||finale||sever||nine)throw Error('请同步 Nano 与 Chain 两个目录后再运行。');
+  if(encore&&!previews[encore])throw Error('缺少补招工程，请同步完整的 VFX 文件夹。');
   write(model+'/pose-pivots.json',table);
   write('Assets/Resources/Config/Game/RoleModel/BladeNinja.txt',
     {Data:{value:{Speaker:label,AnimationList:animationList}}});
@@ -177,7 +215,7 @@ function prepare(dir) {
     skills,previews,note:'刀忍视觉预览。请用「保存工程」下载分镜，不在临时工作区保存音轨。'});
 }
 
-function start(){
+async function start(){
   if(Number(process.versions.node.split('.')[0])<20)throw Error('需要 Node.js 20 或更高版本。');
   if(!fs.existsSync(entry))throw Error('未找到 '+entry+'。请按 README 设置 RENGEJIETI_ROOT，确认人解仓库使用 master 分支。');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ProjectDuel-BladeNinja-'));
@@ -190,7 +228,7 @@ function start(){
     }
     owned.push([folder,null]);
   }
-  try { prepare(dir); } finally{
+  try { await prepare(dir); } finally{
     record(dir);
     process.once('exit',()=>{
       // 仅回收本次启动时生成且未修改的文件。保留编辑期间新增的文件。
@@ -215,10 +253,10 @@ function start(){
   if(headless)process.stdin.on('data',d=>{if(String(d).trim()==='stop'){stop();process.stdin.pause()}});
   createInterface({input:child.stdout}).on('line',line=>{
     if(!/^http:\/\/127\.0\.0\.1:\d+\/$/.test(line)){console.log(line);return}
-    const url=line+'?skill='+(nine?'97117':sever?'97116':motion?'97115':chain?'97113':finale?'97114':five?'97111':follow?'97112':nano?'97110':'97100');
+    const url=line+'?skill='+(encore||(nine?'97117':sever?'97116':motion?'97115':chain?'97113':finale?'97114':five?'97111':follow?'97112':nano?'97110':'97100'));
     console.log(url);
     console.log('如果弹出「工程设置」，点「取消」即可继续制作视觉分镜。');
-    if(nano||chain||motion||follow||five||finale||sever||nine)console.log('请关闭「挂点」，首次点「保存检查图」预加载动作和刀光，等出现「打开分镜」后播放。');
+    if(encore||nano||chain||motion||follow||five||finale||sever||nine)console.log('请关闭「挂点」，首次点「保存检查图」预加载动作和刀光，等出现「打开分镜」后播放。');
     console.log('保持此窗口运行。「保存工程」下载 .vfx.json。退出时按 Ctrl+C。');
     if(!headless && process.platform==='win32'){
       spawn('rundll32.exe',['url.dll,FileProtocolHandler',url],{windowsHide:true,stdio:'ignore'})
@@ -226,4 +264,5 @@ function start(){
     }
   });
 }
-try{start()}catch(e){console.error(e.message);process.exitCode=1}
+module.exports={anchors,clips,root};
+if(require.main===module)start().catch(e=>{console.error(e.message);process.exitCode=1});

@@ -10,9 +10,12 @@ const t=f=>seconds(f-first),file=(...p)=>path.join(__dirname,...p);
 const keys=[['wheel',90,145],['flashstep',145,204],['rain',204,262],['twins',262,348]];
 const ground=493,drop=112,dash=159,clash=294;
 const punches=[117,129,159,165,171,177,183,189];
-const pins=[235,239,243,247,251,255,259];
-const lanes=[223,643,293,573,503,433,363]; // 地面坐标。生成后不读取目标位置。
-const contact=pins[lanes.indexOf(363)]-2;
+// 穿身收尾时就铺开。七把剑一经亮起不再移位，近中远三把从同一受击宽度穿过。
+// 飞行 5 帧，触地前一帧穿过腰部。避开快剪跳过的源帧，三次受击间距保持不变。
+const fallFrames=5,pins=[207,218,230,241,254,266,277];
+const lanes=[363,223,503,329,643,573,397];
+const contacts=pins.flatMap((f,i)=>Math.abs(lanes[i]-363)<=36?[f-1]:[]);
+const brake=Array.from({length:10},(_,n)=>[117+n,291+23*(1-(1-n/9)**2),328+41*(1-(1-n/9)**2)]);
 const pos=(arr,own=false)=>arr.map(([f,x,y])=>({at:t(f),x:x-(own?565:265),y:(own?342:237)-y,...(own?{face:f>=160?-1:1,reach:0}:{})}));
 const scene={
   version:1,name:'刀忍 · 回字斩至影分身十字斩',model:base.model,rightModel:null,duration:t(end),
@@ -20,22 +23,22 @@ const scene={
   steps:pos([[90,524,317],[93,529,335],[98,538,ground],[101,536,ground],[108,529,ground],[112,519,ground],[117,477,ground],[121,469,ground],[129,478,ground],[136,492,ground],[145,506,ground],
     [151,562,ground],[155,581,ground],[158,416,ground],[159,368,ground],[160,266,ground],[163,123,ground],[167,99,ground],[180,108,ground],
     [199,113,ground],[216,120,ground],[246,120,ground],[262,125,ground],[275,109,ground],[284,108,ground],[289,124,ground],[294,161,ground],[298,166,ground],[312,151,ground],[327,139,ground],[348,158,ground],[360,168,ground]],true),
-  targetSteps:pos([[90,188,162],[96,187,151],[101,195,156],[107,219,194],[112,254,277],[117,291,361],[121,281,340],[128,282,390],[129,276,376],[134,272,385],[142,278,398],[157,278,398],
-    [159,296,381],[162,318,365],[165,326,374],[168,334,350],[171,338,347],[174,343,356],[177,349,343],[180,351,352],[183,355,342],[187,359,361],[189,363,342],[195,364,357],[203,363,397],
-    [222,363,397],[256,363,397],[257,363,397],[259,363,402],[261,363,399],
-    [268,363,397],[280,363,397],[293,363,397],[294,363,363],[298,363,353],[303,390,314],[310,480,250],[318,589,227],[326,675,258],[333,737,325],[338,784,395],[344,816,365],[350,838,386],[354,847,399],[360,850,399]]),
+  targetSteps:pos([[90,188,162],[96,187,151],[101,195,156],[107,219,194],[112,254,277],...brake,[142,314,369],[149,295,336],[157,286,366],
+    [159,296,381],[162,318,365],[165,326,374],[168,334,350],[171,338,347],[174,343,356],[177,349,343],[180,351,352],[183,355,342],[187,359,361],[189,363,331],
+    [197,363,308],[205,363,338],[208,363,347],[215,363,309],[224,363,299],[233,363,315],[240,363,339],
+    [243,363,349],[250,363,315],[259,363,307],[269,363,324],[276,363,339],[279,363,347],[285,363,323],[293,363,359],[294,363,363],[298,363,353],[303,390,314],[310,480,250],[318,589,227],[326,675,258],[333,737,325],[338,784,395],[344,816,365],[350,838,386],[354,847,399],[360,850,399]]),
   stage:{grid:false,background:'#09182e',camera:{enabled:true,keys:[
     [90,.831,40,20],[96,.764,22,-14],[98,.779,18,-32],[101,.75,14,-22],[108,.744,9,-47],[114,.78,11,-65],
     [117,.832,31,-93],[119,.822,19,-82],[125,.808,19,-79],[129,.836,27,-92],[132,.815,22,-84],[143,.794,21,-76],
     [151,.794,4,-82],[155,.812,-9,-85],[159,.858,20,-106],[161,.826,38,-91],[165,.798,60,-77],
     ...[171,177,183,189].flatMap((f,i)=>[[f,.798,72+i*4,-83],[f+2,.789,67+i*4,-74]]),
-    [199,.782,83,-68],[209,.77,77,-51],[221,.762,66,-36],[234,.76,60,-31],
+    [199,.782,83,-60],[205,.77,77,-51],
     ...pins.flatMap((f,i)=>[[f,.771,55+(i%2)*5,-42],[f+2,.769,56,-35]]),
-    [266,.754,34,-45],[275,.733,24,-58],[284,.722,24,-56],[290,.768,25,-64],
+    [284,.722,24,-56],[290,.768,25,-64],
     [294,.825,30,-77],[296,.818,26,-65],[298,.826,35,-77],[300,.827,30,-75],[303,.792,33,-70],
     [313,.748,27,-43],[326,.702,-6,-23],[338,.69,-27,-32],[341,.692,-29,-24],[351,.691,-28,-26],[360,.691,-28,-26]
   ].map(([f,zoom,x,y])=>({at:t(f),zoom,x:400*(1-zoom)+x,y:240*(1-zoom)+y}))}},
-  hits:[...punches,contact,clash].map(t),
+  hits:[...punches,...contacts,clash].map(t),
   layers:[{...base.layers[0],duration:t(end)}],imported:[base.imported[0]],audioCues:[]
 };
 const foot={side:'left',anchor:'feet',y:0},target={side:'right',y:0},front={behind:false};
@@ -224,13 +227,20 @@ function backdrop(){
 function reactions(){
   const wood=(c,f,p,n)=>{
     let tilt=mix(-32,-6,ease((n-90)/33)),k=.92-.8*ease((n-91)/28),tint=n<=94?'#081553c9':null;
-    for(const [i,m] of [...punches,contact].entries()){
+    for(const [i,m] of [...punches,...contacts].entries()){
       const d=n-m;if(d<0)continue;
       const j=1-ease(d/(m<155?15:10)),sign=i%2?-1:1;
       tilt=(sign*(m>200?12:21)+4)*j;k=sign*.83*j;
       tint=d<3?(i%2?'#72c4ff93':'#dbf7ffcc'):d<6?'#1b36a3a8':null;
     }
-    if(n>=260&&n<294)tilt+=6*sin((n-260)*.17);
+    // 只停位移和姿态，保留木人本色。鞘扣到底那拍再释放斩痕。
+    if(n>=117&&n<142)return puppet(c,21-9*(1-clamp((n-117)/9))**2,.7,n<119?'#e6fcff96':null);
+    if(n>=142&&n<159){tilt=21-39*ease((n-142)/16);k=.72;tint=n<144?'#e0fbffbd':null}
+    if(n>=189&&n<294){
+      const age=n-(contacts.findLast(v=>v<=n)??189);
+      tilt=-18+38*ease(age/13)-12*ease((age-17)/11);
+      k=.78;
+    }
     if(n>=294){
       tint=n<297?'#ffffffed':n<304?'#173286d5':n<309?'#3366ff63':null;
       tilt=12+40*ease((n-294)/11)+340*ease((n-304)/34)-24*ease((n-338)/16);
@@ -260,10 +270,22 @@ function cuts(){
     const a=PI*(1-(f%25)/25);
     star(c,r*cos(a),r*.23*sin(a),35*k,.3,'#53dfff');
   },{...front,...world(466,405),res:.72});
-  add('wheelcontact','回字斩 · 两次切入',116,147,614,538,1,(c,f,p,n)=>{
-    pulse(c,n-117,14,-.32,156);pulse(c,n-129,17,.62,141);
-    if(f>1)sparks(c,f-1,33,237,true);
-  },{...target,...front,res:.78});
+  add('wheelcontact','回字斩 · 减速停身，合鞘放出刀痕',116,160,614,538,1,(c,f,p,n)=>{
+    if(n<117)return;
+    const release=n-142;
+    // 受击者身上仅挂两道短刃痕，第二击以后收住。合鞘才同时向外划开。
+    for(const [i,t] of [117,129].entries()){
+      if(n<t)continue;
+      c.save();c.rotate(i?.56:-.32);
+      const a=clamp(release/13),k=(1-a)**2,span=53+180*(1-(1-a)**3);
+      glow(c,0,0,span*1.4,'#185dff',.68*k,.087);
+      const fade=(release>=0?1:.47+.53*(1-ease((n-t)/6)))*k;
+      dart(c,0,0,0,span,(release<0?2:6)*k,rgb('#d5faff',fade),span);
+      c.restore();
+    }
+    pulse(c,n-117,8,-.32,123);pulse(c,n-129,6,.56,73);
+    if(release>=0){pulse(c,release,8,.1,127);sparks(c,release,12,147,true)}
+  },{...target,...front,res:.62});
   add('prep','闪现 · 鞘光预兆',144,159,276,256,1,(c,f,p)=>{
     star(c,0,0,52*sin(PI*p),.25+f*.09,'#248cff');
     glow(c,0,0,136,'#45caff',sin(PI*p),.07);
@@ -309,17 +331,21 @@ function barrage(){
     star(c,3,0,q,.13+f*.057,'#37dbff');
     ellipse(c,14,32,f*.24,5.9,1.7,'#2e9bff',k,-.17);
   },{...foot,...front,anchor:'gun'});
-  add('arrows','神秘之矢 · 七列垂落',211,264,670,690,1,(c,f,p,n)=>{
+  add('arrows','神秘之矢 · 七列垂落',190,280,670,690,1,(c,f,p,n)=>{
     for(const [j,stamp] of pins.entries()){
-      const x=lanes[j]-433,age=n-stamp,born=n-211-Math.round(Math.abs(x)/70)*2;
+      const x=lanes[j]-433,age=n-stamp,born=n-190-j*2;
       if(born<0||age>=0)continue;
-      const a=-189+Math.abs(x)*.15,u=clamp((age+9)/9);
+      const a=-189+Math.abs(x)*.15,u=clamp(1+age/fallFrames);
       const y=mix(a,ground-265-63,u*u);
-      if(u>0)ribbon(c,v=>[x,mix(Math.max(a-12,y-273),y,v),0],5.4,'#2c80ff',u);
+      if(u>0){
+        const tail=Math.max(a-12,y-305);
+        ribbon(c,v=>[x,mix(tail,y,v),0],7,'#2c80ff',u);
+        ribbon(c,v=>[x,mix(tail+9,y+33,v),0],2.4,'#b2faff',u);
+      }
       needle(c,x,y,0,ease(born/5));
     }
   },{...front,...world(433,265),res:.88});
-  add('hail','神秘之矢 · 定点落地',235,277,736,414,1,(c,f,p,n)=>{
+  add('hail','神秘之矢 · 定点落地',207,295,736,448,1,(c,f,p,n)=>{
     for(const [j,stamp] of pins.entries()){
       const d=n-stamp;if(d<0||d>16)continue;
       const k=1-d/16;
@@ -334,7 +360,9 @@ function barrage(){
       }
       c.restore();
     }
-    c.save();c.translate(363-433,-38);pulse(c,n-contact,12,-PI/2,99);c.restore();
+    for(const t of contacts){
+      c.save();c.translate(lanes[pins.indexOf(t+1)]-433,-96);pulse(c,n-t,11,-PI/2,92);c.restore();
+    }
   },{...front,...world(433,ground-58),res:.85});
 }
 function finish(){
@@ -397,53 +425,21 @@ function finish(){
 
 function audio(){
   sound({directory:__dirname,scene,score:({cue,clip})=>{
-    clip('06-Descend',0,1.08,71,({hit,air,ring})=>{
-      air(0,.31,.26,2840,127,.86,.41);hit(8/hz,.47,.27,1.0);
-      air(.244,.38,p=>.53-p,2976,122,.97,.43);
-      for(const [i,f] of [117,129].entries()){
-        const at=t(f);hit(at,.30,-.25,.91);ring(at,.39,-.14,771+199*i,.21);
-      }
-    });
+    clip('06-Descend',0,1.08,71);
     cue('072',141-first,48);
-    clip('07-Shift',145-first,1.22,64,({hit,air,ring})=>{
-      air(.032,.41,p=>.8-1.6*p,1582,257,.98,.45);
-      ring(.107,.29,.42,1492,.127);
-      punches.slice(2).forEach((f,i)=>{
-        const at=(f-145)/hz;air(at-.046,.146,-.17,3573+i*170,211,1.02,.29);
-        hit(at,.206,-.18,i===5?1.21:.76);ring(at,.33,(i-3)*.12,1172+i*43,.079);
-      });
-    });
-    cue('062',204-first,54);
-    clip('08-Volley',209-first,1.27,69,({hit,air,ring})=>{
-      for(let j=0;j<4;j++)ring(.045+j*.055,.405,j%2?.55:-.55,[987,1245,1480,1975][j],.15);
-      pins.forEach((f,j)=>{
-        const at=(f-209)/hz;air(at-.115,.19,.1,4100,785,.69,.51);
-        hit(at,.123,0,.74);ring(at,.27,.1,2077-j*128,.13);
-      });
-    });
+    clip('07-Shift',145-first,1.22,64,punches.slice(2).map(f=>f-145));
+    cue('062',190-first,54);
+    clip('08-Volley',190-first,1.72,69,pins.map(f=>f-190));
     cue('011',256-first,58);
-    clip('09-Mirror',267-first,1.52,85,({air,hit,ring,random})=>{
-      for(const s of [-1,1]){
-        air(.03,.58,p=>s*(1-p),690,2421,.56,.61);
-        air(.31,.28,p=>s*(.68-p),3680,340,1.09,.49);
-        ring(.119,.46,.59*s,1250+49*s,.11);
-      }
-      hit(.45,.8,0,1.8);hit(.488,.57,.09,.95);
-      air(.45,.73,.11,1935,175,.99,.025);ring(.453,.81,0,674,.225);
-      for(let i=0;i<38;i++)ring(.47+.52*(i/38)**2,.33,random()*.88,1744+773*random(),.028);
-      hit(71/hz,.261,.62,.75);ring(72/hz,.29,-.54,1959,.24);
-    });
+    clip('09-Mirror',267-first,1.52,85);
   }});
 }
-module.exports={shade,pulse,ellipse,smoke};
+module.exports={shade,pulse,ellipse,smoke,needle};
 if(require.main===module)(async()=>{
-  if(process.argv.includes('--audio-only')){
-    Object.assign(scene,require('./Follow.vfx.json'),{audioCues:[]});
-  }else{
-    await render(__dirname,keys,poses);
-    if(process.argv.includes('--poses-only'))return;
-    backdrop();reactions();cuts();barrage();finish();
-  }
+  if(process.argv.includes('--audio-only'))return audio();
+  await render(__dirname,keys,poses);
+  if(process.argv.includes('--poses-only'))return;
+  backdrop();reactions();cuts();barrage();finish();
   audio();
   fs.writeFileSync(file('Follow.vfx.json'),JSON.stringify(scene,null,2)+'\n');
 })().catch(e=>{console.error(e);process.exitCode=1});

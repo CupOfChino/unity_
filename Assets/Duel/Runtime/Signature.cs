@@ -42,11 +42,13 @@ namespace Duel.View
         void UltimateHint(in Fighter f,bool left)
         {
             var ult=f.Kit.Ultimate;
-            bool ready=f.Stamina>=ult.Cost && !f.Airborne;
+            int cost=f.IsNinja?(f.Style.Rank==6?18:20):ult.Cost;
+            bool ready=f.Stamina>=cost && !f.Airborne;
             float x=left?215:1155;
             Box(x,EnergyY-17,230,35,Hex(0x1c1114,.92f));
             Box(left?x:x+227,EnergyY-17,3,35,ready?gold:brass);
-            string hint=ShortName(ult)+"    "+(f.Airborne?"需落地":ready?Command(ult):"需 "+ult.Cost+" 体力");
+            string hint=(f.IsNinja?"十亿响刀落":ShortName(ult))+"    "+
+                (f.Airborne?"需落地":ready?(f.IsNinja?Layout.Buttons(Key.Finale):Command(ult)):"需 "+cost+" 体力");
             Label(x+5,EnergyY,220,hint,Fit(hint,19,215),ready?gold:pale,bold:true);
         }
         void Title(Match m,Fighter f)

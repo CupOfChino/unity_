@@ -486,7 +486,7 @@ function sound({directory=out,scene=project,score}={}){
     const sound=createHash('sha256').update('角色音效 / '+name+'.wav').digest('hex').slice(0,20);
     scene.audioCues.push({sound,at:sec(frame),volume,speed:1,group:0,subtitle:''});
   }
-  function clip(name,frame,seconds,volume,paint){
+  function clip(name,frame,seconds,volume,beats=[]){
     const count=Math.round(sr*seconds);
     const tracks=[new Float32Array(count),new Float32Array(count)];
     let id=77;
@@ -499,31 +499,7 @@ function sound({directory=out,scene=project,score}={}){
         tracks[0][j]+=amp*sqrt(.5-.5*pos);tracks[1][j]+=amp*sqrt(.5+.5*pos);
       }
     }
-    function air(at,len,pan,start,end,amp,attack=.39){
-      let phase=0,low=0,mid=0,band=0;
-      part(at,len,pan,(t,p)=>{
-        const freq=mix(start,end,p),q=2*sin(PI*freq/sr);
-        const n=random();low+=.63*(n-low);mid+=q*band;band+=q*(low-mid-.54*band);
-        phase+=TAU*freq/sr;
-        return (band*1.9+sin(phase)*.069+(n-low)*.11)*amp*
-          (p<attack?pow(p/attack,2):exp(-5*(p-attack)/(1-attack)));
-      });
-    }
-    function ring(at,len,pan,base,amp){
-      for(const [ratio,level,damp] of [[1,1,5],[1.013,.68,6],[1.823,.67,8],[2.77,.33,14],[3.51,.31,31]]){
-        part(at,len,pan,(t,p)=>amp*level*sin(TAU*(base*ratio*t+.65*(1-exp(-t*78))))*exp(-p*damp));
-      }
-    }
-    function hit(at,len,pan,amp){
-      let low=0;
-      part(at,len,pan,(t,p)=>{
-        const n=random();low+=.132*(n-low);
-        const pitch=TAU*(52*t+5.04*(1-exp(-39*t)));
-        return amp*(.72*sin(pitch)*exp(-p*6.1)+sin(2.07*pitch)*.17*exp(-p*13)
-          +low*.9*exp(-p*11)+n*.54*exp(-p*83));
-      });
-    }
-    paint({part,air,ring,hit,random});
+    require('../Steel/mix.cjs')(name,beats,part,random);
     for(let ch=0;ch<2;ch++){
       for(let j=0;j<count;j++){
         const reflected=(tracks[1-ch][j-3449]||0)*.095+(tracks[ch][j-5623]||0)*.065;
@@ -539,44 +515,19 @@ function sound({directory=out,scene=project,score}={}){
     cue(name,frame,volume);
   }
   if(score)return score({cue,clip});
-  clip('01-Rise',8,.68,65,({air,part,ring})=>{
-    air(0,.53,.35,266,1887,.83,.595);
-    part(.04,.43,.2,(t,p)=>.29*sin(TAU*(72*t+248*t*t))*sin(PI*p)**2);
-    ring(.249,.418,.37,1564,.15);
-  });
+  clip('01-Rise',8,.68,65);
   cue('087',16,57);
-  clip('02-Draw',27,.74,73,({air,ring,hit})=>{
-    air(0,.26,p=>.65-p*1.6,3500,251,1.12,.48);
-    air(.051,.24,-.3,4120,1490,.97,.4);
-    hit(.15,.52,-.26,1.36);ring(.15,.565,-.28,986,.29);
-  });
-  clip('03-Sheath',53,.39,75,({air,ring,hit})=>{
-    air(0,.11,.35,4503,387,.73,.58);
-    hit(.061,.068,.39,.6);ring(.067,.28,.34,2199,.32);
-  });
-  clip('04-Cuts',57,.76,67,({hit,air,ring})=>{
-    for(let i=0;i<6;i++){
-      const t=i/15,pan=i%2?.19:-.62;
-      air(t,.144,p=>mix(pan,-.24,p),[3207,1550,2567,4170,1250,3657][i],330+i*85,1.43,.3);
-      air(t+.042,.086,pan,5000,2308,.43,.05);
-      hit(t+.05,.17,-.3,.68);ring(t+.05,.225,pan,924+seed(i)*1263,.102);
-    }
-  });
-  clip('05-Break',80,1.05,92,({hit,air,ring,random})=>{
-    air(0,.24,-.21,2321,83,1.6,.225);hit(4/60,.9,-.19,1.56);hit(.083,.28,-.4,.91);
-    ring(.072,.89,-.22,756,.21);air(.068,.71,-.29,1322,170,.88,.02);
-    for(let i=0;i<28;i++)ring(.092+random()*.02+.34*(i/28)**2,.32,random()*.76,1360+887*random(),.033);
-  });
+  clip('02-Draw',27,.74,73);
+  clip('03-Sheath',53,.39,75);
+  clip('04-Cuts',57,.76,67);
+  clip('05-Break',80,1.05,92);
 }
 async function build(){
   fs.mkdirSync(file('Clips'),{recursive:true});
   if(process.argv.includes('--poses-only'))return animate();
-  if(process.argv.includes('--audio-only')){
-    Object.assign(project,require('./Nano.vfx.json'),{audioCues:[]});
-  }else{
-    if(!process.argv.includes('--fx-only'))await animate();
-    layers();
-  }
+  if(process.argv.includes('--audio-only'))return sound();
+  if(!process.argv.includes('--fx-only'))await animate();
+  layers();
   sound();
   fs.writeFileSync(file('Nano.vfx.json'),JSON.stringify(project,null,2)+'\n');
 }

@@ -81,6 +81,7 @@ namespace Duel.View
         PoseSample Appearance(int seat,Fighter f,bool bind,bool touching)
         {
             if(HeldAtSteel(seat,f))return ContactPose(seat,f);
+            if(f.IsNinja)return new PoseSample{sprite=NinjaArt.Get(NinjaPose(f)),flip=f.Face<0};
             if(f.IsRien)return RienBody(f,bind);
             if(!bind && (f.Mode==Motion.Idle || f.Mode==Motion.Walk) &&
                 (f.Airborne || f.JumpStart>0 || f.LandLag>0))
@@ -126,24 +127,29 @@ namespace Duel.View
         {
             PoseSample prior=snapshots[index],current=Appearance(index,now,bind,touching);
             snapshots[index]=current;
+            // Fast taps overlap the previous echo by three frames. For a
+            // delayed tap, advance by the actual interval to avoid rewinding it.
+            if(now.IsNinja && now.Attacking && now.BladeStorm && now.Age==0)
+                previousStormLength[index]=previous.BladeStorm ? previous.Age+1 : StormTicks;
             int travel=now.X-previous.X;
+            Color accent=TraceTint(index,now);
             if(previous.Airborne && !now.Airborne)
             {
                 bool crash=previous.Stunned && previous.SpeedY<-28;
                 for(int sign=-1;sign<=1;sign+=2)
-                    Spawn("dust",now.X+sign*41,now.Y+24,sign,crash?470:272,-1,0,crash?.96f:.72f,17);
+                    Spawn("dust",now.X+sign*41,now.Y+24,sign,crash?470:272,-1,0,crash?.96f:.72f,17,tint:accent);
             }
             if(previous.JumpStart>0 && now.Rising)
             {
-                Spawn("dust",previous.X,previous.Y+22,-now.Face,385,-1,0,.87f,18);
-                Spawn("trail",previous.X,previous.Y+78,1,286,-2,90,.36f,8);
+                Spawn("dust",previous.X,previous.Y+22,-now.Face,385,-1,0,.87f,18,tint:accent);
+                Spawn("trail",previous.X,previous.Y+78,1,286,-2,90,.36f,8,tint:accent);
             }
             if(prior.sprite!=null)
             {
                 bool passed=now.Crossed && (!previous.Crossed ||
                     now.Skill==Skill.FuneralEnd && now.Face!=previous.Face);
                 bool branch=previous.Attacking && now.Attacking && previous.Skill!=now.Skill;
-                bool poseChange=prior.sprite!=current.sprite && previous.Mode!=Motion.Idle &&
+                bool poseChange=(!now.IsNinja || now.Age%3==0) && prior.sprite!=current.sprite && previous.Mode!=Motion.Idle &&
                     (now.Attacking || previous.Attacking || now.Mode==Motion.Evade);
                 bool step=now.Running && (!previous.Running ||
                     now.Stride/(RunCycle/2)!=previous.Stride/(RunCycle/2));
@@ -159,8 +165,23 @@ namespace Duel.View
                     if(!escaping[index]) Echo(index,previous,prior,12,.48f,true);
                 }
                 else if(passed) Echo(index,previous,prior,10,.36f,true);
+                else if(now.IsNinja && now.Attacking && now.BladeStorm)
+                {
+                    // A single, short take-off silhouette. Long blue copies of
+                    // the sword would obscure the return cut three ticks later.
+                    if(now.Age==1 && previous.Age==0 && !HeldAtSteel(index,now))
+                        Echo(index,previous,prior,4,.18f,true);
+                }
+                else if(branch && previous.IsNinja && previous.BladeStorm) Echo(index,previous,prior,5,.19f);
+                else if(branch && now.IsNinja && GroundStroke(now.Skill)>=0) Echo(index,previous,prior,9,.36f);
+                else if(branch && now.IsNinja && (HasBladeStrip(now.Skill) || HasBladeStrip(previous.Skill)))
+                    Echo(index,previous,prior,6,.23f,true);
                 else if(branch) Echo(index,previous,prior,18,.61f);
-                else if(poseChange && !departure && !HeldAtSteel(index,now)) Echo(index,previous,prior,8,.44f);
+                else if(poseChange && !departure && !HeldAtSteel(index,now))
+                {
+                    bool brush=now.IsNinja && (GroundStroke(now.Skill)>=0 || HasBladeStrip(now.Skill));
+                    Echo(index,previous,prior,brush?5:8,brush?.22f:.44f);
+                }
                 else if(quick && !departure && !now.Stunned && (now.Age%5==0 || chase && now.Age==now.Move.Wind-3))
                     Echo(index,previous,prior,18,.36f,true);
                 else if(quick && now.Stunned && now.Age%3==1)
@@ -175,27 +196,27 @@ namespace Duel.View
                     Fighter middle=previous;
                     middle.X=(now.X+previous.X)/2;
                     Echo(index,middle,prior,8,.62f,true);
-                    Spawn("trail",middle.X,middle.Y+152,now.Direction,970,4,0,.86f,11);
-                    Spawn("streak",middle.X,middle.Y+146,now.Direction,1150,8,now.Direction*4,.93f,10);
+                    Spawn("trail",middle.X,middle.Y+152,now.Direction,970,4,0,.86f,11,tint:accent);
+                    Spawn("streak",middle.X,middle.Y+146,now.Direction,1150,8,now.Direction*4,.93f,10,tint:accent);
                     if(!now.IsRien)Voice.Sound(sounds["rush"],.51f);
                 }
                 if(passed)
                 {
-                    Spawn("streak",(previous.X+now.X)*.5f,now.Y+118,now.Direction,790,-1,0,.92f,12);
-                    if(!now.Airborne)Spawn("dust",now.X,now.Y+31,now.Direction,350,-2,0,.92f,16);
+                    Spawn("streak",(previous.X+now.X)*.5f,now.Y+118,now.Direction,790,-1,0,.92f,12,tint:accent);
+                    if(!now.Airborne)Spawn("dust",now.X,now.Y+31,now.Direction,350,-2,0,.92f,16,tint:accent);
                 }
                 if(chase && !previous.Airborne && Math.Abs(travel)>=38 && previous.Age==now.Move.Wind-5)
-                    Spawn("dust",previous.X,previous.Y+40,now.Face,410,-1,0,.88f,14);
+                    Spawn("dust",previous.X,previous.Y+40,now.Face,410,-1,0,.88f,14,tint:accent);
                 if(quick && (tick%3==0 || Math.Abs(travel)>105))
                 {
                     int sign=Math.Sign(travel);
                     float span=Mathf.Max(320,Mathf.Abs(travel)+125);
-                    Spawn("trail",now.X-sign*span*.43f,115+now.Y,sign,span,-2,0,chase?.73f:.42f,8);
+                    Spawn("trail",now.X-sign*span*.43f,115+now.Y,sign,span,-2,0,chase?.73f:.42f,8,tint:accent);
                     if(chase && Math.Abs(travel)>70)
-                        Spawn("streak",now.X-sign*span*.66f,now.Y+84+tick%3*35,sign,span*1.6f,-1,0,.55f,7);
+                        Spawn("streak",now.X-sign*span*.66f,now.Y+84+tick%3*35,sign,span*1.6f,-1,0,.55f,7,tint:accent);
                 }
                 if(step && travel!=0 && !touching && !previous.Airborne)
-                    Spawn("dust",previous.X-60*now.Face,previous.Y+23,now.Face,215,-2,0,.70f,18);
+                    Spawn("dust",previous.X-60*now.Face,previous.Y+23,now.Face,215,-2,0,.70f,18,tint:accent);
             }
             previous=now;
         }

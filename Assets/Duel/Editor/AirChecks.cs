@@ -3,7 +3,7 @@ using Duel.Core;
 
 public static partial class CombatChecks
 {
-    static Match Midair(int ticks=23,bool both=false,bool ledges=false)
+    static Match Midair(int ticks=22,bool both=false,bool ledges=false)
     {
         var m=Match.New();
         m.Platforms=ledges;
@@ -12,10 +12,71 @@ public static partial class CombatChecks
         return m;
     }
 
+    static void ArenaChecks()
+    {
+        var m=Match.New(Role.Val,Role.Verg,legacyMobility:true);
+        int x=m.P1.X, speed=100+m.P1.Speed;
+        Ticks(ref m,3,Key.Jump|Key.Right);
+        Check(m.P1.Y==0 && m.P1.JumpStart==1,"legacy takeoff");
+        Ticks(ref m,20,Key.Right);
+        Check(m.P1.Y==486 && m.P1.X-x==19*25*speed/100,"legacy arc and air control");
+
+        m=Match.New();
+        Ticks(ref m,3,Key.Jump|Key.Right);
+        Check(m.P1.Y>0 && m.P1.X-x==28*speed/100,"steer on the first airborne tick");
+        Ticks(ref m,19,Key.Right);
+        Check(m.P1.Y==540 && m.P1.X-x==20*28*speed/100,"new arc and air control");
+        int apexX=m.P1.X;
+        Fight.Step(ref m,Key.Left,0);
+        Check(m.P1.X<apexX,"reverse in air");
+
+        Check(Fight.PlatformsFor(0).Count==0 && Fight.PlatformsFor(1).Count==2 &&
+            Fight.PlatformsFor(2).Count==1 && Fight.PlatformsFor(3).Count==3,"arena layouts");
+        for(byte arena=1;arena<=3;arena++)
+        foreach(var p in Fight.PlatformsFor(arena))
+        {
+            Check(Fight.PlatformAt(arena,p.Left-1)==0 && Fight.PlatformAt(arena,p.Right+1)==0 &&
+                Fight.PlatformAt(arena,Fight.Width-p.Left)==p.Height &&
+                Fight.PlatformAt(arena,Fight.Width-p.Right)==p.Height,"isolated mirrored platforms");
+            m=Match.New();
+            m.Arena=arena;
+            m.P1.X=(p.Left+p.Right)/2;
+            m.P2.X=m.P1.X>Fight.Width/2 ? Fight.Left : Fight.Right;
+            Ticks(ref m,22,Key.Jump);
+            Check(m.P1.Y==Fight.JumpHeight,"rise through platform");
+            Ticks(ref m,22);
+            Check(m.P1.OnPlatform && m.P1.Y==p.Height,"land on actual platform");
+            var edge=m;
+            edge.P1.X=p.Left;
+            Fight.Step(ref edge,Key.Left,0);
+            Check(!edge.P1.OnPlatform && edge.P1.Airborne,"walk off exact edge");
+            Ticks(ref m,25,Key.Down);
+            Check(m.P1.Y==0 && !m.P1.Airborne && !m.P1.OnPlatform,"drop through platform");
+        }
+
+        foreach(var role in new[]{Role.Val,Role.Verg,Role.Rien,Role.Ninja})
+        {
+            m=Match.New(role,Role.Val);
+            m.Arena=3;
+            m.P1.X=800; m.P1.Y=220; m.P1.OnPlatform=true;
+            m.P2.X=Fight.Right;
+            Ticks(ref m,42,Key.Right|Key.Jump);
+            Check(m.P1.OnPlatform && m.P1.Y==420,"low to high "+role);
+            Ticks(ref m,3);
+            Ticks(ref m,50,Key.Left|Key.Jump);
+            Check(m.P1.OnPlatform && m.P1.Y==220,"high to low "+role);
+            m.P1.X=Fight.Left; m.P1.Y=0; m.P1.OnPlatform=false;
+            Ticks(ref m,3);
+            Ticks(ref m,22,Key.Left|Key.Jump);
+            Check(m.P1.X==Fight.Left && m.P1.Y==Fight.JumpHeight,"wall jump clearance "+role);
+        }
+    }
+
     static void AirChecks()
     {
-        var m=Midair(3);
-        Check(m.P1.Y==0 && m.P1.JumpStart==1,"three grounded takeoff frames");
+        ArenaChecks();
+        var m=Midair(2);
+        Check(m.P1.Y==0 && m.P1.JumpStart==1,"two grounded takeoff frames");
         Ticks(ref m,20,Key.Jump);
         Check(m.P1.Y==Fight.JumpHeight && m.P1.Airborne && m.P1.Stamina==100,"free jump apex");
         var snapshot=m;
@@ -30,7 +91,7 @@ public static partial class CombatChecks
         Check(m.P1.OnPlatform && m.P2.OnPlatform && m.P1.Y==Fight.PlatformHeight &&
             m.P2.Y==Fight.PlatformHeight && !m.P1.Airborne,"land through mirrored ledges");
         Fight.Step(ref m,Key.Down,Key.Jump);
-        Ticks(ref m,22);
+        Ticks(ref m,21);
         Check(m.P1.Y==0 && !m.P1.OnPlatform && m.P2.Y==Fight.PlatformHeight+Fight.JumpHeight,"drop / second floor leap");
         Ticks(ref m,24);
         Ticks(ref m,24,0,Key.Left);
@@ -40,15 +101,20 @@ public static partial class CombatChecks
         m.P1.X=1620; m.P2.X=2050;
         Ticks(ref m,18,0,Key.K);
         Check(!m.P1.Stunned && m.P1.Hp==m.P1.MaxHp && !m.P2.Confirm,"low thrust misses jump");
-        // Delay the same jump by one tick. Only the second timing still intersects
-        // the live blade, even though both bodies were in range during wind-up.
-        for(int delay=4;delay<=5;delay++)
+        // At this spacing DULK's raised dagger tip still catches a jump
+        // delayed five ticks. DULJ used only the lower horizontal band.
+        foreach(bool legacy in new[]{false,true})
         {
-            m=Close();
-            Ticks(ref m,delay,0,Key.K);
-            Fight.Step(ref m,Key.Jump,0);
-            Ticks(ref m,11-delay);
-            Check(m.P1.Stunned==(delay==5),"one tick thrust threshold");
+            int threshold=legacy?7:5;
+            for(int delay=threshold-1;delay<=threshold;delay++)
+            {
+                m=Match.New(Role.Val,Role.Verg,legacyFacing:legacy);
+                m.P1.X=680; m.P2.X=900;
+                Ticks(ref m,delay,0,Key.K);
+                Fight.Step(ref m,Key.Jump,0);
+                Ticks(ref m,11-delay);
+                Check(m.P1.Stunned==(delay==threshold),"one tick thrust threshold");
+            }
         }
         m=Midair(12);
         m.P1.X=1620; m.P2.X=2050;
@@ -77,8 +143,10 @@ public static partial class CombatChecks
         m.P1.X=1700; m.P2.X=1950;
         Ticks(ref m,13,Key.Right);
         Check(m.P1.X>m.P2.X,"leap over opponent");
+        int landingX=m.P1.X;
         Ticks(ref m,15);
-        Check(m.P1.X-m.P2.X>=Fight.Gap,"landing separates bodies");
+        Check(!m.P1.Airborne && m.P1.X==landingX && m.P2.X==1950 && m.P1.X-m.P2.X<Fight.Gap,
+            "landing beside an opponent preserves both positions");
 
         m=Midair(12);
         m.P1.Ammo=2;
@@ -113,7 +181,7 @@ public static partial class CombatChecks
         m=Midair(11);
         Fight.Step(ref m,Key.L|Key.Special,0);
         Check(m.P1.Skill==Skill.Sweep && m.P1.Boosted,"aerial W cut");
-        Ticks(ref m,11);
+        Ticks(ref m,10);
         Check(m.P1.Y==Fight.JumpHeight,"air skill has no hover");
         m=Midair(39);
         Fight.Step(ref m,Key.K,0);

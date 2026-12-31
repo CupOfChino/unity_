@@ -62,7 +62,7 @@ namespace Duel.View
             const int life=9;
             var cue=linkCues[index];
             cue.blade.enabled=cue.accent.enabled=false;
-            if(actor.IsRien || !actor.Attacking || actor.Transforming) { cue.ticks=0; return; }
+            if(actor.IsNinja || actor.IsRien || !actor.Attacking || actor.Transforming) { cue.ticks=0; return; }
             if(link!=Skill.None)
             {
                 cue.next=link;

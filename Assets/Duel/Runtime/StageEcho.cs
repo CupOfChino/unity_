@@ -147,10 +147,11 @@ namespace Duel.View
             if(!perfect)return;
             float x=echo.X,y=echo.Y+152;
             int direction=f.Direction;
-            Spawn("streak",x,y,-direction,1180,13,20*direction,.94f,11);
-            Spawn("streak",x,y,direction,820,12,20*direction,.72f,14,2);
-            Spawn("spark",x,y,-direction,484,10,22*direction,.73f,14);
-            if(!f.Airborne)Spawn("dust",x,echo.Y+38,-direction,425,-2,0,.83f,18,2);
+            Color accent=TraceTint(side,f);
+            Spawn("streak",x,y,-direction,1180,13,20*direction,.94f,11,tint:accent);
+            Spawn("streak",x,y,direction,820,12,20*direction,.72f,14,2,tint:accent);
+            Spawn("spark",x,y,-direction,484,10,22*direction,.73f,14,tint:accent);
+            if(!f.Airborne)Spawn("dust",x,echo.Y+38,-direction,425,-2,0,.83f,18,2,tint:accent);
         }
     }
 }

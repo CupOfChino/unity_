@@ -318,31 +318,15 @@ function score(){
   sound({directory:__dirname,scene,score:({cue,clip})=>{
     function shout(id,frame,speed){cue(id,frame-join,49);scene.audioCues.at(-1).speed=speed}
     shout('102',238,1.28);
-    clip('10-Storm',7,1.53,64,({air,hit,ring})=>{
-      for(const [i,stamp] of flurry.entries()){
-        const s=(stamp-227)/hz;air(s-.054,.136,i%2?.59:-.5,3900-173*i,221,.98,.375);
-        hit(s,.116,0,.65);ring(s,.19,i%2?.29:-.32,870+i*91,.093);
-      }
-      air(.966,.29,0,2430,226,1.17,.44);hit(66/hz,.36,0,1.15);ring(1.1,.33,.26,1408,.17);
-    });
+    clip('10-Storm',7,1.53,64,flurry.map(f=>f-227));
     shout('149',307,1.3);
-    clip('11-Rising',87,.888,76,({air,part,hit,ring})=>{
-      air(.01,.39,-.14,1058,282,.86,.43);hit(11/hz,.49,-.15,1.29);
-      air(.14,.55,.14,206,3546,.95,.45);ring(.192,.64,.11,1166,.16);
-      part(.168,.43,0,(t,p)=>.22*sin(tau*t*(106+401*t))*sin(PI*p)**1.8);
-    });
+    clip('11-Rising',87,.888,76);
     shout('153',360,1.2);
-    clip('12-Descent',128,1.39,79,({hit,air,ring,random})=>{
-      air(0,.39,.2,366,2700,.59,.63);ring(.19,.36,.3,2094,.119);
-      hit(18/hz,.35,.11,1.08);air(.276,.34,.19,3600,109,.98,.56);
-      hit(29/hz,.84,.14,1.71);hit(.53,.36,-.18,1.3);
-      air(.49,.74,.17,1340,127,1.18,.04);
-      for(let j=0;j<28;j++)ring(.509+random()*.031+(j/28)**2*.36,.41,.7*random(),1280+818*random(),.036);
-      hit(59/hz,.22,.4,.52);ring(63/hz,.304,-.39,2033,.192);
-    });
+    clip('12-Descent',128,1.39,79);
   }});
 }
 (async()=>{
+  if(process.argv.includes('--audio-only'))return score();
   await render(__dirname,cues,poses);
   if(process.argv.includes('--poses-only'))return;
   behind();tempest();ascend();slam();score();

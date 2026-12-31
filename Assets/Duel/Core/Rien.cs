@@ -12,6 +12,7 @@ namespace Duel.Core
         public bool Open, Crit, Flip, Warped, Started;
         internal int Alt, Prev, Reclash;
         internal bool Switch, Braced, HoldScythe, LegacyWeapons, LegacyFurioso, LegacyWound;
+        public bool LegacyScythePose { get; internal set; }
         uint random, resistance;
 
         public int Level => Math.Min(3,Done/3);
@@ -182,6 +183,10 @@ namespace Duel.Core
                 r.Switch=false;
                 wind=beat.Wind+r.Lead;
                 total=beat.Length+r.Lead;
+                // Compress only the last pose. Keep the authored lead, pulses and impact.
+                // Strike uses the time left on this same clock for the victim's recovery.
+                if(step==8 && !r.LegacyScythePose)
+                    total=wind+((beat.Length-beat.Wind)*2+1)/3;
                 r.Prev=beat.ScytheLink;
             }
             else
@@ -203,21 +208,22 @@ namespace Duel.Core
             r.Crit=index==8 || r.Draw(100)<r.Breath*5;
             int mult=attack.Percent*100 + (super ? 500*(r.Tier+1) : index/3==r.Order ? 250 : 0);
             int travel=super || follow ? 0 : Math.Min(85,attack.Range-Fight.Gap-20);
-            f.AdjustedMove=Segment(index,position,wind,total,mult,travel,super,attack);
+            int reach=f.LegacyFacing ? attack.Range-travel : Edge(f).Reach;
+            f.AdjustedMove=Segment(index,position,wind,total,mult,travel,super,attack,reach);
         }
 
         // 和平台的加速变体一样，同一招式复用不可变实例，保证回放与快照相等。
-        static readonly Dictionary<(int,int,int,int,int,int,bool),Move> Segments =
-            new Dictionary<(int,int,int,int,int,int,bool),Move>();
+        static readonly Dictionary<(int,int,int,int,int,int,bool,int),Move> Segments =
+            new Dictionary<(int,int,int,int,int,int,bool,int),Move>();
 
-        static Move Segment(int index,int pos,int wind,int total,int mult,int travel,bool super,StrikeSpec spec)
+        static Move Segment(int index,int pos,int wind,int total,int mult,int travel,bool super,StrikeSpec spec,int reach)
         {
-            var key=(index,pos,wind,total,mult,travel,super);
+            var key=(index,pos,wind,total,mult,travel,super,reach);
             lock(Segments)
             {
                 if(Segments.TryGetValue(key,out var cached)) return cached;
                 bool end=pos==2;
-                var move=new Move(Names[index],wind,Math.Min(4,total-wind),total,spec.Range-travel,travel,
+                var move=new Move(Names[index],wind,Math.Min(4,total-wind),total,reach,travel,
                     mult,spec.Force,super&&!end?100:spec.Push,spec.Lift,end?17:12,
                     end?0:Skill.Cut,end?0:Skill.Point,end?0:Skill.Tusk,interruptLevel:spec.Wind<=9?1:2,
                     resistanceCap:index==8 && end?3:spec.Wind>=9?2:1);
@@ -346,7 +352,7 @@ namespace Duel.Core
                 if(gap>Fight.Gap) f.X+=Math.Min(380,gap-Fight.Gap)*f.Face;
             }
             if(f.Age!=(f.R.Lead==SwitchFrames ? 6 : 0)) return;
-            int side=(f.X<target.X?-1:1)*(f.R.Flip?-1:1);
+            int side=-f.SideTo(target.X)*(f.R.Flip?-1:1);
             if(target.X+side*Fight.Gap<Fight.Left || target.X+side*Fight.Gap>Fight.Right) side=-side;
             f.X=target.X+side*Fight.Gap;
             f.Face=-side;
@@ -361,7 +367,8 @@ namespace Duel.Core
                 target.Staggered || target.Stunned || target.Active || target.IsSuper && target.IsRien ||
                 target.ScytheGuard || Math.Abs(target.Y-f.Y)>=Fight.BodyHeight) return false;
             int dx=(target.X-f.X)*f.Face;
-            if(dx<0 || dx>f.Move.Reach) return false;
+            // The preparatory pulse has its own area. Only the actual strike gets the blade profile.
+            if(dx<0 || dx>ChaseReach(f)) return false;
             foreach(int t in Timing(f.R.Row).Pulses)
                 if(f.Age-f.R.Lead==t) return true;
             return false;

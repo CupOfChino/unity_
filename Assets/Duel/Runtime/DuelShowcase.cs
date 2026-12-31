@@ -40,11 +40,108 @@ namespace Duel.View
             => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,out legacyWound,out legacyFinales,out seeded,out _);
         // DULB keeps the seed layout and permits a proactive pass to unlock Rabbit.
         public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,out bool legacyRabbit)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out _);
+        // DULC shortens only Furioso's last recovery. DUL9 through DULB keep the original paired recovery.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,
+                out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out legacyScythePose,out _);
+        // DULD expands arena IDs and records the new movement, dodge and ground J rules.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,
+                out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out legacyScythePose,out legacyMobility,out _);
+        // DULE changes the ninja's air links. Arena IDs and the binary layout stay as in DULD.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,
+                out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out legacyScythePose,out legacyMobility,out legacyBladeFlow,out _);
+        // DULF delays a successful ninja finale's damage until the cut shatters.
+        // The scene header and the input pairs keep the same binary layout.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,out bool legacySever)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,
+                out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out legacyScythePose,out legacyMobility,
+                out legacyBladeFlow,out legacySever,out _);
+        // DULG changes the ninja's third grounded J to a spinning slash, with no layout change.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,out bool legacySever,
+            out bool legacyGroundSpin)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,
+                out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out legacyScythePose,out legacyMobility,
+                out legacyBladeFlow,out legacySever,out legacyGroundSpin,out _);
+        // DULH lets players walk and run through one another without changing the tape layout.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,out bool legacySever,
+            out bool legacyGroundSpin,out bool legacyPushbox)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,
+                out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out legacyScythePose,out legacyMobility,
+                out legacyBladeFlow,out legacySever,out legacyGroundSpin,out legacyPushbox,out _);
+        // DULI adds torso width to melee contacts and extends the ninja's ground attacks.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,out bool legacySever,
+            out bool legacyGroundSpin,out bool legacyPushbox,out bool legacyBladeReach)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,
+                out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out legacyScythePose,out legacyMobility,
+                out legacyBladeFlow,out legacySever,out legacyGroundSpin,out legacyPushbox,out legacyBladeReach,out _);
+        // DULJ stops passive stamina regeneration while guarding. The input layout is unchanged.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,out bool legacySever,
+            out bool legacyGroundSpin,out bool legacyPushbox,out bool legacyBladeReach,out bool legacyGuardRegen)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,
+                out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out legacyScythePose,out legacyMobility,
+                out legacyBladeFlow,out legacySever,out legacyGroundSpin,out legacyPushbox,out legacyBladeReach,
+                out legacyGuardRegen,out _);
+        // DULK gives manual movement persistent facing. Earlier tapes keep automatic facing.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,out bool legacySever,
+            out bool legacyGroundSpin,out bool legacyPushbox,out bool legacyBladeReach,out bool legacyGuardRegen,
+            out bool legacyFacing)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,
+                out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out legacyScythePose,out legacyMobility,
+                out legacyBladeFlow,out legacySever,out legacyGroundSpin,out legacyPushbox,out legacyBladeReach,
+                out legacyGuardRegen,out legacyFacing,out _);
+        // DULL retains the same bytes. DULK and earlier use the original close-combo entry.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,out bool legacySever,
+            out bool legacyGroundSpin,out bool legacyPushbox,out bool legacyBladeReach,out bool legacyGuardRegen,
+            out bool legacyFacing,out bool legacyDimension)
+            => ReadWideHeader(reader,out legacyRules,out legacyBlood,out legacyScythe,out legacyWeapons,out legacyFurioso,
+                out legacyWound,out legacyFinales,out seeded,out legacyRabbit,out legacyScythePose,out legacyMobility,
+                out legacyBladeFlow,out legacySever,out legacyGroundSpin,out legacyPushbox,out legacyBladeReach,
+                out legacyGuardRegen,out legacyFacing,out legacyDimension,out _);
+        // DULM changes J timing at the sheath glint. Input masks and seed layout are unchanged.
+        public static bool ReadWideHeader(BinaryReader reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
+            out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+            out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,out bool legacySever,
+            out bool legacyGroundSpin,out bool legacyPushbox,out bool legacyBladeReach,out bool legacyGuardRegen,
+            out bool legacyFacing,out bool legacyDimension,out bool legacySheath)
         {
             uint header=reader.ReadUInt32();
             bool wide=(header&0x00FFFFFF)==0x004C5544;
             uint version=wide ? header>>24 : 0u;
-            seeded=version=='A' || version=='B';
+            seeded=version>='A' && version<='M';
+            legacySheath=version<'M';
+            legacyDimension=version<'L';
+            legacyFacing=version<'K';
+            legacyGuardRegen=version<'J';
+            legacyBladeReach=version<'I';
+            legacyPushbox=version<'H';
+            legacyGroundSpin=version<'G';
+            legacySever=version<'F';
+            legacyBladeFlow=version<'E';
+            legacyMobility=version<'D';
+            legacyScythePose=version<'C';
             legacyRabbit=version<'B';
             if(wide && !seeded && (version<'2' || version>'9'))
                 throw new InvalidDataException("Unsupported DUL tape version byte "+version);

@@ -1,0 +1,73 @@
+// 从 VFX 下运行 node Encore/check.cjs，直接验证人解的分镜和动作文件。
+const assert=require('node:assert/strict');
+const path=require('node:path'),{pathToFileURL}=require('node:url');
+const {get,groups}=require('./scenes.cjs');
+const {root}=require('../start.cjs');
+const f=t=>Math.round(t*60);
+const at=(list,n)=>list.findLast(k=>f(k.at)<=n);
+const end=l=>f(l.start+l.duration);
+async function check(){
+  const mod=name=>import(pathToFileURL(path.join(root,'tools/vfx-editor',name+'.mjs')));
+  const {maxLayers,frameAt}=await mod('animation');
+  const {readCameraKeys,readFracture}=await mod('scene');
+  const b=get('Basics'),y=get('Yo'),t=get('Ten'),follow=get('Follow');
+  for(const p of [b,y,t]){
+    const bytes=Buffer.byteLength(JSON.stringify(p,null,2));
+    assert.ok(bytes<80*1024*1024);
+    assert.ok(p.layers.length<=maxLayers&&p.layers.every(l=>l.start<=8&&l.duration>=.1&&l.duration<=8));
+    assert.ok(p.actors.left.cues.every(c=>c.at<=8));
+    assert.ok(p.imported.every(a=>a.frames.length<=96&&a.frames.length===a.times.length));
+    assert.equal(readCameraKeys(p.stage.camera.keys).length,p.stage.camera.keys.length);
+    assert.ok(p.layers.every(l=>p.imported.some(a=>a.id===l.asset)));
+    console.log(p.name,f(p.duration)+'f',p.layers.length+' 层',(bytes/1024/1024).toFixed(2)+' MiB');
+  }
+  assert.equal(groups.walk.length,1);
+  assert.equal(b.steps[0].y,b.steps[1].y);
+  assert.deepEqual(groups.brace[3].pose.items.map(k=>k.type),['saya','grip']);
+  assert.ok(groups.hurt[1].pose.crossEyes&&groups.death.at(-1).pose.crossEyes);
+  assert.equal(Math.abs(groups.death.at(-1).pose.tilt),90);
+  const shadows=b.layers.filter(l=>l.asset.includes('dojo-mirror'));
+  assert.deepEqual(shadows.map(l=>[f(l.start),end(l)]),[[258,348],[348,438]]);
+  assert.equal(at(b.steps,258).x+565,342);
+  assert.equal(at(b.steps,261).x+565,762);
+  assert.ok(at(b.steps,261).snap);
+  assert.equal(at(b.steps,281).face,at(b.steps,258).face);
+  assert.equal(at(b.steps,282).face,-at(b.steps,258).face);
+  assert.equal(at(b.actors.left.cues,289).action,'summon');
+  assert.equal(at(b.actors.left.cues,290).action,'triple');
+  assert.deepEqual(b.hits.map(f).filter(k=>k>=258),[300,317,336,377,389,404]);
+  const a=at(follow.targetSteps,36),z=at(follow.targetSteps,52);
+  assert.deepEqual([a.x,a.y],[z.x,z.y]);
+  const brake=follow.targetSteps.filter(k=>f(k.at)>=27&&f(k.at)<=36);
+  const speeds=brake.slice(1).map((k,i)=>Math.hypot(k.x-brake[i].x,k.y-brake[i].y));
+  assert.ok(speeds.length===9&&speeds.every((v,i)=>!i||v<speeds[i-1]));
+  assert.ok(at(follow.targetSteps,59).y>z.y);
+  assert.equal(require('../Chain/Clips/keys.json').wheel.at(-1).pose.f,142);
+  // 穿身、三次落矢、十字斩之间不得出现木人回到地面的取样。
+  assert.deepEqual(t.hits.map(f).filter(n=>n>=128&&n<=202),[128,138,161,190,202]);
+  assert.deepEqual(t.hits.map(f).filter(n=>n>202&&n<318),[232,239,245,251,257,262,267,272,277,282,293]);
+  for(let i=81;i<=202;i++)assert.ok(237-at(t.targetSteps,i).y<397,'中间提前着地 '+i);
+  assert.deepEqual(y.hits.map(f),[18,30,42,54,66,78]);
+  assert.deepEqual(t.hits.map(f).slice(-8),[377,403,415,427,439,451,463,491]);
+  assert.equal(t.actors.left.cues.at(-1).action,'yo_finish');
+  assert.equal(f(t.actors.left.cues.at(-1).at),385);
+  assert.equal(f(t.duration),653);
+  assert.ok(!t.imported.some(a=>a.id.includes('award')));
+  assert.equal(groups.yo_finish.reduce((n,k)=>n+k.hold,0),653-385);
+  assert.ok(at(t.steps,398).x-at(t.steps,385).x>=160,'落地需前冲接球');
+  assert.equal(237-at(t.targetSteps,377).y,407);
+  for(let i=388;i<=591;i++)assert.ok(237-at(t.targetSteps,i).y<397,'接球后提前着地 '+i);
+  const locked=at(t.targetSteps,491);
+  assert.ok(t.targetSteps.filter(k=>f(k.at)>=491).every(k=>k.y===locked.y&&k.x===locked.x));
+  assert.deepEqual(t.stage.fracture.to,[265+locked.x,237-locked.y]);
+  const entry=t.layers.find(l=>l.asset==='import-rift-entry'),flash=t.imported.find(a=>a.id===entry.asset);
+  assert.equal(f(entry.start+flash.times[0]),491);
+  assert.ok(frameAt(flash,10/60)!==frameAt(flash,11/60));
+  const rift=get('Sever');
+  assert.deepEqual(readFracture(t.stage.fracture),t.stage.fracture);
+  assert.equal(f(t.stage.fracture.peak),580);
+  assert.equal(end(t.layers.find(l=>l.asset==='import-rift-still')),591);
+  assert.equal(end(rift.layers.find(l=>l.asset==='import-rift-still')),192);
+  console.log('留影、手动回头、停身、剑雨、追身托空和两种终结检查通过');
+}
+check().catch(e=>{console.error(e);process.exitCode=1});

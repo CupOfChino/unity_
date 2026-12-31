@@ -132,7 +132,8 @@ namespace Duel.View
             int side=i==0?1:-1;
             float x=i==0?325:1275;
             var tone=SeatInk(i);
-            var tex=stage.SelectionPose(m.Roles[i]);
+            var idle=stage.SelectionPose(m.Roles[i],i,out bool flip);
+            var tex=idle.texture;
             bool active=m.Seat==i && !m.Ready;
             bool locked=m.Locked[i];
             Box(x-480,-115,960,910,new Color(tone.r,tone.g,tone.b,active?.48f:.31f),0,halo);
@@ -150,8 +151,10 @@ namespace Duel.View
             float h=Mathf.Min(375,490f*tex.height/tex.width);
             float w=h*tex.width/tex.height;
             float cy=467-h+Mathf.Sin(time*2+i)*1.4f;
-            bool flip=m.Roles[i]==Role.Rien ? i==0 : i==1;
-            float cx=x-(m.Roles[i]==Role.Verg?-side*42:0);
+            // Centre the body on its combat pivot, leaving room for a long blade and its shadow.
+            float pivot=idle.pivot.x/tex.width;
+            float margin=305-w*.5f;
+            float cx=x+Mathf.Clamp((flip?pivot-.5f:.5f-pivot)*w,-margin,margin);
             for(int j=0;j<3;j++)
             {
                 var image=Widget<UnityEngine.UI.RawImage>(cx-w*.5f+(j==0?-side*11:j==1?side*2:0),cy+(j==0?5:0),w,h,
@@ -319,7 +322,7 @@ namespace Duel.View
             float time=Time.unscaledTime;
             Box(0,0,1600,900,Hex(0x0e0c10));
             var hall=Widget<UnityEngine.UI.RawImage>(0,74,1600,470,Hex(0xaaa3ad),0);
-            hall.texture=MenuIcon("Hall");
+            hall.texture=MenuIcon(StrategyMenu.Background(m.ArenaId));
             hall.uvRect=new Rect(0,.236f,1,.49f);
             Box(0,75,1600,470,Hex(0x0b090f,.49f));
             Box(0,74,1600,204,Hex(0x09060c,.89f),0,fade);
@@ -338,7 +341,7 @@ namespace Duel.View
             var face=arena.Contains(pointer)?paper:gold;
             Border(arena.x,arena.y+12,46,29,face);
             Label(arena.x,arena.center.y,46,"F7",17,face,bold:true);
-            Label(arena.x+63,arena.center.y,165,"场地  /  "+(m.Platforms?"双高台":"平地"),21,paper,TextAnchor.MiddleLeft);
+            Label(arena.x+63,arena.center.y,168,"场地  /  "+StrategyMenu.ArenaName(m.ArenaId),20,paper,TextAnchor.MiddleLeft);
             MenuArrow(arena.xMax-12,arena.center.y,1,face);
             var start=StrategyMenu.Start;
             var tone=m.Ready?gold:SeatInk(m.Seat);

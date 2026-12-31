@@ -597,3 +597,9 @@ mods/巴士战斗框架/Project_Depersonal/Assets/Resources/Texture/BuffIcon/bus
 lim/_save/素材库/_状态图标/AttackDmgDown/AttackDmgDown_#3009.png	buff_attackdown.png	41e888beb01a02f4431938b79538ca64e7528edb
 mods/里恩/resource/战斗/演出/light-8.png	RienGlint.png	ef56a713fc1b7c3fd79e352229cb7d6c34267910
 mods/里恩/resource/战斗/演出/light-10.png	RienBlade.png	7b2b6dbf4571f6d2cdfc6a8ad32b26743a6c62ee
+Docs/BladeNinja/VFX/Encore/Clips/Dojo000.png	Portraits/Ninja.png	4b7ba832a9349fcbef500eb13f4a0f51f4cf8c86
+Tools/Pack-BladeNinja.cjs	Assets/StreamingAssets/BladeNinja.bytes	1c235a7690d64a04e028b2cfa67c591d341eb9b3
+ProjectDuel original artwork / imagegen / Roof	Roof.png	6faba06d63187d6dab25ebd7a9f1d19dc26b6012
+ProjectDuel original artwork / imagegen / Foundry	Foundry.png	3c4d0cd1da0320cddbe2c69e84d9df2108cf2655
+Tools/BladeTitle.cjs	BladeTitle.png	63dce9bc9d3365c5cce7274879afa82802b51ba4
+Tools/BakeBladeSheath.cjs	Assets/StreamingAssets/BladeSheath.bytes	8ddba0cc9da5a483b89cef8c79dc348621d09ddb

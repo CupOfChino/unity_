@@ -2,13 +2,15 @@ using System;
 
 namespace Duel.Core
 {
-    // Rank only changes meter efficiency. Damage, contact and stamina are independent.
+    // Rank also gates Blade Ninja branches. Keep its roll and fractional points in the snapshot.
     public struct Style
     {
         public const int Step = 60, MaxRank = 6;
         public int Points, Grace, Pulse, Best;
         Skill lastOpener;
-        bool repeated;
+        bool repeated, ninja, halfPoint, halfDecay;
+        uint hitRoll;
+        internal void BladeSeed(uint seed) { ninja=true; hitRoll=seed; }
         public int Rank => Points / Step;
         public int PowerEfficiency => 100 + 3 * Rank;
 
@@ -16,12 +18,18 @@ namespace Duel.Core
         {
             if (Pulse > 0) Pulse--;
             if (Grace > 0) Grace--;
-            else if (Points > 0) Points--;
+            else if (Points > 0 && (!ninja || !(halfDecay = !halfDecay))) Points--;
             if (Points == 0) lastOpener = Skill.None;
         }
 
         public void Earn(int amount)
         {
+            if(ninja)
+            {
+                int halves=amount*3+(halfPoint?1:0);
+                amount=halves/2;
+                halfPoint=(halves&1)!=0;
+            }
             int old = Rank;
             Points = Math.Min(MaxRank * Step + Step - 1, Points + amount);
             Best = Math.Max(Best, Rank);
@@ -43,6 +51,12 @@ namespace Duel.Core
 
         public void Hurt()
         {
+            if(ninja)
+            {
+                hitRoll=unchecked(hitRoll*1664525u+1013904223u);
+                if((hitRoll>>30)==0)return;
+                halfPoint=false;
+            }
             Points = Points * 2 / 3;
             Pulse = 0;
         }
@@ -65,8 +79,9 @@ namespace Duel.Core
         public bool CanEscape(Fighter attacker) => EscapeReady && EscapeWindow(attacker);
         public bool EscapeWindow(Fighter attacker) =>
             Stunned && !Protected && !Staggered && Hp > 0 && attacker.Combo >= 3 &&
-            attacker.Attacking && !attacker.IsSuper && ((attacker.Confirm && !attacker.Move.Ender &&
-            attacker.Age <= attacker.LinkEnd) || (attacker.Chasing && !attacker.Spent));
+            attacker.Attacking && !attacker.IsSuper && (attacker.IsNinja ? attacker.BladeEscape :
+            ((attacker.Confirm && !attacker.Move.Ender &&
+            attacker.Age <= attacker.LinkEnd) || (attacker.Chasing && !attacker.Spent)));
 
         public int CancelCost
         {
@@ -94,6 +109,8 @@ namespace Duel.Core
         // Read the logical button from the route, even on a chord or a remapped key.
         static int HitStop(in Fighter src)
         {
+            if (src.IsNinja) return src.BladeFinale ? 94 : src.Skill==Skill.NCleave ? 7 :
+                src.Skill==Skill.NPair || src.Skill==Skill.NStorm ? 1 : src.Skill==Skill.NRain ? 2 : 4;
             if (src.IsSuper) return src.FullRoute ? 18 : src.ManualStep == src.RouteLength - 1 ? 20 : 13;
             if (src.Skill == Skill.Silence) return 14;
             if (src.Skill == Skill.Elephant) return 11;
@@ -143,8 +160,12 @@ namespace Duel.Core
                 (Move.MultiplierScale * 1000000L));
         }
 
-        public const int DashCost = 8, EvadeCost = 20, StunLimit = 120;
+        public const int DashCost = 8, EvadeCost = 20, StunLimit = 3 * Rate;
         public const int ActionBuffer = 11, GuardWindow = 5;
+        // Only fresh dodge presses during ordinary hit stun get the wider window.
+        // Hit-stop pauses this countdown just like the rest of the action buffer.
+        public const int RecoveryDodgeBuffer = 15;
+        public const int NeutralEvadeSpeed = 24, DirectionalEvadeSpeed = 62;
         public const int StaggerTime = 52, StaggerDistance = 1020, SafeTime = 18;
         const int EscapeTime = 16;
 
@@ -160,10 +181,11 @@ namespace Duel.Core
 
         static bool Pay(ref Fighter f, int cost)
         {
-            if (f.Stamina < cost) return false;
+            int debit=StaminaCost(f,cost);
+            if (f.Stamina < debit) return false;
             if (cost > 0)
             {
-                f.Stamina -= cost;
+                SpendStamina(ref f,cost,debit);
                 RestAfterSpend(ref f);
             }
             return true;
@@ -185,7 +207,7 @@ namespace Duel.Core
             // Ramp with time since spending. Held guard cannot bank the acceleration.
             bool guard = f.Mode == Motion.Guard || f.Mode == Motion.Block;
             f.RegenAge = guard ? 0 : Math.Min(Rate, f.RegenAge + 1);
-            if (f.Stamina >= 100) return;
+            if (f.Stamina >= 100 || guard && !f.LegacyGuardRegen) return;
             int rate = 30 + f.RegenAge / 2;
             if (f.Mode == Motion.Guard) f.RegenFraction += 6;
             else if (f.Mode == Motion.Idle || f.Mode == Motion.Walk) f.RegenFraction += rate;
@@ -199,18 +221,35 @@ namespace Duel.Core
 
         const int EvasionWindow = 48;
 
+        static bool MeetsBlade(in Fighter other,int x,int y,int width)
+        {
+            if(other.IsNinja)
+                return BladeReach(other,x,y,width,false) || !other.LegacyBladeReach && !other.BladeStorm &&
+                    BladeReach(other,x,y,width,true);
+            int dx=(x-other.X)*other.Face;
+            return dx>=-width && dx<=SteelReach(other)+width && BladeAt(other,y,Math.Max(0,dx),out _,width);
+        }
+
         // Test the live blade before a side swap moves the dodger behind the source.
         // One refund per dodge, including when the blade remains active for several ticks.
         static bool NarrowEscape(ref Fighter f, Fighter other, int facing)
         {
             if (!f.Dodging || f.Protection > 0 || f.Perfect || !other.Active) return false;
-            int reach = other.Move.Reach;
-            int distance=Math.Abs(other.X-f.X);
-            bool blade = other.Face == -facing && distance <= reach && BladeAt(other,f.Y,distance,out _);
             // An actual swing must intersect the body or the exact place it just vacated.
             // Cancel into empty space and crossing a mere wind-up give no perfect reward.
-            int toEcho = (f.EvadeOrigin - other.X) * other.Face;
-            if (!blade && (toEcho < 0 || toEcho > reach || !BladeAt(other,f.EvadeOriginY,toEcho,out _))) return false;
+            if(other.GroundSpin || other.UsesHurtWidth || !other.LegacyDimension && other.DimensionCut)
+            {
+                int width=other.TargetWidth(f);
+                if(!MeetsBlade(other,f.X,f.Y,width) && !MeetsBlade(other,f.EvadeOrigin,f.EvadeOriginY,width))return false;
+            }
+            else
+            {
+                int reach = other.Move.Reach;
+                int distance=Math.Abs(other.X-f.X);
+                bool blade = other.Face == -facing && distance <= reach && BladeAt(other,f.Y,distance,out _);
+                int toEcho = (f.EvadeOrigin - other.X) * other.Face;
+                if (!blade && (toEcho < 0 || toEcho > reach || !BladeAt(other,f.EvadeOriginY,toEcho,out _))) return false;
+            }
             f.Perfect = true;
             GainPower(ref f, PerfectPower);
             f.Stamina = Math.Min(100, f.Stamina + 8);
@@ -231,6 +270,9 @@ namespace Duel.Core
             f.EvadeOrigin = f.X;
             f.EvadeOriginY = f.Y;
             if(f.Airborne) f.AirDodgeUsed=true;
+            // Lock the step length on entry. A later buffered direction cannot
+            // turn a short retreat already in progress into a long evade.
+            f.ShortEvade = !f.LegacyMobility && dir==0;
             f.Direction = dir == 0 ? -f.Face : dir;
             f.DodgeLock = 46;
             f.Buffer = 0;
@@ -238,6 +280,7 @@ namespace Duel.Core
 
         static int Impact(Fighter source)
         {
+            if(source.IsNinja) return source.Skill==Skill.NPair || source.Skill==Skill.NStorm ? 4 : source.Move.Ender ? 40 : 12;
             if(source.IsRien) return source.R.Impact;
             Skill skill = source.Skill;
             if (skill == Skill.Silence) return 55;
@@ -247,10 +290,10 @@ namespace Duel.Core
             return 15;
         }
 
-        static void AdvanceRecovery(ref Fighter f)
+        static void AdvanceRecovery(ref Fighter f,bool holdingExecution)
         {
             // Stagger has its own finite timer. A bonus hit ends it immediately.
-            bool limit = f.Stunned && !f.Staggered && ++f.StunTicks >= StunLimit;
+            bool limit = f.Stunned && !f.Staggered && !holdingExecution && ++f.StunTicks >= StunLimit;
             if (limit || (f.Length > 0 && f.Age >= f.Length))
             {
                 if (limit || f.Staggered) f.Protection = SafeTime;
@@ -275,7 +318,7 @@ namespace Duel.Core
         {
             ref Fighter a = ref m.P1;
             ref Fighter b = ref m.P2;
-            int side = a.X < b.X ? 1 : -1;
+            int side = a.SideTo(b.X);
             int roomA = side > 0 ? a.X - Left : Right - a.X;
             int roomB = side > 0 ? Right - b.X : b.X - Left;
             int pushA = Math.Min(roomA, 400 + Math.Max(0, 400 - roomB));

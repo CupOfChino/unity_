@@ -54,6 +54,64 @@ namespace Duel.Core
             return held = 0;
         }
 
+        Key BladeBot(in StrategyFrame m,in Fighter f,in Fighter other)
+        {
+            int distance=GroundRead.Distance(m);
+            if(m.Frame==0 && f.X>other.X)random^=0x6ab39be7u;
+            Key toward=f.X<other.X?Key.Right:Key.Left;
+            if(m.Stop>0)return held;
+            if(f.Attacking)
+            {
+                if(f.N.Charging && f.Age<11)return Key.K;
+                // Confirmation is local. The opponent snapshot trails the player by 12 ticks.
+                if(!f.LegacySheath && f.N.Regrip && f.BladeBeat<Fight.RepeatFlash)return Key.J;
+                if(f.N.Hold && f.BladeBeat<7 && (f.BladeStorm && f.N.Beats==5 || f.Skill==Skill.NDraw && f.Style.Rank>=4))
+                    return Key.J;
+                if(!f.Confirm || f.Move.Ender)return 0;
+                if(f.Skill==Skill.NCross && f.N.EchoTicks==0 && f.EnergyCount>0 && f.BladeBeat==3)
+                    return Key.Special;
+                if(f.Skill==Skill.NCross && f.Previous==Key.Special && f.BladeBeat==4)
+                    return Key.J | (f.N.ManualFace?(f.Face>0?Key.Left:Key.Right):0);
+                if(f.BladeBeat!=3)return 0;
+                return f.Skill switch {
+                    Skill.NAirTwo when f.Airborne => Roll(100)<60?Key.K:Key.L,
+                    Skill.NWheel => Key.L,
+                    Skill.NPerfect => f.Airborne?Key.K:f.N.LongPin?Key.K:Key.J,
+                    Skill.NSlam => Key.J|Key.K,
+                    Skill.NBall => f.Charged?Key.Finale:0,
+                    Skill.NPass => toward|Key.J|Key.L,
+                    Skill.NRain => Key.K|Key.L,
+                    Skill.NPair or Skill.NStorm when f.N.Beats==5 => 0,
+                    _ => Key.J
+                };
+            }
+            if(!f.Free)return 0;
+            // Respect ledges before picking a ground opener, including when the target is below.
+            if(!f.Airborne && (f.OnPlatform || other.OnPlatform) && air.Decide(m,out Key movement))return movement;
+            if(f.Charged && !f.Airborne && f.Stamina>=20 && distance>550)return Key.Finale;
+            if(!f.Airborne && other.Attacking && distance<=other.Move.Reach+other.TargetWidth(f) && Roll(100)<68)return Key.Guard;
+            // The longer ground opener must be usable out to its tip.
+            // Keep the existing aerial approach thresholds.
+            int width=f.LegacyBladeReach || f.Airborne ? 0 : other.HurtHalfWidth;
+            int opener=f.Airborne ? 400 : f.MoveFor(Skill.NJab).Reach+width;
+            if(distance>Math.Max(opener,510))return toward;
+            if(Math.Abs(f.Y-other.Y)>Fight.BodyHeight && !f.Airborne)return toward|Key.Jump;
+            // Keep the existing mid-range mix even though the longer J can
+            // now cover this entire interval without taking a step first.
+            if(distance>400 && distance<=510)
+            {
+                if(f.Stamina>=5 && Roll(100)<28)return toward|Key.J|Key.L;
+                if(f.Stamina>=10 && Roll(100)<55)return toward|Key.L;
+                return distance<=opener ? toward|Key.J : toward;
+            }
+            if(distance>opener)return toward;
+            if(f.EnergyCount>0 && f.N.EchoTicks==0 && Roll(100)<18)return Key.Special;
+            // This bot holds K for the launcher. Keep its original approach
+            // distance, since only an early release uses the longer poke.
+            const int chargeDistance=345;
+            return toward|(distance<=chargeDistance+width && f.Stamina>=15 && Roll(100)<28?Key.K:Key.J);
+        }
+
         public Key Next(StrategyFrame m) => Next(m,true);
 
         // Probe can skip the decision itself so the bot still fights during a potential W window.
@@ -86,6 +144,7 @@ namespace Duel.Core
                 dashTicks = ticks = 0;
                 return held = 0;
             }
+            if(self.IsNinja)return held=BladeBot(m,self,other);
             if (self.ManualStep > 0)
             {
                 if (self.LinkReady && !self.FullRoute && m.Stop == 3)

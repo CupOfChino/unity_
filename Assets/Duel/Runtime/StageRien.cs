@@ -28,6 +28,9 @@ namespace Duel.View
                 int age=f.Age-f.R.Lead;
                 if(age<beat.prep) time=Mathf.Lerp(beat.start,beat.first,age/(float)beat.prep);
                 else if(f.Age<wind) time=Mathf.Lerp(beat.first,beat.impact,(age-beat.prep)/(float)(wind-f.R.Lead-beat.prep));
+                else if(f.ScytheEnd && !f.R.LegacyScythePose)
+                    // Finish the rift fade with the shortened pose, even on a whiff.
+                    time=Mathf.Lerp(beat.impact,beat.end-.00001f,(f.Age-wind)/(float)(f.Length-wind));
                 else time=Mathf.Min(beat.end-.00001f,beat.impact+(f.Age-wind)/(float)Fight.Rate);
                 return clip;
             }
@@ -129,6 +132,7 @@ namespace Duel.View
         struct RienTrail
         {
             public RienArt.Clip clip;
+            public Rien.BladeProfile edge;
             public Vector2 from,contact;
             public int face,age,duration;
             public static bool Owns(in Fighter f) =>
@@ -141,6 +145,7 @@ namespace Duel.View
                 if(clip!=null && ++age>=duration)clip=null;
                 if(!Owns(f) || prior.Confirm)return;
                 clip=RienSample(f,out _);
+                edge=f.LegacyFacing?default:Rien.Edge(f);
                 face=f.Face;
                 from=new Vector2(f.X,f.Y);
                 contact=new Vector2(other.X,other.Y+Height*.52f);
@@ -163,6 +168,57 @@ namespace Duel.View
             }
         }
 
+        // Stage.bytes at the keyed impact. Extents below are relative to the
+        // feet after the original scale, excluding faint particles. Align each stroke
+        // to the same local envelope as the hit test, never scale the body,
+        // rear dash, hit spark, Mang or the target-anchored rift.
+        static void FitRienStroke(RienArt.Layer layer,int n,Rien.BladeProfile edge,
+            ref float sx,ref float sy,out float lift)
+        {
+            lift=0;
+            if(edge.Reach==0 || layer.hit || layer.ready || layer.dash || layer.core)return;
+            bool open=layer.index>=42;
+            // The unmasked sheet omits whip return FX 38 after its layer 79.
+            int id=!open?layer.index:layer.index-(layer.index>=80?41:42);
+            // First two samples cover the contact. Later frames dissipate freely.
+            bool next=n>0;
+            (int width,int bottom,int top) bounds=id switch {
+                1 => (open?(next?480:454):514,-10,560),
+                3 => (452,110,520),
+                5 => (next?646:open?570:626,-250,570),
+                6 => (next?960:938,-95,700),
+                8 => (open?(next?783:751):721,-190,699),
+                9 => (next?1106:open?1070:1039,-175,480),
+                10 => (open?(next?946:865):(next?1000:905),-193,750),
+                13 => (open?(next?830:793):(next?767:736),-48,450),
+                14 => (open?515:563,-51,550),
+                15 => (740,10,440), // the early return trail, behind the second swing
+                16 => (open?494:485,100,340),
+                17 => (open?(next?521:495):(next?576:545),18,432),
+                19 or 20 or 21 => (id==21?357:284,240,684),
+                23 or 25 or 26 => (next?754:768,135,320),
+                27 => (651,52,368),
+                28 => (next?664:690,185,322),
+                29 => (778,-60,475),
+                30 => (660,-121,665),
+                32 => (602,158,484),
+                33 => (next&&!open?662:630,25,460),
+                34 => (659,-50,710),
+                35 => (694,-28,530),
+                36 => (629,-110,630),
+                37 => (open?1450:1410,-90,620),
+                38 => (1040,-50,850),
+                39 => (open?(next?1064:1032):1010,-98,780),
+                40 => (next?1188:1120,62,660),
+                _ => default
+            };
+            if(bounds.width==0)return;
+            float vertical=(edge.High-edge.Low)/(float)(bounds.top-bounds.bottom);
+            sx*=edge.Reach/(float)bounds.width;
+            sy*=vertical;
+            lift=edge.Low-bounds.bottom*vertical;
+        }
+
         void DrawRienTrail(RienView view,RienTrail trail,bool steel=false)
         {
             if(trail.clip==null)return;
@@ -177,8 +233,10 @@ namespace Duel.View
                 float scale=RienUnit*layer.scale/150;
                 if(steel) { scale*=SteelScale; alpha*=.84f; }
                 var origin=layer.hit?trail.contact:trail.from;
+                float sy=scale;
+                FitRienStroke(layer,n,trail.edge,ref scale,ref sy,out float lift);
                 view.Place(this,RienArt.Art(sequence[n],true),steel?SteelLayer:6,origin.x+trail.face*info.x*scale,
-                    origin.y+info.y*scale,trail.face<0,scale,scale,0,new Color(1,1,1,alpha));
+                    origin.y+info.y*sy+lift,trail.face<0,scale,sy,0,new Color(1,1,1,alpha));
             }
         }
 #if UNITY_EDITOR
@@ -344,6 +402,9 @@ namespace Duel.View
                 if(layer.hit && !f.Confirm &&
                     !(f.IsSuper && !f.Spent && other.Stunned && Math.Abs(f.X-other.X)<=f.Move.Reach))continue;
                 int n=Mathf.FloorToInt((time-layer.t)*30+.00001f)-1;
+                // Begin the slash on the contact frame even on a whiff or a guard.
+                if(!f.LegacyFacing && n<0 && f.Age>=f.Move.Wind && !layer.hit &&
+                    !layer.core && !layer.ready && !layer.dash)n=0;
                 var sequence=book.fx[layer.index].seq;
                 if(n<0 || n>=sequence.Length || sequence[n]<0)continue;
                 var info=book.files[sequence[n]];
@@ -351,11 +412,13 @@ namespace Duel.View
                 Vector2 origin=layer.hit?new Vector2(other.X,other.Y+Height*.52f):new Vector2(f.X,f.Y);
                 if(cut && layer.core && f.Confirm)origin=view.cutCenter;
                 float tilt=layer.core?f.Face*((f.R.Open?OpenAngles:MaskAngles)[Math.Min(8,n)]-CutAngle):0;
-                Vector2 local=Quaternion.Euler(0,0,tilt)*new Vector3(f.Face*info.x*scale,info.y*scale,0);
+                float sy=scale;
+                FitRienStroke(layer,n,f.LegacyFacing?default:Rien.Edge(f),ref scale,ref sy,out float lift);
+                Vector2 local=Quaternion.Euler(0,0,tilt)*new Vector3(f.Face*info.x*scale,info.y*sy+lift,0);
                 var c=actor.color;
                 if(layer.ready)c.a*=.55f;
                 view.Place(this,RienArt.Art(sequence[n],true),layer.dash?-2:6,origin.x+local.x,origin.y+local.y,
-                    f.Face<0,scale,scale,tilt,c);
+                    f.Face<0,scale,sy,tilt,c);
             }
             if(!f.IsSuper)return;
             var anchor=RienArt.MangAnchor(weapon);

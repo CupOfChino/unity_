@@ -27,6 +27,7 @@ public static class RienChecks
             if(m.P1.Attacking && m.P1.R.Pos==2) break;
         }
         Check(m.P1.R.Index==8 && m.P1.R.Pos==2,"deterministic sickle finish");
+        Check(m.P1.Move.Wind==16 && m.P1.Length==66,"ordinary scythe keeps its 50-frame recovery");
         Fight.Step(ref m,aerial?Key.Jump:0,0);
         int peak=0;
         while(m.P1.Attacking && m.Frame<210)
@@ -127,9 +128,11 @@ public static class RienChecks
         Check(right.P2.R.Open && right.UnmaskSide==-1,"right seat unmask");
     }
 
-    static void Finale(int hp,int tier)
+    static void Finale(int hp,int tier,uint seed=3,bool legacyPose=false)
     {
-        var m=Close();
+        var m=Match.New(Role.Rien,Role.Val,seed:seed,legacyScythePose:legacyPose);
+        m.P1.X=1000;
+        m.P2.X=1220;
         m.P1.Hp=hp;
         m.P1.R.Mask=511;
         m.P1.R.Open=hp<=1650;
@@ -155,10 +158,13 @@ public static class RienChecks
                 Check(Fight.Damage(f,m.P2,f.Move,60,110)==Fight.Damage(f,m.P2,f.Move),
                     "combo scaling or unintended terminal boost");
             }
+            if(!m.LegacyFacing && m.Intro==0 && m.Stop==0 && f.Age+1==f.Move.Wind) EdgeChecks(m);
             var e=Fight.Step(ref m,Key.J|Key.L|Key.Guard,0);
             if(e.Kind==Contact.Hit && m.P1.ScytheEnd)
             {
                 crossings++;
+                int pose=legacyPose ? (tier==0?101:86) : (tier==0?67:57);
+                Check(m.P1.Length-m.P1.Move.Wind==pose && m.Stop==18,"scythe recovery and hit-stop");
                 Check(m.P1.Length-m.P1.Age==m.P2.Length-m.P2.Age && m.P2.Stunned,
                     "last hit locks for remaining pose only");
                 Check(m.P1.Crossed && m.P1.Face==f.Face && (m.P1.X-m.P2.X)*f.Face>=Fight.Gap,
@@ -167,6 +173,51 @@ public static class RienChecks
             if(crossings>0) Check(m.P1.IsSuper==m.P2.Stunned,"both recover on the same live tick");
         }
         Check(steps==9 && crossings==1 && !m.P1.IsSuper && m.P1.R.Mask==0 && m.P1.Hp==expected,"full nine beats");
+    }
+
+    // Fork one frame before the final swing so that the earlier eight beats do not
+    // decide whether the defender can block, break or move out of the way.
+    static void ScytheRecovery(bool open)
+    {
+        var start=Close(0);
+        start.P1.R.Mask=511;
+        start.P1.R.Open=open;
+        start.P1.Hp=open?1200:3000;
+        Fight.Step(ref start,Key.Finale,0);
+        for(int i=0;i<1400 && !(start.P1.ScytheEnd && start.P1.Age+1==start.P1.Move.Wind && start.Stop==0);i++)
+            Fight.Step(ref start,0,0);
+        Check(start.P1.ScytheEnd && start.P1.Age+1==start.P1.Move.Wind,"last scythe fixture");
+        int pose=open?57:67;
+        int face=start.P1.Face;
+        start.P1.X=Fight.Width/2;
+        int near=start.P1.X+face*220;
+        start.P2=Fighter.New(Role.Val,near,-face);
+
+        var miss=start;
+        miss.P2.X=start.P1.X+face*1200;
+        for(int i=0;i<pose;i++)Fight.Step(ref miss,0,0);
+        Check(miss.P1.ScytheEnd && !miss.P1.Confirm && !miss.P1.Crossed && miss.P2.Free,"miss never locks the defender");
+        Fight.Step(ref miss,0,0);
+        Check(miss.P1.Free,"short recovery after a whiff");
+
+        var late=start;
+        late.P2.X=miss.P2.X;
+        for(int i=0;i<3;i++)Fight.Step(ref late,0,0);
+        late.P2.X=near;
+        late.P2.Load=late.P2.LoadLimit;
+        Check(Fight.Step(ref late,0,0).Kind==Contact.Hit && late.P2.Staggered &&
+            late.P2.Length==pose-3 && late.P1.Length-late.P1.Age==pose-3,"late hit only locks the remaining pose");
+
+        foreach(Contact kind in new[]{Contact.Block,Contact.Parry,Contact.Break})
+        {
+            var m=start;
+            if(kind!=Contact.Parry)m.P2.ParryLock=10;
+            if(kind==Contact.Break)m.P2.Stamina=0;
+            Check(Fight.Step(ref m,0,Key.Guard).Kind==kind,"final scythe "+kind);
+            int duration=kind==Contact.Break?pose:kind==Contact.Block?10:3;
+            Check(m.P1.Length-m.P1.Age==pose && m.P2.Length==duration,"defense recovery "+kind);
+            Check(m.P1.Crossed==(kind==Contact.Break),"only break crosses on guard");
+        }
     }
 
     static void FuriosoContact()
@@ -267,6 +318,39 @@ public static class RienChecks
               ReadStatus(m.P2,StatusKind.Fragile).Amount==4 && ReadStatus(m.P2,StatusKind.Hermes).Amount==0,"weapon debuffs");
     }
 
+    // Fork the real seeded attack on its last wind-up tick. Measure X after
+    // the lunge instead of counting the opener's movement as part of its blade.
+    static void EdgeChecks(Match start)
+    {
+        ref var a=ref start.P1;
+        var profile=Rien.Edge(a);
+        int tip=profile.Reach;
+        Check(tip==a.Move.Reach && tip>0,"profile on "+a.R.Hand);
+        foreach(int face in new[]{1,-1})
+        {
+            a.X=Fight.Width/2;
+            a.Face=face;
+            start.P2=Fighter.New(Role.Val,a.X+face*1200,-face);
+            var pilot=start;
+            Fight.Step(ref pilot,0,0);
+            int end=pilot.P1.X+face*(tip+start.P2.HurtHalfWidth);
+            var at=start;
+            at.P2.X=end;
+            Check(Fight.Step(ref at,0,0).Kind==Contact.Hit,"tip hit "+a.R.Hand+"/"+a.R.Pos);
+            var miss=start;
+            miss.P2.X=end+face;
+            Check(Fight.Step(ref miss,0,0).Kind==Contact.None,"tip + 1 "+a.R.Hand);
+            var high=start;
+            high.P2.X=end;
+            high.P2.Y=profile.TipHigh-4;
+            Check(Fight.Step(ref high,0,0).Kind==Contact.Hit,"tip high "+a.R.Hand);
+            high=start;
+            high.P2.X=end;
+            high.P2.Y=profile.TipHigh-3;
+            Check(Fight.Step(ref high,0,0).Kind==Contact.None,"above tip "+a.R.Hand);
+        }
+    }
+
     static void Windups()
     {
         // Sample actual draws, including every position of a repeated hand.
@@ -278,6 +362,8 @@ public static class RienChecks
             var m=Close(seed);
             for(int i=0;i<110;i++)
             {
+                if(m.Stop==0 && m.P1.Attacking && m.P1.Age+1==m.P1.Move.Wind &&
+                    (seen&(1<<(m.P1.R.Index*3+m.P1.R.Pos)))==0) EdgeChecks(m);
                 var e=Fight.Step(ref m,key,0);
                 if(e.Kind!=Contact.Hit)continue;
                 int slot=m.P1.R.Index*3+m.P1.R.Pos;
@@ -367,12 +453,19 @@ public static class RienChecks
         Statuses();
         WoundReduction();
         Unmask();
-        Finale(3000,0);
-        Finale(1650,1);
-        Finale(601,2);
+        // Different 8th weapons select all three ways into the final scythe.
+        foreach(uint seed in new uint[]{0,1,6})
+        foreach(bool legacyPose in new[]{false,true})
+        {
+            Finale(3000,0,seed,legacyPose);
+            Finale(1650,1,seed,legacyPose);
+            Finale(601,2,seed,legacyPose);
+        }
+        ScytheRecovery(false);
+        ScytheRecovery(true);
         Finale(1,2);
         FuriosoContact();
         Replay();
-        return "27 weapon segments, brace, DUL5/6/7/8, ground and aerial scythe, W, statuses, 15% mask and 5% wound, 55% close-up, nine beats, 2/2/3 Furioso, mirror replay and strategy visibility";
+        return "27 weapon segments, brace, DUL5/6/7/8, ground and aerial scythe, W, statuses, 15% mask and 5% wound, 55% close-up, nine beats, 2/2/3 Furioso, DULC 67/57-frame pose and legacy 101/86, mirror replay and strategy visibility";
     }
 }

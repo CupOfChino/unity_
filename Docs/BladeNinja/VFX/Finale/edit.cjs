@@ -59,7 +59,7 @@ function cutLayer(layer,asset,limit){
   if(!count)return null;
   return [{...layer,start:sec(first),duration:sec(count)-.00001},{...asset,frames,times}];
 }
-const voiceEdits={'087':[4,1.17],'072':[91,1.42],'062':[136,1.26],'011':[169,1.47]};
+const voiceEdits={'087':[4,1.17],'072':[91,1.42],'062':[130,1.26],'011':[169,1.47]};
 const soundId=name=>require('node:crypto').createHash('sha256').update('角色音效 / '+name+'.wav').digest('hex').slice(0,20);
 function remix(nano,chain,finale){
   const from=compose(nano,chain);
@@ -80,7 +80,7 @@ function remix(nano,chain,finale){
     if(v)return {...c,at:sec(v[0]),speed:v[1],volume:Math.min(c.volume,50)};
     const f=Math.round(c.at*hz),speed=f>253?1.24:1.46;
     // 特效声按瞬态而非文件开头对齐。
-    const stamp=({8:23,27:36,53:57,57:60,80:84,90:98,145:159,209:235,267:294})[f]??f;
+    const stamp=({8:23,27:36,53:57,57:60,80:84,90:98,145:159,190:207,267:294})[f]??f;
     return {...c,at:sec(Math.max(0,frameAt(stamp)-(stamp-f)/speed)),speed};
   }).concat(finale.audioCues.map(c=>({...c,at:c.at+sec(join)}))).sort((a,b)=>a.at-b.at);
   const lingering=new Set(['cross','glass','true','twin','fault','motes']);

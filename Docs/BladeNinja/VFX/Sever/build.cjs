@@ -13,12 +13,13 @@ const at=(x,y)=>({x:x-400,y:276-y}),front={behind:false},target={side:'right',y:
 const marks=(arr,own=false)=>arr.map(([f,x,y,snap])=>({at:sec(f),x:x-(own?565:265),y:(own?342:237)-y,
   ...(own?{reach:0,face:-1}:{}),...(snap?{snap:true}:{})}));
 // 靶心始终停在命中点。主断面、爆光和余波随这一个世界坐标走。
-const tx=689,ty=397,mx=132,my=69,slope=(ty-my)/(tx-mx),seam=x=>ty+(x-tx)*slope;
+const air=process.argv.includes('--air');
+const tx=air?621:689,ty=air?165:397,mx=132,my=69,slope=(ty-my)/(tx-mx),seam=x=>ty+(x-tx)*slope;
 const split={start:sec(112),peak:sec(119),end:sec(130),from:[mx,my],to:[tx,ty],slide:85,gap:34};
 const project={
   version:1,name:'刀忍 · 十亿响刀落',model:base.model,rightModel:null,duration:sec(N),
   actors:{left:{...base.actors.left,action:'rift',cues:[]},right:base.actors.right},
-  steps:marks([[0,288,493],[8,267,493],[20,248,493],[vanish-1,248,493],
+  steps:marks([[0,air?438:288,493],[8,air?421:267,493],[20,air?398:248,493],[vanish-1,air?398:248,493],
     [vanish,-475,493,1],[74,-475,493],[75,354,493,1],[80,374,493],[87,384,493],[112,384,493],
     [143,384,493],[162,375,493],[N,375,493]],true),
   targetSteps:marks([[0,tx,ty],[touch,tx,ty],[N,tx,ty]]),
@@ -62,7 +63,7 @@ const poses=[
 ];
 // 刀线两端均在可视区外。前三组先后扫过，最后一道与编辑器的主断面共线。
 const cuts=[
-  [touch,949,547,-155,-48],[32,-230,476,1040,-39],[34,253,-148,87,646],
+  [touch,949,air?269:547,-155,air?-81:-48],[32,-230,476,1040,-39],[34,253,-148,87,646],
   [42,1035,58,-226,311],[44,-230,86,1030,512],[46,856,-142,620,634],
   [55,1040,617,274,-155],[57,-227,581,1027,332],[59,607,649,308,-151],
   [68,-230,seam(-230),1040,seam(1040)]
@@ -119,7 +120,7 @@ function actors(){
     disc(c,0,0,1.5+2*p,rgb('#eeffff',k));
   },{side:'left',anchor:'sheath',y:0,...front,res:.78});
   add('entry','压鞘 · 瞬闪',touch,touch+21,1220,600,1,(c,n,f)=>{
-    c.save();c.translate(-293,72);
+    c.save();c.translate(air?-143:-293,72);
     const flare=1-ease(f/7);
     glow(c,0,0,245,'#31a4ff',flare);
     star(c,0,0,191*flare,.06,'#69f5ff',.104);
@@ -333,50 +334,46 @@ function score(){
   // 所有起音用分镜的触发帧。不让风声和混响跨进合鞘前的空拍。
   fs.mkdirSync(path.join(__dirname,'Audio'),{recursive:true});
   sound({directory:__dirname,scene:project,score:({clip})=>{
-    clip('13-Sight',0,sec(touch+24),74,({part,air,hit,ring})=>{
-      const impact=sec(touch);
-      ring(0,.16,-.38,740,.18);
-      air(0,impact,p=>.62-p,180,1440,.62,.77);
-      part(.01,impact-.01,-.1,(t,p)=>.38*sin(tau*(87*t+108*t*t))*sin(PI*p));
-      air(impact,.22,p=>p-.55,4160,175,1.23,.045);
-      ring(impact,.34,-.44,2546,.25);hit(impact,.34,.26,1.34);ring(impact,.3,.21,926,.2);
-    });
+    clip('13-Sight',0,sec(touch+24),74,[touch]);
     const start=firstCut-1;
-    clip('14-Slices',start,sec(91-start),68,({air,ring,part})=>{
-      for(const [i,[f,x,y,u]] of cuts.entries()){
-        const s=sec(f-start),dir=u>x?1:-1;
-        air(s,.108,p=>dir*(2*p-1)*.84,4500-176*i,281+i*62,.96,.30);
-        ring(s+sec(2),.144,.48*dir,1062+i*151,.17);
-      }
-      part(0,sec(89-start),0,(t,p)=>.21*sin(PI*p)**2*sin(tau*(88*t-26*t*t)));
-    });
-    clip('15-Steel',82,sec(27),55,({air,ring,part})=>{
-      air(.01,.42,0,4200,633,.32,.62);ring(.05,.36,.06,1738,.101);
-      part(.01,.42,0,(t,p)=>.1*sin(tau*t*(351+p*550))*sin(PI*p)**3);
-    });
-    clip('16-Lock',latch,.231,83,({hit,ring,air})=>{
-      hit(0,.067,0,.72);ring(.007,.22,.01,2078,.41);hit(.021,.05,-.13,.42);air(0,.17,0,4172,766,.43,.135);
-    });
-    clip('17-Shatter',113,sec(78),89,({hit,ring,part,random,air})=>{
-      const s=sec(rupture-113);
-      air(0,.34,p=>.4-p,224,2061,.86,.63);
-      hit(s,.76,.06,1.65);hit(s+.057,.59,-.16,.82);
-      part(s,.97,.05,(t,p)=>.51*sin(tau*(54*t-12*t*t))*exp(-4*p));
-      air(s,.72,p=>p-.35,4205,187,1.47,.052);
-      for(let i=0;i<45;i++)ring(s+.017+.49*(i/45)**2,.36,.94*random(),1856+random()*1334,(1-i/61)*.117);
-      ring(sec(release-113),.23,.44,1741,.095);
-    });
+    clip('14-Slices',start,sec(91-start),68,cuts.map(([f])=>f-start));
+    clip('15-Steel',82,sec(27),55);
+    clip('16-Lock',latch,.231,83);
+    clip('17-Shatter',113,sec(78),89,[rupture-113]);
+  }});
+}
+function quickScore(directory){
+  sound({directory,scene:project,score:({clip})=>{
+    clip('22-QuickDraw',0,sec(34),74,[10]);
   }});
 }
 (async()=>{
-  await render(__dirname,[['rift',0,N]],poses,'Rift');
+  if(process.argv.includes('--audio-only')){
+    score();quickScore(path.resolve(__dirname,'../Encore'));return;
+  }
+  if(!air)await render(__dirname,[['rift',0,N]],poses,'Rift');
   if(process.argv.includes('--poses-only'))return;
   const bg=await loadImage(Buffer.from(base.imported[0].frames[0].split(',')[1],'base64'));
   actors();facets(bg);
   // 木人必须画在错动的楼阁前面。
   project.layers.splice(3,0,project.layers.pop());
   // 特写与首批斩线同步，眼神放在前景，避免刃线遮住瞳孔。
-  blades();cutin();explode();score();
+  blades();
+  if(air)project.layers.push(require('./Sever.vfx.json').layers.find(l=>l.asset==='import-rift-gaze'));
+  else cutin();
+  explode();
+  if(air){
+    // 单独保留空中锁定时改变的分片、主刀线和爆光，共用普通 F 的其余素材。
+    const original=require('./Sever.vfx.json');
+    const shared=new Map(original.imported.map(a=>[a.id,a]));
+    project.imported=project.imported.filter(a=>JSON.stringify(a)!==JSON.stringify(shared.get(a.id)));
+    const directory=path.resolve(__dirname,'../Encore');
+    quickScore(directory);
+    project.audioCues.push(...original.audioCues.slice(1));
+    fs.writeFileSync(path.join(directory,'Air.json'),JSON.stringify(project)+'\n');
+    return;
+  }
+  score();
   const bytes=JSON.stringify(project);
   console.log('standalone',bytes.length,project.layers.length,poses.length);
   const file=path.join(__dirname,'Sever.vfx.json'),temp=file+'.'+process.pid+'.tmp';

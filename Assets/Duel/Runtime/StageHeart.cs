@@ -196,6 +196,7 @@ namespace Duel.View
             heart?.Dispose();
             heart=null;
             DisposeRien();
+            foreach(var mat in hitMaterials)if(mat)UnityEngine.Object.Destroy(mat);
         }
     }
 }

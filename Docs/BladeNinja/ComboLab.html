@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>刀忍 · 收刀与空连　/　Project Duel</title>
+<style>
+:root{color-scheme:dark;--ink:#ecf5ff;--muted:#a5b9d0;--ice:#83e4ff;--gold:#ffd28b;--line:#263950;--well:#0b1729}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse 75% 45% at 6% 0,#14315b80,transparent),#060d18;color:var(--ink);font:15px/1.75 'Microsoft YaHei UI','Microsoft YaHei',system-ui,sans-serif}
+main,header,footer{width:min(1140px,92%);margin:auto}header,footer,.row,nav,.tabs{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+header,footer,.row{justify-content:space-between}header,footer{padding:22px 0;color:var(--muted);font-size:14px}
+header{border-bottom:1px solid var(--line)}footer{border-top:1px solid var(--line);margin-top:34px;padding-bottom:45px}
+.brand,.tag{letter-spacing:.13em;font-weight:bold;color:var(--ice);font-size:12px}
+.brand{color:#e2edff}.brand i{display:inline-block;width:6px;height:13px;background:var(--ice);transform:skew(-32deg);box-shadow:10px 0 #376bd4;margin-right:20px}
+a{color:var(--ice);text-decoration:none}a:hover{text-decoration:underline}p{margin:5px 0 12px}h1,h2,h3{margin:0;line-height:1.35}
+h1{font-size:clamp(32px,4vw,49px);letter-spacing:.02em;margin:8px 0 10px}h1 span{color:var(--ice)}
+h2{font-size:25px;margin:4px 0 10px}h3{font-size:21px;margin:6px 0}small,.muted{color:var(--muted)}small{font-size:13px}
+section{scroll-margin-top:16px;margin-top:40px}.lead{font-size:16px;color:#bed3ec}.top{margin:30px 0 24px}
+.panel,details{background:var(--well);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.split{display:grid;grid-template-columns:1fr 1fr}.pad{padding:26px 30px}.stage{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:300px;overflow:hidden;background:radial-gradient(ellipse at 51% 52%,#104c87 0%,#092753 35%,#071329 74%)}
+.stage:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 49px,#6594cb12 49px 50px),repeating-linear-gradient(90deg,transparent 0 49px,#6594cb12 49px 50px);z-index:-1}
+.stage .tag{position:absolute;top:19px;left:22px}.stage svg{width:99%;display:block}.stage #hold{position:absolute;bottom:19px;user-select:none;touch-action:none}
+.hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.big{font:bold 27px/1.25 Consolas,monospace;color:var(--ice)}
+button,input,select{font:inherit}button{border:1px solid #34506e;background:#11223a;color:var(--ink);cursor:pointer;padding:7px 14px;border-radius:9px}
+button:hover{border-color:var(--ice)}button.active,button[aria-pressed=true],#hold:active{background:var(--ice);color:#07152e;border-color:var(--ice)}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+#hold{padding:8px 23px;background:#092755;border:1px solid var(--ice);box-shadow:0 0 25px #178aff37}
+input[type=range]{margin:12px 0 6px;width:100%;accent-color:#82e5ff;cursor:pointer;display:block}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:20px 0 14px}.stats div{border-left:2px solid #2f5174;padding:1px 8px}
+.stats b{font:600 23px/1.4 Consolas,monospace;display:block}.tabs{gap:7px}.tabs button{font-size:14px;padding:6px 13px}
+.path{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 17px}.step{display:grid;gap:2px;padding:9px 14px;background:#122541;border:1px solid #223f61;border-radius:9px}
+.step strong{font-size:16px;color:#d4eeff}.step small{font-size:13px}.step.accent{border-color:#418cbe;background:#133456}.accent strong,.ok{color:var(--ice)}.step.gold{background:#30281f;border-color:#715634}.gold strong,.warn{color:var(--gold)}
+.arrow{color:#688eb0}.rule{border-top:1px solid var(--line);padding-top:15px;margin-top:15px}#result{min-height:180px}
+summary{cursor:pointer;padding:15px 23px;color:#d1eaff;font-weight:bold;background:#10213a}details{margin-top:14px}
+.rows{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.judge{padding:18px 20px;border:1px solid var(--line);background:#0d1d33;border-radius:12px}
+.judge.off{opacity:.65}.bar{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;margin:18px 0 8px}
+.bar span{font:13px/32px Consolas,monospace;text-align:center;border-radius:3px;background:#1c304b;color:#95a9c6}
+.bar .open{color:#9eeaff;background:#114b68}.bar .chosen{outline:2px solid var(--gold);color:var(--gold)}.bar .open.chosen{background:var(--ice);color:#081a30;outline:2px solid var(--ice)}
+.judge input{width:calc(100% - 10px);margin:12px 5px}.callout{background:#0f2540;border-left:3px solid #60cffe;padding:11px 16px;border-radius:0 8px 8px 0;margin-top:18px}
+#comboText,#chargeText{color:#bdd0e8;margin-bottom:0}#chargeText{min-height:55px}#timingResult,#followText{min-height:45px}
+#followText{margin-bottom:0}.spec{display:grid;grid-template-columns:1fr 1fr;gap:25px}.spec p{margin-bottom:0}
+@media(max-width:860px){.split,.rows,.spec{grid-template-columns:1fr}.pad{padding:20px}.stage svg{max-width:490px}.stage{min-height:329px}.rows{gap:10px}.bar{margin-top:8px}#result{min-height:0}.stats div{padding:0 6px}#chargeText{min-height:0}}
+@media(max-width:540px){body{font-size:14px}section{margin-top:29px}.stage{min-height:290px}.pad{padding:16px}.tabs{gap:6px}.tabs button{padding:5px 9px;font-size:13px}.stats{gap:0}.stats small{font-size:12px}.stats b{font-size:19px}.stage .tag{top:13px}.stage #hold{bottom:12px}.step{padding:6px 10px}.path{gap:5px}header{padding:16px 0}}
+</style>
+</head>
+<body>
+<header><div class="brand"><i></i>PROJECT DUEL　 /　刀忍</div><nav><a href="#charge">升龙</a><a href="#routes">连段</a><a href="#cuts">次元斩</a><a href="Combos.md">逐拍表 ↗</a></nav></header>
+<main>
+<div class="top"><div class="tag">实战连段　/　DULM　　·　　60 Hz</div>
+<h1>刀忍 <span>收刀与空连</span></h1>
+<p class="lead">按住 K 选起飞时机，停一拍换招，第二刀按住 J，亮鞘自动出斩。按 F8 打开游戏内出招表，改键后以游戏提示为准。</p></div>
+<section id="charge" class="panel split" style="margin-top:0">
+<div class="stage"><div class="tag" id="stageLabel">蓄力蓝光 · 示意</div>
+<svg viewBox="0 0 660 416" role="img" aria-label="蓝色刀光随蓄力在鞘口汇聚">
+<defs>
+<radialGradient id="bloom"><stop stop-color="#e3feff"/><stop offset=".08" stop-color="#65e6ff"/><stop offset=".36" stop-color="#0d88ff" stop-opacity=".59"/><stop offset="1" stop-color="#0055fb" stop-opacity="0"/></radialGradient>
+<linearGradient id="tr" x1="0" x2="1"><stop stop-color="#0755e8" stop-opacity="0"/><stop offset=".6" stop-color="#168cff"/><stop offset="1" stop-color="#aefaff"/></linearGradient>
+<filter id="blur" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<path d="M8 328 H652 M170 333 H528" stroke="#4186cd" opacity=".44"/>
+<image href="Parts/Silver/PNG/Idle.png" x="74" y="56" width="471.9" height="286"/>
+<g transform="translate(295,267) rotate(-14)">
+<ellipse id="halo" rx="150" ry="101" fill="url(#bloom)"/>
+<path id="filament" d="M-289 -4 L0 -4" stroke="url(#tr)" stroke-width="5"/>
+<g id="orbits" fill="none" stroke="#6edaff"><ellipse rx="21" ry="42" stroke-width="3"/><ellipse rx="26" ry="49" stroke="#fff"/></g>
+<g id="outer" stroke="#4cbaff" fill="none" stroke-width="2"><ellipse rx="42" ry="71"/><path d="M0 -82 A48 82 0 0 1 43 35 M0 82 A48 82 0 0 1 -43 -35" stroke="#a5faff" stroke-width="4"/></g>
+<g fill="#92edff" id="motes"></g>
+<g id="flash"><path d="M-190 0 L-9 -7 0 -86 9 -7 155 0 10 6 0 78 -9 7Z" fill="#32baff" filter="url(#blur)"/><path d="M-173 0 L-5 -3 0 -64 5 -3 141 0 5 3 0 70 -5 3Z" fill="#e9ffff"/></g>
+</g>
+</svg>
+<button id="hold" type="button">按住 K 试蓄力</button></div>
+<div class="pad">
+<div class="tag">01　/　地面 K</div>
+<div class="row"><h2 id="move">奥义升龙</h2><span class="big" id="seconds"></span></div>
+<label for="time" id="timeLabel"></label><input id="time" type="range" min="1" max="30" value="18">
+<div class="tabs" id="presets"><button data-h="3">点按</button><button data-h="12">0.20 s</button><button data-h="18">0.30 s</button><button data-h="24">0.40 s</button><button data-h="30">满蓄</button></div>
+<div class="stats"><div><small>命中帧</small><b id="contact"></b></div><div><small>打断</small><b id="interrupt"></b></div><div><small>抗打断</small><b id="armor"></b></div><div><small>挑空控制</small><b id="stun"></b></div></div>
+<p id="chargeText"></p>
+<div class="rule"><small>挥刀另计 2 帧。满蓄抗打断仅覆盖 +30、+31，正面一次有效。切换数值可查看蓝光阶段。</small></div>
+</div></section>
+
+<section id="routes">
+<div class="row"><div><div class="tag">02　/　连段分支</div><h2>同样起手，不同落点</h2></div><a href="index.html">查看逐招参考图 ↗</a></div>
+<div class="panel pad"><div class="tabs" id="routeTabs"></div><div id="result"><h3 id="comboName" class="rule"></h3><div class="path" id="path"></div><p id="comboText"></p></div>
+<div class="rule muted">按 A 向左转、D 向右转，松开保持朝向，普通攻击按自己朝向出手。穿身后记得回头。<br>刀尖碰到躯干就能命中。最大脚点间距为刀尖距离加目标半宽，瓦伦希娜和维吉里乌斯加 50，里恩加 55，刀忍加 85。下劈对瓦伦希娜能打到 535 + 50 = 585。点 K 鞘突为 576，空 J 两刀分别为 650、495，第一刀擦边，第二刀可能够不着。速落、压落、回字斩与空 K 均为 610，旋身斩 515，追挑 410。</div>
+<div class="rule muted">快按取命中后 +4～7 帧，停顿取 +8～10 帧。蓝格需要注意节奏，金格表示 S 以上才开放。<a href="LiveCourse.mp4">看追击实录</a>　<a href="CourseCompare.mp4">两条路线慢放</a></div>
+</div>
+<details open><summary>科目一　/　换个起手，再挑能蓄多久？</summary>
+<div class="pad" style="padding-bottom:0">
+<div class="tabs" id="openers"><button>重击击飞</button><button>完美格挡反击</button><button>鞘突转追挑</button><button>空中截击</button><button>自选起手</button></div>
+<div id="openerText" class="callout"></div>
+<p class="muted">两次升空都可以加招，点亮后试算。</p>
+<div class="tabs"><button id="airCut">首次停空影刀　+8 帧</button><button id="airPass">再挑旋身换边　+19 帧　体力 10</button></div>
+<div id="custom" hidden><div class="spec rule">
+<div><label for="first">第一刀空 J 命中　<b id="firstValue"></b></label><input id="first" type="range" min="0" max="60" value="25"></div>
+<div><label for="spent">前置体力支出　<b id="spentValue"></b></label><input id="spent" type="range" min="0" max="40" step="5" value="10"></div>
+</div></div>
+<p class="muted rule">起手不限招名。从空 J 双刀起，接完急降、穿身、落矢、夹击、自动出斩、再挑、下砸和追球。T0 是首次命中，换起手不重置 180 帧保护。两种 F 都压鞘 30 帧。追球后接上 F，前 20 帧暂缓累计受控时间，仍可解控。下面按平地满体力、十字斩后花一豆按 W、五次回斩全部从对侧补中推演。体力按标称费用计算，未计回复和 SSS 减耗。</p></div>
+<div class="pad spec"><div><div class="row"><label for="delay">完美①命中后再按 K</label><b class="ok" id="delayLabel"></b></div>
+<input id="delay" type="range" min="4" max="10" value="4">
+<div class="row"><label for="duration">第二次蓄力</label><b class="ok" id="durationLabel"></b></div>
+<input id="duration" type="range" min="12" max="30" value="12"></div>
+<div><h3 id="followHeading"></h3><p id="followText"></p><small id="budget"></small></div></div></details>
+</section>
+
+<section id="cuts">
+<div class="row"><div><div class="tag">03　/　完美次元斩</div><h2>收刀按住，松开再握</h2></div><div id="rank" class="tabs"><button data-s="0">D ～ A</button><button data-s="1" class="active">S 以上</button><button id="reset">重置</button></div></div>
+<p class="muted">每一段都能收刀。先试地面或空中点 J，第二下按住到 +6 亮鞘。前两刀都挥空也能全屏锁定。第一栏试按住多久，后两栏试上一斩命中后第几帧重新按住 J。命中停顿不计时。</p>
+<div id="judges" class="rows"></div>
+<div class="callout" id="timingResult" aria-live="polite"></div>
+<p class="muted rule">每次亮鞘后松开 J。第二斩在命中后第 1～6 帧重新按住，第三斩在第 4～6 帧重新按住。两次都必须按到第 8 帧，轻点或提前松开会断。以下推演默认按到亮鞘、每斩命中。第三斩需要 S 或以上。</p></section>
+<footer><div>实战时序试算 · 练习请进自由训练<br><small>Unity 旧练习窗口保留早期时序。</small></div><nav><a href="VFX/Encore/Ten.mp4">已有连演</a><a href="Combos.md">倍率与逐拍表</a><a href="README.md">练习版说明</a></nav></footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const put=(id,t)=>el(id).textContent=t;
+function active(b,isActive){b.classList.toggle('active',isActive);b.setAttribute('aria-pressed',String(isActive))}
+function charge(h){
+  const lift=h>=12,full=h===30,bonus=lift?Math.floor((h-12)*2/3):0;
+  return {lift,full,bonus,hit:Math.max(7,h+2),force:full?3:lift?2:1,control:lift?16+bonus:0};
+}
+function showCharge(h){
+  el('time').value=h;
+  const {lift,full,bonus,hit,force,control}=charge(h);
+  const t=h/30,stage=full?'双环闭合':lift?'环光聚拢':'护手微光';
+  put('stageLabel','蓝光示意　/　'+stage);
+  put('move',full?'满蓄升龙':lift?'奥义升龙':'鞘突');
+  put('timeLabel','按住 '+h+' 帧'+(full?' · 自动释放':' · 此刻松手'));
+  put('seconds',(h/60).toFixed(2)+' s');put('contact','+'+hit);
+  put('interrupt',force+' 级');put('armor',full?'1 级':'0');put('stun',control+' 帧');
+  put('chargeText',lift?'命中后同升。空 J 可在 +4～'+(10+bonus)+' 帧接上，空 K 最迟 +'+(9+bonus)+'。多蓄的时间用来等高度，倍率保持 0.50。':'用鞘尾向前短突，双方留在地面。命中后按 J 抢攻或按 L 穿身。按到第 12 帧才能同升。');
+  for(const b of el('presets').children)active(b,+b.dataset.h===h);
+  el('halo').style.opacity=.14+.82*t;
+  el('halo').setAttribute('rx',45+150*t);el('halo').setAttribute('ry',33+115*t);
+  el('filament').style.opacity=.1+t*.9;
+  el('orbits').style.opacity=lift?.45+.5*t:0;
+  el('outer').style.opacity=lift?(h-12)/18:0;
+  el('outer').setAttribute('transform','scale('+(1+(1-t)*.85)+')');
+  el('flash').setAttribute('transform','scale('+(full?1:h===12?.56:.07+.29*t)+')');
+  el('motes').replaceChildren();
+  for(let i=0;i<Math.floor(44*t);i++){
+    const a=i*2.4,r=(55+(i*73)%114)*(1.32-t*.62);
+    const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx',Math.cos(a)*r*1.28);dot.setAttribute('cy',Math.sin(a)*r*.72);
+    dot.setAttribute('r',.7+(i%5)*.43);dot.setAttribute('opacity',.42+(i%4)*.16);
+    el('motes').append(dot);
+  }
+}
+let start=null,frameId,source=null;
+function sample(now){
+  const h=Math.max(1,Math.min(30,Math.floor((now-start)*60/1000)));
+  showCharge(h);
+  if(h<30)frameId=requestAnimationFrame(sample);
+}
+function down(type){
+  if(start!==null)return;
+  source=type;start=performance.now();sample(start);
+}
+function up(type){
+  if(start===null||type!==source)return;
+  cancelAnimationFrame(frameId);
+  showCharge(Math.max(1,Math.min(30,Math.floor((performance.now()-start)*60/1000))));
+  start=null;source=null;
+}
+el('time').oninput=e=>showCharge(+e.target.value);
+for(const b of el('presets').children)b.onclick=()=>showCharge(+b.dataset.h);
+const hold=el('hold');
+hold.onpointerdown=e=>{if(e.button!==0)return;hold.setPointerCapture(e.pointerId);down(e.pointerId)};
+hold.onpointerup=hold.onpointercancel=hold.onlostpointercapture=e=>up(e.pointerId);
+const holdKey=e=>e.code==='KeyK'||(e.target===hold&&['Space','Enter'].includes(e.code));
+window.addEventListener('keydown',e=>{if(holdKey(e)&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();if(!e.repeat)down(e.code)}});
+window.addEventListener('keyup',e=>up(e.code));
+window.addEventListener('blur',()=>up(source));
+showCharge(18);
+
+const routes=[
+ ['地面 A','四连 · 快速送远','J|下劈/J|回劈/J|翻身劈/J|燃烧刀','连点 J，四刀的刀尖距离依次为 535、585、645、715。第三刀带刀原地前翻，面朝右时顺时针转。刀尖向前后各伸出 645，整圈只算一次地面攻击。第四刀顺势重劈送远。想接岚刀，第三刀后停一拍转入 C。'],
+ ['地面 B','二刀后停 · 把挑空藏在收刀里','J|下劈/J|回劈/停一拍|+8～10|a/J|短刺留痕/自然合鞘|+11 挑起|a/J + L|直落剑雨/L|穿身','回劈和藏刃的刀尖距离都是 585。让刀自然回鞘才会挑起。短刺按住 J 到亮鞘，蓝痕就改成完美次元斩。'],
+ ['地面 C','三刀后停 · 单人岚刀','J × 3|打到翻身劈/停一拍|+8～10|a/J × 4|逐次点按/J 按住|第五刀|a/亮鞘自动|完美①|a','每次新按 J 出一刀。单侧、双侧岚刀和第五拍后点 K 的重劈的刀尖距离都是 645。单侧最快也留 3 帧可闪避。先 W 换边、回头起手，幻影晚 3 帧补中才可持续控制。'],
+ ['空中 A','三刀速落 · 在高处结束','长 K|同升/空 J|贴身/J|托高/J|斜劈落地','第三刀快按，尽快把对手送回地面。想追球时，第三刀改成空 K，让对手砸地反弹。'],
+ ['空中 B','二刀后停 · 旋斩再抬高','长 K|同升/空 J × 2|贴身双刀/停一拍|+8～10|a/J|旋斩抬高/J|压回脚前','旋斩每套只能增高一次。想悬在高处就在旋斩时按住 J，亮鞘自动出斩取代末刀。'],
+ ['停空三斩','空中收刀 · 停在原地换节奏','长 K|同升/空 J|贴身/J 按住|第二刀|a/亮鞘自动|完美①|a/松开再按住 J|完美②|a/松开再按住 J|S · 完美③|s/空 K|下砸/J + K|追球','第二下 J 按住到亮鞘，首斩自动停空。评级不足可在第二刀后直接下砸，或放弃第三次续斩。短线接球不补豆。'],
+ ['点按 K','鞘突 · 抢到先手再选路线','点 K|鞘尾短突/按住地 L|途中命中|a/追挑|近侧同升/空 J × 2|转入科目一','点按先花 5 体力。也能改按 J 接地面三种分支。想直接上天就长按 K 到第一圈蓝光出现。'],
+ ['穿身','冲刺途中 · 追上去还是穿过去','地 L 按住|途中命中|a/继续按住|+4 近侧追挑/空 J × 2|追空/空 L|急降回字斩','只在冲刺途中命中时追挑。想穿身就点按 L，让旧影留在另一侧。末端擦中不能同升。'],
+ ['空中夹击','空中过身 · 让幻影接回刀','长 K|同升/空 J × 2|贴身/前 + 空 L|换边留影/回头 + J + L|落矢|a/K + L|S · 空中十字斩|s/W|1 豆换边/回头 J × 5|五对夹击/空 K|下砸','十字斩出手时查 S。未到 S 就在回头落矢后直接空 K。空中 L 不带前方向时改为急降。'],
+ ['幻影','W 闪身 · 让对手夹在中间','W|1 豆 · 留影/回头 + J|手动转身|a/J 按住|双侧出刀/亮鞘自动|完美①|a','幻影在起点保留 3 秒，自动朝向敌人。真身不回头也能让原地幻影反打。幻影不复制 W 和 F。'],
+ ['科目一','科目一 · 快速收尾','自由起手|重击、反击或截击/空 J × 2|从这里认连段/空 L|急降合鞘/地 L|点按穿身/回头 + J + L|落矢|a/K + L|地面十字斩/W|1 豆换边/回头 J × 5|第五下按住|a/亮鞘自动|完美①|a/长 K|再挑|a/空 K|砸地/J + K|反弹追球/F|空中斩杀','第一刀空 J 打中之前怎么起手都可以。之后按序连完，球末击静默补满三豆，F 首刀锁住对手，竖收合鞘后空间碎裂才斩杀。下方可换起手、试算时间和体力。']
+];
+function selectRoute(i){
+  [...el('routeTabs').children].forEach((b,k)=>active(b,i===k));
+  const [,title,steps,desc]=routes[i];put('comboName',title);put('comboText',desc);
+  el('path').innerHTML=steps.split('/').map(x=>{
+    const [button,note,color]=x.split('|');
+    return '<div class="step '+(color==='s'?'gold':color?'accent':'')+'"><strong>'+button+'</strong><small>'+note+'</small></div>';
+  }).join('<span class="arrow">→</span>');
+}
+routes.forEach(([name],i)=>{
+  const b=document.createElement('button');b.textContent=name;b.onclick=()=>selectRoute(i);el('routeTabs').append(b);
+});
+const course=routes.length-1;
+const shortRoute=routes[course];
+let airCut=true, airPass=true;
+function showCourse(){
+  active(el('airCut'),airCut);active(el('airPass'),airPass);
+  let steps=shortRoute[2];
+  if(airCut)steps=steps.replace('空 J × 2|从这里认连段','空 J|第一刀/J 按住|第二刀/自动出斩|+6 停空影刀|a');
+  if(airPass)steps=steps.replace('空 K|砸地','前 + J|旋身再抬高|a/前 + 空 L|穿过对手|a/回头 + K|砸地|a');
+  const title=[airCut?'停空影刀':'',airPass?'旋身换边':''].filter(Boolean).join(' ＋ ');
+  routes[course]=title?['科目一','科目一 · '+title,steps,'首次空 L 松开方向。地 L 和 W 过人后都要自己回头。再挑后根据剩余时间选择直接砸地或旋斩换边。']:shortRoute;
+  selectRoute(course);
+  second();
+}
+el('airCut').onclick=()=>{airCut=!airCut;showCourse()};
+el('airPass').onclick=()=>{airPass=!airPass;showCourse()};
+// T0 是实际首击。短线从空 J 一刀到地面完美共 90 帧，再挑到 F 锁定共 53 帧，计入保护的有 33 帧。
+const starts=[
+ [9,10,'地 K 蓄 12～30 帧击飞 → 空 J。起手蓄力在首次命中前完成。'],
+ [13,15,'U 完美格挡 → 松 U → 地 L 按住，途中打中并追挑 → 空 J。格挡本身不算攻击。'],
+ [22,20,'点 K 鞘突 → 地 L 按住追挑 → 空 J。前置正好花掉 20 体力。'],
+ [0,0,'对手跳起时在同高直接空 J，第一刀空 J 本身就是首击。']
+];
+let opener=0;
+function second(){
+  const first=+el('first').value,spent=+el('spent').value;
+  const [air,cost,text]=starts[opener]||[first,spent,'只要能打进空中双刀并完成后续，任何合法起手都能参与。'];
+  put('firstValue','T'+first);put('spentValue',spent+' 点');
+  put('openerText',text+'　空 J 首击 T'+air+'　·　前置 '+cost+' 体力');
+  const d=+el('delay').value,h=+el('duration').value;
+  const cut=air+90+(airCut?8:0),t=cut+d+charge(h).hit;
+  const ball=t+19+(airPass?19:0),finish=ball+34,control=finish-20,remain=100-cost-80-(airPass?10:0);
+  const caught=t<cut+25;
+  put('delayLabel','+'+d+' 帧');put('durationLabel',h+' 帧 · '+(h/60).toFixed(2)+' 秒');
+  el('followHeading').className=caught&&control<180&&remain>=0?'ok':'warn';
+  put('followHeading',!caught?'T'+t+'　再挑断连':control>=180?'T'+(ball+4)+'　保护限制，F 未启动':
+    'T'+finish+'　F 锁定 · '+(remain<0?'标称体力缺 '+(-remain):'标称余体力 '+remain));
+  let hint='T'+t+' 再挑，球在 T'+ball+' 托空。';
+  if(!caught)hint='晚了 '+(t-cut-24)+' 帧。这里最多蓄 '+(22-d)+' 帧。';
+  else if(control>=180){
+    const trim=airPass&&control-19<180?'省去旋身换边可在 T'+(finish-19)+' 命中。':
+      airCut&&control-8<180?'省去空中影刀可在 T'+(finish-8)+' 命中。':'缩短起手、蓄力或追击。';
+    hint+='预计受控达到 180 帧，无法接 F。'+trim;
+  }else hint+='T'+(ball+4)+' 按 F。锁定时累计受控 '+control+' 帧，还可延迟 '+Math.min(6,179-control)+' 帧按 F。';
+  put('followText','T'+(cut+d)+' 按 K，T'+(cut+d+h)+' 松开。'+hint);
+  put('budget','双侧合斩 T'+cut+' 命中，对手 T'+(cut+25)+' 恢复。全程标称支出 '+(100-remain)+' 体力。'+(remain<0?'需要靠回复或折扣补足。':''));
+}
+function choose(i){
+  opener=i;[...el('openers').children].forEach((b,k)=>active(b,i===k));
+  el('custom').hidden=i!==4;
+  second();
+}
+[...el('openers').children].forEach((b,i)=>b.onclick=()=>choose(i));
+for(const id of ['delay','duration','first','spent'])el(id).oninput=second;
+choose(0);showCourse();
+let rankS=true;
+// DULM. Re-grip on the indicated tick and hold through the flash.
+const tries=[
+  ['①　按住到',6],
+  ['②　重新按住',3],
+  ['③　S 起按住',5]
+];
+tries.forEach(([label,value],i)=>{
+  const box=document.createElement('div');box.className='judge';
+  const cue=i===2?'+4～6 按住':i?'+1～6 按住':'按至 +6';
+  box.innerHTML='<div class="row"><strong>'+label+'</strong><span class="ok">'+cue+'</span></div><div class="bar" aria-hidden="true"></div><input type="range" min="0" max="'+(i?11:10)+'" value="'+value+'" aria-label="'+label+'帧"><small></small>';
+  el('judges').append(box);box.querySelector('input').oninput=timing;
+});
+function timing(){
+  let t=0,done=0,reason='';
+  [...el('judges').children].forEach((box,i)=>{
+    const input=box.querySelector('input'),n=+input.value;
+    const locked=i===2&&!rankS,off=locked||done!==i;
+    box.classList.toggle('off',off);input.disabled=off;
+    const bar=box.querySelector('.bar');
+    bar.style.gridTemplateColumns='repeat('+(+input.max+1)+',1fr)';
+    bar.innerHTML=Array.from({length:+input.max+1},(_,x)=>
+      '<span class="'+((i?x>=(i===2?4:1)&&x<=6:x>=6)?'open ':'')+(n===x?'chosen':'')+'">'+x+'</span>').join('');
+    const note=box.querySelector('small');
+    if(off){note.textContent=locked?'当前评级只能接两斩':'等待上一斩命中';return}
+    if(i?n<(i===2?4:1)||n>6:n<6){
+      reason=i?(n>6?'按晚了，来不及握稳':'按早了，等上一斩命中再握刀'):'没按到亮鞘，不出次元斩';
+      note.textContent='+'+n+'　'+reason;return;
+    }
+    const start=i?t+8:6;
+    note.textContent=(i?'T'+(t+n)+' 重新按住到 ':'第二刀按住，')+'T'+start+(i?' 出斩':' 自动出斩')+'，T'+(start+2)+' 命中';
+    t=start+2;done++;
+  });
+  put('timingResult',reason?'第 '+(done+1)+' 斩'+reason+'。已打出 '+done+' 斩。':
+    '完成 '+done+' 斩。最后一刀在 T'+t+' 命中，T'+(t+4)+' 可转空 K，T'+(t+10)+' 下砸命中，T'+(t+13)+' 触地。');
+}
+function setRank(s){rankS=s;for(const b of document.querySelectorAll('[data-s]'))active(b,Boolean(+b.dataset.s)===s);timing()}
+for(const b of document.querySelectorAll('[data-s]'))b.onclick=()=>setRank(Boolean(+b.dataset.s));
+el('reset').onclick=()=>{for(const i of document.querySelectorAll('.judge input'))i.value=i.defaultValue;timing()};setRank(true);
+</script>
+</body>
+</html>

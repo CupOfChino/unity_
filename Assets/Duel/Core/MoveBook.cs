@@ -6,10 +6,13 @@ namespace Duel.Core
     public enum Key : ushort
     {
         None = 0, Left = 1, Right = 2, J = 4, K = 8, L = 16, Guard = 32, Dodge = 64, Special = 128,
-        Jump = 256, Down = 512, Finale = 1024, Attacks = J | K | L
+        Jump = 256, Down = 512, Finale = 1024, Attacks = J | K | L,
+        // Replay metadata, never a bindable action. Unmarked input keeps the
+        // hold-to-run behaviour used by existing strategies and recordings.
+        ManualMove = 2048
     }
 
-    public enum Role { Val, Verg, Rien = 91 }
+    public enum Role { Val, Verg, Rien = 91, Ninja = 92 }
     public enum Motion { Idle, Walk, Dash, Evade, Guard, Attack, Recoil, Stun, Block, Broken, Stagger, Escape }
     public enum Contact { None, Clash, Parry, Block, Break, Hit, Escape }
     public enum Skill
@@ -23,7 +26,10 @@ namespace Duel.Core
         Rebuke, Reprise, Crush,
         Baptism, BloodThrust, BloodReturn, BloodMoon, BloodNeedles, BloodLift,
         BloodDash, BloodBurst, BloodCleave, BloodHeavy,
-        FuneralOne, FuneralTwo, FuneralThree, FuneralRain, FuneralEnd
+        FuneralOne, FuneralTwo, FuneralThree, FuneralRain, FuneralEnd,
+        NJab, NDraw, NThird, NEnd, NMark, NPoke, NRise, NAir, NAirTwo, NFall, NSpin, NPress,
+        NPass, NChase, NWheel, NVoid, NRain, NCross, NStorm, NPair, NDim, NPerfect, NPerfect2, NPerfect3,
+        NSlam, NBall, NFinish, NExecute, NCleave
     }
 
     public enum Route { None, Elephant, Rabbit, Bullet, Execution, Silence, Road, Burn, Flow,
@@ -41,14 +47,16 @@ namespace Duel.Core
         internal readonly int BaseInterruptLevel;
         public int InterruptLevel => Active==0?0:Ender?3:BaseInterruptLevel;
         public readonly bool LightArmor;
-        public bool Ender => Light == 0 && Heavy == 0 && Special == 0;
+        readonly bool manualLinks;
+        public bool Ender => !manualLinks && Light == 0 && Heavy == 0 && Special == 0;
         public Move(string name, int wind, int active, int total, int reach, int travel,
             int multiplier, int force, int knockback, int lift, int flight,
-            Skill j = 0, Skill k = 0, Skill l = 0, int crossAt = 0, bool lightArmor = false, int interruptLevel = 2, int resistanceCap = 0)
+            Skill j = 0, Skill k = 0, Skill l = 0, int crossAt = 0, bool lightArmor = false, int interruptLevel = 2, int resistanceCap = 0, bool manualLinks = false)
         {
             if(multiplier<1 || multiplier>100*MultiplierScale) throw new ArgumentOutOfRangeException(nameof(multiplier));
             Name = name; Wind = wind; Active = active; Total = total; Reach = reach;
             Travel = travel; Multiplier = multiplier; Force = force; Knockback = knockback; Lift = lift; Flight = flight;
+            this.manualLinks=manualLinks;
             Light = j; Heavy = k; Special = l;
             if (crossAt < 0 || crossAt >= wind) throw new ArgumentOutOfRangeException(nameof(crossAt));
             CrossAt = crossAt;
@@ -126,8 +134,99 @@ namespace Duel.Core
             new Move("折返低扫",      10,4,28,356,294, 6637,2,355, 76,16,j:Skill.FuneralThree,resistanceCap:1),
             new Move("血浪反挑",      13,4,34,372,311, 6970,3,498,165,18,j:Skill.FuneralRain,resistanceCap:2),
             new Move("雨枪与血海",    56,6,81,798,  0,12950,3,452,160,20,j:Skill.FuneralEnd,resistanceCap:3),
-            new Move("葬礼 · 终斩",   28,5,58,449,361,92500,3,998,132,20,crossAt:8,resistanceCap:3)
+            new Move("葬礼 · 终斩",   28,5,58,449,361,92500,3,998,132,20,crossAt:8,resistanceCap:3),
+            // BladeNinja resolves the timed branches. Unscaled factors are in ten-thousandths.
+            NinjaMove("下劈",5,535,3200),
+            NinjaMove("回劈",5,585,3400),
+            NinjaMove("翻身劈",5,645,3200),
+            NinjaMove("燃烧刀",7,715,6000,2,true),
+            NinjaMove("藏刃",6,585,3400,2),
+            NinjaMove("鞘突",7,576,3300),
+            NinjaMove("奥义升龙",32,350,5000,2),
+            NinjaMove("旋风一",5,650,3000),
+            NinjaMove("旋风二",5,495,3200),
+            NinjaMove("速落斩",5,610,4800,2,true),
+            NinjaMove("旋身斩",6,515,3800),
+            NinjaMove("压落",6,610,4600,2,true),
+            NinjaMove("闪现袭击你",5,540,4000),
+            NinjaMove("追挑",3,410,2600),
+            NinjaMove("回字斩",4,610,4400,2),
+            NinjaMove("回字斩",12,610,4400,2),
+            NinjaMove("神秘之矢",2,475,3000),
+            NinjaMove("影分身十字斩",4,460,5400,2),
+            NinjaMove("岚刀一直切",1,645,1200),
+            NinjaMove("岚刀 · 双侧",1,645,700),
+            NinjaMove("纳米影刀",8,Fight.Width,3000,2,true),
+            NinjaMove("完美次元斩",2,Fight.Width,4400,2),
+            NinjaMove("完美次元斩 · 二",2,Fight.Width,4000,2),
+            NinjaMove("完美次元斩 · 三",2,Fight.Width,3600,2),
+            NinjaMove("暗影魔刀",6,610,6000,2),
+            NinjaMove("纳米悠悠球",5,360,3400),
+            NinjaMove("十亿响刀落",Fight.FinaleWind,Fight.Width,18000,3,true),
+            NinjaMove("十亿响刀落 · 追击",Fight.FinaleWind,460,18000,3,true),
+            Cleave(false,645)
         };
+        // Only a confirmed pincer replaces the finisher with a vertical link.
+        static Move Cleave(bool paired,int reach) => new Move("岚刀 · 重劈",9,1,32,reach,0,6500,2,
+            paired?0:780,paired?0:148,17,interruptLevel:2,manualLinks:paired);
+        static readonly Move pairedCleave=Cleave(true,645), oldPairedCleave=Cleave(true,460);
+        internal static Move PairedCleave(bool legacy) => legacy ? oldPairedCleave : pairedCleave;
+        static Move NinjaMove(string name,int wind,int reach,int power,int force=1,bool end=false) =>
+            new Move(name,wind,1,wind+(end?23:17),reach,0,power,force,end?690:0,end?90:0,14,
+                interruptLevel:Math.Min(force,2),manualLinks:!end);
+        // Preserve results of recordings made with the first ninja prototype.
+        static readonly Move[] shortBlade={
+            NinjaMove("鞘击",5,285,3200), NinjaMove("拔刀",5,315,3400),
+            NinjaMove("横切",5,360,3200), NinjaMove("燃烧刀",7,395,6000,2,true),
+            NinjaMove("藏刃",6,360,3400,2)
+        };
+        // DULD–DULH use the original walking-range ground string. The first
+        // prototype differs only on its J string; both used the short storm.
+        static readonly Move[] oldBlade={
+            NinjaMove("下劈",5,400,3200), NinjaMove("回劈",5,440,3400),
+            NinjaMove("翻身劈",5,485,3200), NinjaMove("燃烧刀",7,535,6000,2,true),
+            NinjaMove("藏刃",6,440,3400,2)
+        };
+        static readonly Move oldStorm=NinjaMove("岚刀一直切",1,460,1200),
+            oldPair=NinjaMove("岚刀 · 双侧",1,460,700), oldCleave=Cleave(false,460);
+        internal static Move LegacyBlade(Skill skill,bool prototype)
+        {
+            if(skill>=Skill.NJab && skill<=Skill.NMark)
+                return (prototype?shortBlade:oldBlade)[(int)skill-(int)Skill.NJab];
+            return skill switch {
+                Skill.NStorm=>oldStorm, Skill.NPair=>oldPair, Skill.NCleave=>oldCleave, _=>LegacyAirBlade(skill)
+            };
+        }
+        // DULJ and earlier: preserve the previous ranges, including timed poke
+        // variants. The old cards share every other property of the live move.
+        static readonly Move[] earlyAir=EarlyAirMoves();
+        static Move[] EarlyAirMoves()
+        {
+            var moves=(Move[])Table.Clone();
+            moves[(int)Skill.NExecute]=NinjaMove("十亿响刀落 · 追击",Fight.ExecuteLiveWind,460,18000,3,true);
+            for(int i=(int)Skill.NPoke;i<=(int)Skill.NSlam;i++)
+            {
+                int reach=(Skill)i switch {
+                    Skill.NPoke => 345,
+                    Skill.NAir => 370,
+                    Skill.NAirTwo => 370,
+                    Skill.NFall => 380,
+                    Skill.NSpin => 375,
+                    Skill.NPress => 395,
+                    Skill.NWheel => 420,
+                    Skill.NVoid => 455,
+                    Skill.NSlam => 400,
+                    Skill.NDim or Skill.NPerfect or Skill.NPerfect2 or Skill.NPerfect3 => Fight.EchoCutRange,
+                    _ => 0
+                };
+                if(reach==0)continue;
+                var m=moves[i];
+                moves[i]=NinjaMove(m.Name,m.Wind,reach,m.Multiplier,m.Force,m.Ender);
+            }
+            return moves;
+        }
+        internal static Move LegacyAirBlade(Skill skill) => earlyAir[(int)skill];
+
         internal static int Count => Table.Length;
         public static string Title(Route route) => Roster.RouteOf(route)?.Name ?? "";
         public static int Length(Route route) => Roster.RouteOf(route)?.Beats.Count ?? 0;

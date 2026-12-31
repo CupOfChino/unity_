@@ -127,6 +127,12 @@ public static class StrategyChecks
         Check(!StrategyMenu.Entry.Overlaps(BindingMenu.Entry),"pause entries");
         Open(true);
         Check(menu.Current==StrategyMenu.Mode.Duel && menu.Seat==0 && menu.Count==3,"home seats");
+        for(int step=0;step<3;step++)Press(KeyCode.RightArrow);
+        Check(menu.Roles[0]==Role.Ninja && menu.Tile(2)==Role.Ninja,"blade ninja selection");
+        Press(KeyCode.PageDown);
+        Check(menu.Page[0]==1 && SelectionGuide.For(Role.Ninja).Pages==4,"blade ninja moves");
+        Check(SelectionGuide.For(Role.Ninja).Rows.Exists(row=>row.Name=="岚刀 · 重劈"),"storm branch in move list");
+        Open(true);
         Click(StrategyMenu.Portrait(2,3));
         Check(menu.Roles[0]==Role.Rien && !menu.Locked[0],"portrait is a preview");
         Click(StrategyMenu.Start);
@@ -151,6 +157,10 @@ public static class StrategyChecks
         Check(menu.ExitRequested,"intentional keyboard exit");
         Open();
         Press(KeyCode.E);
+        Press(KeyCode.F7);
+        Check(menu.ArenaId==2 && menu.Platforms,"rooftop");
+        Press(KeyCode.F7);
+        Check(menu.ArenaId==3 && menu.Platforms,"foundry");
         Press(KeyCode.F7);
         Check(menu.Current==StrategyMenu.Mode.Training && menu.CanSwitch(1) && menu.Dummy(1) && !menu.Platforms,"training and arena");
         Press(KeyCode.Tab);
@@ -215,6 +225,8 @@ public static class StrategyChecks
         foreach(var role in new[]{Role.Val,Role.Verg,Role.Rien})
             Check(SelectionGuide.For(role).Rows.Count>=4,"fighter guide "+role);
 
+        Round(new StrategyPlan(Strategies.Computer,Role.Ninja,Strategies.Computer,Role.Ninja),true);
+        Round(new StrategyPlan(Strategies.Computer,Role.Val,Strategies.Computer,Role.Ninja));
         var m=Match.New();
         m.Intro=12; m.IntroSide=1;
         var first=new StrategyFrame(m,true);

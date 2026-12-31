@@ -26,7 +26,7 @@ namespace Octagon
             this.matrix=matrix;this.recordBoth=recordBoth;
             if(matrix && gap>=Edge) throw new ArgumentException("两种开局的间距必须不同。");
             film=new BinaryWriter(tape);
-            film.Write(0x424C5544); // DULB keeps DULA's seed header and enables Rabbit on a live pass.
+            film.Write(0x4D4C5544); // DULM keeps the DULL layout and revises sheath timing.
         }
 
         public void Add(Entry a,Entry b,int d,bool swap,bool arena,uint seed)

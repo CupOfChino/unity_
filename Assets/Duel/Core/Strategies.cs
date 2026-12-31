@@ -14,6 +14,7 @@ namespace Duel.Core
         public readonly Fighter Self, Opponent;
         public readonly int Frame, OpponentFrame, Remaining, Stop, Intro, IntroSide, Unmask, UnmaskSide;
         public readonly bool Over, Knockout, Training, Platforms;
+        public readonly byte Arena;
 
         // Raw snapshots are useful in isolated probes. Actual play uses StrategyViews.
         public StrategyFrame(Match match, bool first) : this(match,match,first) {}
@@ -49,6 +50,7 @@ namespace Duel.Core
             Knockout=match.Knockout;
             Training=match.Training;
             Platforms=match.Platforms;
+            Arena=match.Arena;
         }
     }
 
@@ -89,14 +91,13 @@ namespace Duel.Core
 
         // Lead a moving target by the wind-up, keeping the final height test in Fight.
         // A platform catches descending feet only if the jump cleared its surface.
-        static int Project(in Fighter f, int wind, bool platforms)
+        static int Project(in Fighter f, int wind, byte arena)
         {
             if (!f.Airborne) return f.Y;
             const int halfJump=Fight.JumpFrames/2;
-            int y=f.Y+f.SpeedY*wind-Fight.JumpHeight*wind*(wind+1)/(halfJump*halfJump);
-            if (platforms && f.Y>Fight.PlatformHeight && Fight.AbovePlatform(f.X))
-                return Math.Max(Fight.PlatformHeight, y);
-            return Math.Max(0,y);
+            int y=f.Y+f.SpeedY*wind-Fight.JumpApex(f)*wind*(wind+1)/(halfJump*halfJump);
+            int floor=Fight.PlatformAt(arena,f.X);
+            return Math.Max(f.Y>floor ? floor : 0,y);
         }
 
         static bool InReach(in StrategyFrame m, int distance, Key button)
@@ -106,7 +107,7 @@ namespace Duel.Core
             if (!Fight.CanAir(skill)) return false;
             var attack=a.Kit.GetMove(skill);
             if (distance > attack.Reach+attack.Travel) return false;
-            int diff=Project(a,attack.Wind,m.Platforms)-Project(m.Opponent,attack.Wind,m.Platforms);
+            int diff=Project(a,attack.Wind,m.Arena)-Project(m.Opponent,attack.Wind,m.Arena);
             return Math.Abs(diff) < 165;
         }
 
@@ -118,9 +119,8 @@ namespace Duel.Core
             if (!a.Airborne || Fight.CanAir(skill)) return true;
             int wait=Math.Min(Fight.ActionBuffer,a.LinkEnd-a.Age)-1;
             if (a.Rising || wait<=0) return false;
-            int feet=Project(a,wait,m.Platforms);
-            return feet==0 || (m.Platforms && feet==Fight.PlatformHeight && a.Y>Fight.PlatformHeight &&
-                Fight.AbovePlatform(a.X));
+            int feet=Project(a,wait,m.Arena);
+            return feet==0 || (a.Y>feet && feet==Fight.PlatformAt(m.Arena,a.X));
         }
 
         public bool Decide(in StrategyFrame m, out Key key)
@@ -156,7 +156,7 @@ namespace Duel.Core
                 else key=close;
                 return true;
             }
-            if (b.OnPlatform && !a.OnPlatform)
+            if (b.OnPlatform && b.Y>a.Y)
             {
                 key=d>840?front:Key.Jump;
                 return true;
@@ -174,7 +174,7 @@ namespace Duel.Core
                 return true;
             }
             if (b.Airborne && !b.Stunned && Math.Abs(a.Y-b.Y)>225 &&
-                Math.Abs(a.Y-Project(b,9,m.Platforms))>200)
+                Math.Abs(a.Y-Project(b,9,m.Arena))>200)
             {
                 key=close;
                 return true;

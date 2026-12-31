@@ -103,6 +103,20 @@ const BladeKit = (() => {
       ctx.rotate(state.tilt*Math.PI/180);
       ctx.translate(0,38);
       stamp('body');
+      if(state.crossEyes){
+        ctx.save();
+        ctx.lineCap='round';
+        for(const x of [-7.6,7.6]){
+          const gold=ctx.createRadialGradient(x,-50,1,x,-50,7.4);
+          gold.addColorStop(0,'#ffd646');gold.addColorStop(.78,'#edab15');gold.addColorStop(1,'#e0931200');
+          ctx.fillStyle=gold;ctx.beginPath();ctx.ellipse(x,-50,7.2,5.5,0,0,Math.PI*2);ctx.fill();
+          for(const side of [-1,1]){
+            ctx.lineWidth=2.5;ctx.strokeStyle='#25171b';ctx.beginPath();
+            ctx.moveTo(x-3.1,-50-3.2*side);ctx.lineTo(x+3.1,-50+3.2*side);ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
       ctx.restore();
     }
     state.items.forEach(i=>group(i,true));

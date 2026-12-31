@@ -70,13 +70,14 @@ namespace Duel.View
             readonly Mesh quad;
             readonly Material material;
             readonly MaterialPropertyBlock props=new MaterialPropertyBlock();
-            readonly SpriteRenderer[] sources=new SpriteRenderer[5];
-            readonly MeshRenderer[] parts=new MeshRenderer[5];
+            readonly SpriteRenderer[] sources=new SpriteRenderer[6];
+            readonly MeshRenderer[] parts=new MeshRenderer[6];
             int count;
 
             public RiftLayers(Transform root)
             {
                 material=new Material(Resources.Load<Shader>("Duel/RienRift"));
+                material.SetVectorArray("_Faults",faults);
                 quad=new Mesh{name="Rien cut surface"};
                 quad.vertices=new[]{new Vector3(-.5f,-.5f),new Vector3(.5f,-.5f),
                     new Vector3(.5f,.5f),new Vector3(-.5f,.5f)};
@@ -107,15 +108,43 @@ namespace Duel.View
                 if(count!=0)return;
                 material.SetVector("_Cut",new Vector4(center.x,center.y+900-Floor,axis.x,axis.y));
                 material.SetVector("_Shift",new Vector4(Height,side*.46f*amount,.065f*amount,0));
+                Layers(stage,victim);
+            }
+
+            public void Shatter(Stage stage,int victim,int age)
+            {
+                if(count!=0)return;
+                var center=stage.cam.transform.position;
+                float t=age/(float)(Fight.SeverDuration-Fight.SeverShatter);
+                float travel=Mathf.Lerp(.18f,1,t);
+                float fade=1-EaseCut((t-.36f)/.64f);
+                material.SetVector("_Cut",new Vector4(center.x,center.y,0,0));
+                material.SetVector("_Shift",new Vector4(stage.cam.orthographicSize*32/9,travel,fade,1));
+                Layers(stage,victim);
+            }
+
+            void Layers(Stage stage,int victim)
+            {
                 Draw(stage.bg);
                 foreach(var gallery in stage.galleries) Draw(gallery);
                 Draw(stage.shadow[victim]);
                 Draw(stage.body[victim]);
             }
 
-            void Draw(SpriteRenderer src)
+            // When the two bodies cross, only the covered pixels of the front
+            // sprite become translucent. Uncovered art and effects stay intact.
+            public void Overlap(SpriteRenderer front,SpriteRenderer back,float strength,float pixel)
             {
-                if(!src.enabled || src.forceRenderingOff || !src.sprite)return;
+                if(count!=0 || !front.sprite || !back.sprite || !front.enabled || !back.enabled ||
+                   !front.bounds.Intersects(back.bounds) || back.color.a<=.05f || front.color.a<=.05f)return;
+                material.SetVector("_Shift",new Vector4(pixel*2.4f,strength*back.color.a,0,-1));
+                props.SetTexture("_Below",back.sprite.texture);
+                BindSprite(back,"_BelowUV","_BelowRect");
+                Draw(front);
+            }
+
+            void BindSprite(SpriteRenderer src,string matrix,string region)
+            {
                 var sprite=src.sprite;
                 var rect=sprite.rect;
                 var tex=sprite.texture;
@@ -123,11 +152,19 @@ namespace Duel.View
                 float ppu=sprite.pixelsPerUnit;
                 var uv=Matrix4x4.TRS(new Vector3(pos.x/tex.width,pos.y/tex.height,0),Quaternion.identity,
                     new Vector3((src.flipX?-ppu:ppu)/tex.width,(src.flipY?-ppu:ppu)/tex.height,1));
-                props.SetTexture("_MainTex",tex);
-                props.SetMatrix("_ToUV",uv*src.transform.worldToLocalMatrix);
-                props.SetColor("_Tint",src.color);
-                props.SetVector("_Rect",new Vector4(rect.xMin/tex.width,rect.yMin/tex.height,
+                props.SetMatrix(matrix,uv*src.transform.worldToLocalMatrix);
+                props.SetVector(region,new Vector4(rect.xMin/tex.width,rect.yMin/tex.height,
                     rect.xMax/tex.width,rect.yMax/tex.height));
+            }
+
+            void Draw(SpriteRenderer src)
+            {
+                if(!src.enabled || src.forceRenderingOff || !src.sprite)return;
+                BindSprite(src,"_ToUV","_Rect");
+                props.SetTexture("_MainTex",src.sprite.texture);
+                props.SetColor("_Tint",src.color);
+                var mat=src.sharedMaterial;
+                props.SetVector(HitWash,mat && mat.HasProperty(HitWash)?mat.GetVector(HitWash):Vector4.zero);
                 var part=parts[count];
                 var bounds=src.bounds;
                 part.transform.position=bounds.center;

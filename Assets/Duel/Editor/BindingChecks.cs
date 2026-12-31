@@ -122,30 +122,108 @@ public static class BindingChecks
         }
         Check(match.Equals(replay) && match.P2.Shield<PlatformEffects.ShieldMax && match.P2.Hp==match.P2.MaxHp,"remapped attack and replay");
 
+        Check(!Match.New(Role.Ninja,Role.Val).LegacyDimension &&
+            Match.New(Role.Ninja,Role.Val,legacyFacing:true).LegacyDimension,
+            "new matches enable ranged cuts, pre-DULK rules retain the original entry");
+        Check(!Match.New(Role.Ninja,Role.Val).LegacySheath &&
+            Match.New(Role.Ninja,Role.Val,legacyDimension:true).LegacySheath,
+            "new matches enable updated sheath timing, pre-DULL rules inherit the original timing");
         // Legacy files have no prefix. Probe without consuming scene data.
         using(var reader=new BinaryReader(new MemoryStream(new byte[]{0,1,4,128})))
         {
             Check(!DuelInput.ReadWideHeader(reader,out bool legacy,out bool legacyBlood,out bool legacyScythe,
-                out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales) &&
-                legacy && legacyBlood && legacyScythe && legacyWeapons && legacyFurioso && legacyWound && legacyFinales && reader.BaseStream.Position==0,
+                out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+                out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,
+                out bool legacySever,out bool legacyGroundSpin,out bool legacyPushbox,out bool legacyBladeReach,
+                out bool legacyGuardRegen,out bool legacyFacing,out bool legacyDimension,out bool legacySheath) &&
+                legacy && legacyBlood && legacyScythe && legacyWeapons && legacyFurioso && legacyWound && legacyFinales &&
+                !seeded && legacyRabbit && legacyScythePose && legacyMobility && legacyBladeFlow &&
+                legacySever && legacyGroundSpin && legacyPushbox && legacyBladeReach && legacyGuardRegen && legacyFacing && legacyDimension && legacySheath &&
+                reader.BaseStream.Position==0,
                 "headerless tape keeps old rules and byte alignment");
             reader.BaseStream.Position=2;
             var keys=DuelInput.Read(reader,false);
             Check(keys.One==Key.J && keys.Two==Key.Special,"legacy input");
         }
-        foreach(byte version in new byte[]{(byte)'2',(byte)'3',(byte)'4',(byte)'5',(byte)'6',(byte)'7',(byte)'8',(byte)'9',(byte)'A',(byte)'B'})
+        foreach(byte version in System.Text.Encoding.ASCII.GetBytes("23456789ABCDEFGHIJKLM"))
         {
             using var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,version,129,1,8,6}));
             Check(DuelInput.ReadWideHeader(reader,out bool legacy,out bool legacyBlood,out bool legacyScythe,
-                out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,out bool legacyRabbit) &&
+                out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+                out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,
+                out bool legacySever,out bool legacyGroundSpin,out bool legacyPushbox,out bool legacyBladeReach,
+                out bool legacyGuardRegen,out bool legacyFacing,out bool legacyDimension,out bool legacySheath) &&
+                legacySheath==(version<'M') && legacyDimension==(version<'L') && legacyFacing==(version<'K') && legacyGuardRegen==(version<'J') &&
+                legacyBladeReach==(version<'I') && legacyPushbox==(version<'H') &&
+                legacyGroundSpin==(version<'G') && legacySever==(version<'F') &&
+                legacyBladeFlow==(version<'E') && legacyMobility==(version<'D') &&
+                legacyScythePose==(version<'C') &&
                 seeded==(version>='A') && legacyRabbit==(version<'B') && legacy==(version=='2') && legacyBlood==(version=='2' || version=='3') &&
                 legacyScythe==(version<'5') && legacyWeapons==(version<'6') && legacyFurioso==(version<'7') &&
                 legacyWound==(version<'8') && legacyFinales==(version<'9') && reader.BaseStream.Position==4,"DUL"+(char)version+" rules and header");
+            var round=Match.New(Role.Ninja,Role.Ninja,legacyMobility:legacyMobility,legacyBladeFlow:legacyBladeFlow,
+                legacySever:legacySever,legacyGroundSpin:legacyGroundSpin,legacyPushbox:legacyPushbox,
+                legacyBladeReach:legacyBladeReach,legacyGuardRegen:legacyGuardRegen,legacyFacing:legacyFacing,legacyDimension:legacyDimension,
+                legacySheath:legacySheath);
+            Check(round.LegacySheath==legacySheath &&
+                round.P1.LegacySheath==legacySheath && round.P2.LegacySheath==legacySheath &&
+                round.LegacyDimension==legacyDimension &&
+                round.P1.LegacyDimension==legacyDimension && round.P2.LegacyDimension==legacyDimension &&
+                round.LegacyFacing==legacyFacing &&
+                round.P1.LegacyFacing==legacyFacing && round.P2.LegacyFacing==legacyFacing &&
+                round.LegacyGuardRegen==legacyGuardRegen && round.LegacySever==legacySever &&
+                round.P1.LegacyGuardRegen==legacyGuardRegen && round.P2.LegacyGuardRegen==legacyGuardRegen &&
+                round.P1.LegacyBladeReach==legacyBladeReach && round.P2.LegacyBladeReach==legacyBladeReach &&
+                round.P1.LegacyPushbox==legacyPushbox && round.P2.LegacyPushbox==legacyPushbox &&
+                round.P1.LegacyGroundSpin==legacyGroundSpin && round.P2.LegacyGroundSpin==legacyGroundSpin &&
+                round.P1.LegacyBladeFlow==legacyBladeFlow && round.P2.LegacyBladeFlow==legacyBladeFlow &&
+                round.P1.LegacyMobility==legacyMobility && round.P2.LegacyMobility==legacyMobility,
+                "DUL"+(char)version+" sheath timing, dimension cut, facing, guard regeneration, reach, pushbox, spin, finale timing and mobility flags");
+            if(version>='J')
+            {
+                var turn=round;
+                int left=legacyFacing ? 1 : -1;
+                Fight.Step(ref turn,Key.ManualMove|Key.Left,Key.ManualMove|Key.Right);
+                Check(turn.P1.Face==left && turn.P2.Face==-left,"DUL"+(char)version+" manual turn");
+                Fight.Step(ref turn,Key.None,Key.None);
+                Check(turn.P1.Face==left && turn.P2.Face==-left,"DUL"+(char)version+" released direction");
+                Fight.Step(ref turn,Key.ManualMove|Key.J,Key.ManualMove|Key.J);
+                Check(turn.P1.Skill==Skill.NJab && turn.P2.Skill==Skill.NJab &&
+                    turn.P1.Face==left && turn.P2.Face==-left,"DUL"+(char)version+" attack facing");
+                var bots=round;
+                Fight.Step(ref bots,Key.Left,Key.Right);
+                Check(bots.P1.Face==1 && bots.P2.Face==-1,"DUL"+(char)version+" automatic strategy facing");
+            }
+            var guardTest=round;
+            Fight.Step(ref guardTest,Key.Guard,Key.Guard);
+            guardTest.P1.Stamina=guardTest.P2.Stamina=40;
+            for(int i=0;i<Fight.Rate;i++)Fight.Step(ref guardTest,Key.Guard,Key.Guard);
+            int afterGuard=legacyGuardRegen ? 46 : 40;
+            Check(guardTest.P1.Stamina==afterGuard && guardTest.P2.Stamina==afterGuard,
+                "DUL"+(char)version+" one second holding guard");
+            int reach=version<'D'?285:version<'I'?400:535;
+            int width=version<'I'?0:85;
+            for(int beyond=0;beyond<=1;beyond++)
+            {
+                var opening=round;
+                opening.P2.X=opening.P1.X+reach+width+beyond;
+                Fight.Step(ref opening,Key.J,Key.None);
+                Check(opening.P1.Skill==Skill.NJab && opening.P1.Move.Reach==reach && opening.P2.HurtHalfWidth==width,
+                    "DUL"+(char)version+" ninja opening reach and torso width");
+                for(int age=1;age<opening.P1.Move.Wind;age++)Fight.Step(ref opening,Key.None,Key.None);
+                var swing=Fight.Step(ref opening,Key.None,Key.None);
+                Check(swing.Swing1 && (swing.Kind==Contact.Hit)==(beyond==0),
+                    "DUL"+(char)version+" ninja opening boundary +"+beyond);
+            }
+            round.P1.X=1760; round.P2.X=2040;
+            for(int tick=0;tick<8;tick++)Fight.Step(ref round,Key.Right,Key.Left);
+            Check(legacyPushbox ? round.P2.X-round.P1.X==Fight.Gap : round.P1.X>round.P2.X,
+                "DUL"+(char)version+" head-on walking");
             var keys=DuelInput.Read(reader,true);
             Check(keys.One==(Key.Left|Key.Special|Key.Jump) && keys.Two==(Key.Down|Key.K|Key.Finale) &&
                 reader.BaseStream.Position==8,"DUL"+(char)version+" wide input");
         }
-        using(var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,(byte)'X'})))
+        using(var reader=new BinaryReader(new MemoryStream(new byte[]{68,85,76,(byte)'N'})))
         {
             bool rejected=false;
             try { DuelInput.ReadWideHeader(reader); }
@@ -163,6 +241,6 @@ public static class BindingChecks
         var point=BindingMenu.Pointer(new Rect(100,50,1280,720),
             new Vector2(100+rect.center.x*.8f,770-rect.center.y*.8f));
         Check(rect.Contains(point),"letterboxed hit test");
-        return "21 bindings, v1/v2/v3 migration, menu, swap, rollback, reload, prompts, W hit, vertical keys, headerless/DUL2/DUL3/DUL4/DUL5/DUL6/DUL7/DUL8/DUL9/DULA/DULB and unknown tape rejection";
+        return "21 bindings, v1/v2/v3 migration, menu, swap, rollback, reload, prompts, W hit, vertical keys, headerless/DUL2/DUL3/DUL4/DUL5/DUL6/DUL7/DUL8/DUL9/DULA/DULB/DULC/DULD/DULE/DULF/DULG/DULH/DULI/DULJ/DULK/DULL/DULM and unknown tape rejection";
     }
 }

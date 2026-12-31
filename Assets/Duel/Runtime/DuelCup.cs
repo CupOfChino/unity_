@@ -16,7 +16,7 @@ namespace Duel.View
             =new List<(long,int,Match,StrategyPlan)>();
         public int Count => index.Count;
 
-        static bool BuiltIn(Role role) => role==Role.Val || role==Role.Verg || role==Role.Rien;
+        static bool BuiltIn(Role role) => role==Role.Val || role==Role.Verg || role==Role.Rien || role==Role.Ninja;
 
         internal static Strategy Seat(string name,Role role)
         {
@@ -62,9 +62,12 @@ namespace Duel.View
             try
             {
                 wide=DuelInput.ReadWideHeader(reader,out bool legacyRules,out bool legacyBlood,out bool legacyScythe,
-                    out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,out bool legacyRabbit);
+                    out bool legacyWeapons,out bool legacyFurioso,out bool legacyWound,out bool legacyFinales,out bool seeded,
+                    out bool legacyRabbit,out bool legacyScythePose,out bool legacyMobility,out bool legacyBladeFlow,
+                    out bool legacySever,out bool legacyGroundSpin,out bool legacyPushbox,out bool legacyBladeReach,
+                    out bool legacyGuardRegen,out bool legacyFacing,out bool legacyDimension,out bool legacySheath);
                 if(cup && (!wide || names==null))
-                    throw new InvalidDataException("Cup requires a DUL2 through DULB tape and lineups.tsv");
+                    throw new InvalidDataException("Cup requires a DUL2 through DULM tape and lineups.tsv");
                 var file=reader.BaseStream;
                 while(file.Position<file.Length)
                 {
@@ -72,10 +75,10 @@ namespace Duel.View
                     var b=(Role)reader.ReadByte();
                     int x=reader.ReadUInt16(),y=reader.ReadUInt16();
                     int p=reader.ReadByte(),q=reader.ReadByte(),count=reader.ReadUInt16();
-                    int arena=wide?reader.ReadByte():0;
+                    byte arena=wide?reader.ReadByte():(byte)0;
                     uint seed=seeded?reader.ReadUInt32():0;
                     long end=file.Position+count*(wide?4:2);
-                    if(count==0 || end>file.Length || arena>1 || p>100 || q>100)
+                    if(count==0 || end>file.Length || arena>(legacyMobility?1:3) || p>100 || q>100)
                         throw new InvalidDataException("Invalid tape header at round "+(Count+1));
                     if(cup && (x<Fight.Left || y>Fight.Right || y-x<Fight.Gap || p!=0 || q!=0 ||
                         !BuiltIn(a) || !BuiltIn(b)))
@@ -90,10 +93,14 @@ namespace Duel.View
                     }
                     var m=Match.New(a,b,seed:seed,legacyRules:legacyRules,legacyBlood:legacyBlood,legacyScythe:legacyScythe,
                         legacyWeapons:legacyWeapons,legacyFurioso:legacyFurioso,legacyWound:legacyWound,legacyFinales:legacyFinales,
-                        legacyRabbit:legacyRabbit);
+                        legacyRabbit:legacyRabbit,legacyScythePose:legacyScythePose,legacyMobility:legacyMobility,
+                        legacyBladeFlow:legacyBladeFlow,legacySever:legacySever,legacyGroundSpin:legacyGroundSpin,
+                        legacyPushbox:legacyPushbox,legacyBladeReach:legacyBladeReach,
+                        legacyGuardRegen:legacyGuardRegen,legacyFacing:legacyFacing,legacyDimension:legacyDimension,
+                        legacySheath:legacySheath);
                     m.P1.X=x; m.P2.X=y;
                     m.P1.Power=p; m.P2.Power=q;
-                    m.Platforms=arena==1;
+                    m.Arena=arena;
                     index.Add((file.Position,count,m,plan));
                     file.Position=end;
                 }
@@ -112,7 +119,7 @@ namespace Duel.View
             reader.BaseStream.Position=entry.offset;
             plan=entry.plan;
             keys.Clear();
-            const Key valid=Key.Left|Key.Right|Key.Attacks|Key.Guard|Key.Dodge|Key.Special|Key.Jump|Key.Down|Key.Finale;
+            const Key valid=Key.Left|Key.Right|Key.Attacks|Key.Guard|Key.Dodge|Key.Special|Key.Jump|Key.Down|Key.Finale|Key.ManualMove;
             for(int i=0;i<entry.count;i++)
             {
                 var pair=DuelInput.Read(reader,wide);
